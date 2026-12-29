@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   advance, buySeeds, createInitialState, harvest, manifest, plant,
   register, sellWheat, validateAgricultureState, water, GROWTH_TICKS,
+  COMMANDS, COMMAND_SCHEMAS, CROPS, TILE_IDS,
 } from "./index.mjs";
 
 const deepFreeze = (v) => {
@@ -131,4 +132,96 @@ test("register wires commands, growth system, state schema; manifest v0.2", () =
   assert.equal(systems["agriculture/growth"].step(s, {}).plots["3,3"].growthTicks, 1);
   assert.equal(commands["agriculture/plant"].handler(createInitialState(), { tileId: "4,4", cropId: "wheat" }).ok, true);
   assert.equal(schemas.agriculture.version, 1);
+});
+
+test("compatibility: normative initial economy is exactly 240 coins / 8 seeds", () => {
+  // Sable88 cross-module rerun: Core initialWorld 0/0 diverges from this
+  // normative Agriculture createInitialState; Core must align to 240/8
+  // (or Son ratifies otherwise) — Agriculture values are pinned here.
+  const s = createInitialState();
+  assert.equal(s.economy.coins, 240);
+  assert.equal(s.inventory.wheat_seed, 8);
+  assert.equal(s.inventory.wheat, 0);
+  assert.equal(s.harvests, 0);
+  assert.deepEqual(Object.keys(s.plots).sort(), [...TILE_IDS].sort());
+  assert.equal(CROPS.wheat.seedPackPrice, 15);
+  assert.equal(CROPS.wheat.seedPackSize, 5);
+  assert.equal(CROPS.wheat.sellPrice, 12);
+  assert.equal(CROPS.wheat.yieldPerHarvest, 1);
+  assert.equal(CROPS.wheat.growthTicks, 240);
+});
+
+test("compatibility: full cycle economy — plant 8, grow 240, harvest, sell, rebuy", () => {
+  let s = createInitialState();
+  const tiles = TILE_IDS.slice(0, 8);
+  for (const tileId of tiles) {
+    s = plant(s, { tileId, cropId: "wheat" }).data;
+    s = water(s, { tileId }).data;
+  }
+  assert.equal(s.inventory.wheat_seed, 0);
+  assert.equal(s.economy.coins, 240); // planting/watering are free
+  s = advance(s, 239).data;
+  for (const tileId of tiles) assert.equal(harvest(s, { tileId }).errorCode, "NOT_READY");
+  s = advance(s, 1).data; // exactly 240 watered ticks
+  for (const tileId of tiles) s = harvest(s, { tileId }).data;
+  assert.equal(s.inventory.wheat, 8);
+  assert.equal(s.harvests, 8);
+  s = sellWheat(s, { quantity: 8 }).data;
+  assert.equal(s.inventory.wheat, 0);
+  assert.equal(s.economy.coins, 240 + 8 * 12); // 336
+  s = buySeeds(s, { quantity: 10 }).data; // 2 packs x 15
+  assert.equal(s.economy.coins, 306);
+  assert.equal(s.inventory.wheat_seed, 10);
+  assert.equal(validateAgricultureState(s), true);
+});
+
+test("compatibility: staggered multi-plot growth stays independent per plot", () => {
+  let s = createInitialState();
+  s = water(plant(s, { tileId: "3,3", cropId: "wheat" }).data, { tileId: "3,3" }).data;
+  s = advance(s, 100).data;
+  s = water(plant(s, { tileId: "4,3", cropId: "wheat" }).data, { tileId: "4,3" }).data;
+  s = plant(s, { tileId: "5,3", cropId: "wheat" }).data; // dry: never grows
+  s = advance(s, 140).data;
+  assert.equal(s.plots["3,3"].growthTicks, 240); // ready
+  assert.equal(s.plots["4,3"].growthTicks, 140); // not ready
+  assert.equal(s.plots["5,3"].growthTicks, 0);
+  assert.equal(harvest(s, { tileId: "3,3" }).ok, true);
+  assert.equal(harvest(s, { tileId: "4,3" }).errorCode, "NOT_READY");
+});
+
+test("compatibility: economy conserved under mixed valid/rejected sequence", () => {
+  let s = createInitialState();
+  const ops = [
+    () => buySeeds(s, { quantity: 5 }),        // -15 coins, +5 seeds
+    () => buySeeds(s, { quantity: 7 }),        // rejected: not multiple of 5
+    () => sellWheat(s, { quantity: 1 }),       // rejected: no wheat
+    () => plant(s, { tileId: "3,3", cropId: "wheat" }),
+    () => plant(s, { tileId: "3,3", cropId: "wheat" }), // rejected: occupied
+  ];
+  for (const op of ops) { const r = op(); if (r.ok) s = r.data; }
+  assert.equal(s.economy.coins, 225);
+  assert.equal(s.inventory.wheat_seed, 8 + 5 - 1);
+  assert.equal(s.inventory.wheat, 0);
+  assert.ok(s.economy.coins >= 0 && s.inventory.wheat_seed >= 0);
+});
+
+test("compatibility: command catalog is exact slash names with strict schemas", () => {
+  assert.deepEqual(Object.keys(COMMANDS).sort(), [
+    "agriculture/buy-seeds", "agriculture/harvest", "agriculture/plant",
+    "agriculture/sell-wheat", "agriculture/water",
+  ]);
+  assert.deepEqual(Object.keys(COMMAND_SCHEMAS).sort(), Object.keys(COMMANDS).sort());
+  for (const schema of Object.values(COMMAND_SCHEMAS)) {
+    assert.equal(schema.additionalProperties, false);
+  }
+  // Registered growth system stepped 240x equals one advance(240).
+  const systems = {};
+  register({
+    registerCommand: () => {},
+    registerSystem: (id, priority, step) => { systems[id] = { priority, step }; },
+    registerStateSchema: () => {},
+  });
+  let stepped = water(planted(), { tileId: "3,3" }).data;
+  for (let i = 0; i < 240; i++) stepped = systems["agriculture/growth"].step(stepped, {});
+  assert.deepEqual(stepped, grown(240));
 });
