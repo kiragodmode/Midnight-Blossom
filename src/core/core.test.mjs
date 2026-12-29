@@ -245,7 +245,17 @@ import { initialWorld, validateWorld } from "./core.js";
 test("P0 initial world valid: 18 plots; malformed/future hydration rejected", () => {
   const w = initialWorld();
   assert.equal(Object.keys(w.modules.agriculture.data.plots).length, 18);
+  // Normative starting economy: 240 coins / 8 wheat_seed (Son253, Will308).
+  assert.equal(w.modules.agriculture.data.economy.coins, 240);
+  assert.equal(w.modules.agriculture.data.inventory.wheat_seed, 8);
+  assert.equal(w.modules.agriculture.data.inventory.wheat, 0);
   assert.ok(validateWorld(w));
+  // Hydration overrides are preserved, not reset to starting economy.
+  const migrated = initialWorld({ modules: { ...w.modules,
+    agriculture: { version: 1, data: { ...w.modules.agriculture.data,
+      inventory: { wheat_seed: 3, wheat: 2 }, economy: { coins: 17 } } } } });
+  assert.equal(migrated.modules.agriculture.data.economy.coins, 17);
+  assert.equal(migrated.modules.agriculture.data.inventory.wheat_seed, 3);
   assert.throws(() => initialWorld({ schemaVersion: 3 }), /INCOMPATIBLE_VERSION/);
   assert.throws(() => createCore({ initialState: { modules: {} } }), /INVALID_PAYLOAD/);
   const bad = initialWorld(); bad.modules.agriculture.data.plots = {};

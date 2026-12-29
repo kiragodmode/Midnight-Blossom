@@ -242,8 +242,11 @@ export function initialWorld(overrides = {}) {
         movementTargets: {},
       } },
       agriculture: { version: 1, data: {
-        inventory: { wheat_seed: 0, wheat: 0 },
-        economy: { coins: 0 },
+        // Normative starting economy (Agriculture lane, Will308/Sable88):
+        // 240 coins / 8 wheat_seed. Hydrated/migrated worlds keep their
+        // persisted values via overrides; only a fresh world starts here.
+        inventory: { wheat_seed: 8, wheat: 0 },
+        economy: { coins: 240 },
         plots,
         harvests: 0,
       } },
