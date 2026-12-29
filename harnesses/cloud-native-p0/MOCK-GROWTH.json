@@ -1,0 +1,64 @@
+{
+  "sourceCommit": "0ad4578fa97a051509e147bf87b05bd5d479572e",
+  "evidence": "MOCK_ONLY; NOT native browser, no real IDB or disk IO; mock clones stores per transaction",
+  "node": "v24.24.0",
+  "targetHz": 20,
+  "sampleTicks": 600,
+  "elapsedMs": 29956.593,
+  "mockEffectiveHz": 20.029,
+  "mockCommitTiming": {
+    "count": 600,
+    "meanMs": 5.097,
+    "p50Ms": 4.78,
+    "p95Ms": 8.682,
+    "p99Ms": 18.955,
+    "maxMs": 25.26,
+    "over50ms": 0
+  },
+  "mockScheduledLateness": {
+    "count": 600,
+    "meanMs": -0.219,
+    "p50Ms": -0.231,
+    "p95Ms": 0.284,
+    "p99Ms": 0.692,
+    "maxMs": 2.186,
+    "over50ms": 0
+  },
+  "before": {
+    "rows": 2,
+    "ops": 2,
+    "markers": 0,
+    "serializedQueueBytes": 1027,
+    "serializedTickOperations": 0,
+    "serializedTickMarkers": 0,
+    "worldRows": 1,
+    "receiptRows": 1
+  },
+  "after": {
+    "rows": 1202,
+    "ops": 602,
+    "markers": 600,
+    "serializedQueueBytes": 459049,
+    "serializedTickOperations": 218458,
+    "serializedTickMarkers": 239564,
+    "worldRows": 1,
+    "receiptRows": 1
+  },
+  "serializedGrowthBytes": 458022,
+  "bytesPerTick": 763.4,
+  "serializedEstimatePerMinute": 916044,
+  "serializedEstimatePerHour": 54962640,
+  "verified": {
+    "exactTickOps": 600,
+    "exactTickMarkers": 600,
+    "boundedPendingPages": 602,
+    "receiptCount": 1,
+    "finalTick": 846,
+    "localRevision": 601
+  },
+  "limits": [
+    "UTF-8 JSON key+value bytes in synthetic pending store, not IDB on-disk bytes or browser storage quota",
+    "No marker compaction/dequeue; linear growth extrapolated; longer IDs, revisions and real storage overhead may increase growth",
+    "Mock pacing and timings unrepresentative of native browser/Android"
+  ]
+}
