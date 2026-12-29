@@ -1,0 +1,4 @@
+NATIVE P0: BLOCKED / NOT RUN.
+Exact source commit 0ad4578fa97a051509e147bf87b05bd5d479572e; source bytes verified.
+Local browser executable unavailable and supported cloud browser could not reach isolated loopback test server. No native runtime, public listener, tunnel, or dependency installation used.
+Native IndexedDB/Web Locks, actual reload, native timing and quota remain unverified. MOCK-GROWTH.json is only host/mock pacing and serialized queue growth evidence.
