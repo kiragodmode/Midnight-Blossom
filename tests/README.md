@@ -67,3 +67,7 @@ characterisation: exit code 1 while any P0 seam fails. First run
 handler/system isolation, renderer invocation + `visuals.main` boot
 CONFLICT, contract-valid initial agriculture state, fail-closed
 hydration, Interface slash command names).
+Rerun same day against Core `2f669673` + Visuals `ebebf55d` (Agriculture
+`c030b250`, Interface `df2fa89c` unchanged): 12 passed, 2 failed —
+Core `initialWorld` agriculture economy 0 coins / 0 seeds vs Agriculture
+normative 240 / 8, and Interface dot-style `COMMAND_TYPES`.

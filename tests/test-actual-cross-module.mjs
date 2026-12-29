@@ -27,7 +27,13 @@ const cmd = (id, type, payload, extra = {}) =>
 const mockCanvas = () => ({
   clientWidth: 800, clientHeight: 600, width: 0, height: 0,
   getContext: () => new Proxy({}, {
-    get: (t, k) => (k in t ? t[k] : () => {}),
+    get: (t, k) => {
+      if (k in t) return t[k];
+      if (k === 'createLinearGradient' || k === 'createRadialGradient')
+        return () => ({ addColorStop: () => {} });
+      if (k === 'measureText') return () => ({ width: 0 });
+      return () => {};
+    },
     set: (t, k, v) => { t[k] = v; return true; },
   }),
 });
@@ -132,22 +138,33 @@ await check('handler cannot replace another namespace via full-state return', as
     'probe mutated core namespace, receipt: ' + JSON.stringify(receipt));
 });
 await check('handler receives only its owned namespace, not the full world', async () => {
-  const core = createCore();
   let seen = null;
-  core.registerModule({
-    manifest: { id: 'probe', version: '0.2.0', apiVersion: '0.2', dependencies: {}, stateNamespace: 'probe' },
-    register(registry) {
-      registry.registerCommand('probe/peek', {}, (owned) => {
-        seen = owned;
-        return { ok: true, data: {} };
-      });
-    },
-    init: async () => {}, dispose: async () => {},
-  });
-  await core.init();
-  await dispatchTick(core, cmd('peek-1', 'probe/peek', {}));
-  assert.ok(seen && !('worldId' in seen) && !('modules' in seen),
-    'handler saw full world keys: ' + Object.keys(seen ?? {}).join(','));
+  const core = await (async () => {
+    const base = initialWorld();
+    const c = createCore({ initialState: { modules: { ...base.modules,
+      agriculture: { version: 1, data: createInitialState() } } } });
+    c.registerModule({
+      manifest: agriculture.manifest,
+      register(registry) {
+        agriculture.register({
+          ...registry,
+          registerCommand: (type, schema, handler) =>
+            registry.registerCommand(type, schema, (owned, payload, snap) => {
+              seen = owned;
+              return handler(owned, payload, snap);
+            }),
+        });
+      },
+      init: agriculture.init, dispose: agriculture.dispose,
+    });
+    await c.init();
+    return c;
+  })();
+  const receipt = await dispatchTick(core,
+    cmd('peek-1', 'agriculture/plant', { tileId: '3,3', cropId: 'wheat' }));
+  assert.equal(receipt.status, 'accepted', 'plant receipt: ' + JSON.stringify(receipt));
+  assert.ok(seen && !('worldId' in seen) && !('modules' in seen) && 'plots' in seen,
+    'handler saw keys: ' + Object.keys(seen ?? {}).join(','));
 });
 await check('registered renderer is invoked after a tick', async () => {
   const core = createCore();
@@ -171,6 +188,7 @@ await check('initialWorld agriculture namespace is contract-valid (18 plots, nor
   const world = initialWorld();
   assert.equal(validateAgricultureState(world.modules.agriculture.data), true,
     'agriculture initial: ' + JSON.stringify(world.modules.agriculture.data).slice(0, 200));
+  assert.deepEqual(world.modules.agriculture.data, createInitialState());
 });
 await check('malformed / future-schema hydration fails closed at boot', async () => {
   assert.throws(() => createCore({ initialState: { schemaVersion: 99 } }));
