@@ -1,0 +1,17 @@
+PASS: exact Core namespace2 migration preserves both targets; wrong proof, other owner, oversized generation fail closed
+PASS: owner-only verified auth distinct from play sessions; exact open replay, no auto-claim or client owner spoof
+PASS: 100 serialized claim contenders one winner; distinct slots both succeed; one slot per play/auth session; third/no forged ownership; exact claim replay
+PASS: heartbeat at 10s bounded continuation, resumes exact current lease, release increments epoch and leaves other participant active, reclaim increments fence
+PASS: server-derived actors and optional preconditions, same-tick FIFO model, malformed ID unpoisoned, durable admitted rejection, strict client sequence and exact receipt retry
+PASS: command state+event+receipt+checkpoint transaction rolls back at all four injected boundaries; retry once
+PASS: 49/50ms native clock model boundary, actor-aware 135-subunit motion, repeated same-time sync cannot double advance, no routine tick journal
+PASS: one device release/suspension cannot pause second; stale/offline shared writer denied, read-only sync allowed
+PASS: exact expiry, six <=100-tick continuation batches max600 grace, idle gap never advanced, new claim reanchors, backwards trusted clock refuses
+PASS: bounded verified hot tail plus two checkpoints; gap returns snapshot, contiguous sync events, expired authentic exact receipt readback and other auth denied
+PASS: decimal epoch precision above JS safe integer; release and reclaim monotonic, stale and malformed epochs denied
+PASS: claim lease/receipt/checkpoint crash rollback; corrupt retained checkpoint fails closed
+PASS: command waits for authoritative bounded target; no admission or sequence consumption during continuation, exact retry after settled
+PASS: reclaim other slot changes new authority but original authenticated play-session historical receipt remains exact
+PASS: signed-bigint max lease epoch overflow fails closed with no authority mutation
+All 15 pure server-reference groups passed. 100 sequential serialized contender model, NOT concurrent production DB/auth/SQL/native browser.
+PASS: normative Shared Farm Protocol1 wire schema validation {"command_or_transport_responses": 55, "control_responses": 141, "invalid_requests_expected": 4, "sync_responses": 10, "valid_requests": 202} total 206
