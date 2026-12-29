@@ -33,7 +33,7 @@ class Tx{
    if(!item){this.finish();return;}
    const {n,op,k,v,r}=item,store=this.maps.get(n);
    try{
-    if(this.db.backend.failStore===n&&['add','put'].includes(op)){this.db.backend.failStore=null;throw Object.assign(Error('mock quota'),{name:'QuotaExceededError'});}
+    if(this.db.backend.failStore===n&&['add','put'].includes(op)){if(this.db.backend.failStoreAfter>0)this.db.backend.failStoreAfter--;else{this.db.backend.failStore=null;throw Object.assign(Error('mock quota'),{name:'QuotaExceededError'});}}
     if(op==='get')r.result=copy(store.get(key(k))?.v);
     else if(op==='getAll')r.result=[...store.values()].filter(e=>!k||compare(e.k,k.lower)>=0&&compare(e.k,k.upper)<=0).sort((a,b)=>compare(a.k,b.k)).slice(0,v??Infinity).map(e=>copy(e.v));
     else{if(op==='add'&&store.has(key(k)))throw Object.assign(Error('constraint'),{name:'ConstraintError'});store.set(key(k),{k,v});r.result=copy(k);}
@@ -54,7 +54,7 @@ class Tx{
  }
 }
 class Backend{
- constructor(){this.maps=new Map();this.transactions=[];this.running=null;this.failStore=null;this.abortCommit=false;}
+ constructor(){this.maps=new Map();this.transactions=[];this.running=null;this.failStore=null;this.failStoreAfter=0;this.abortCommit=false;}
  start(){if(this.running||!this.transactions.length)return;this.running=this.transactions[0];setImmediate(()=>{if(this.running?.active)this.running.begin();});}
  end(tx){this.transactions=this.transactions.filter(t=>t!==tx);if(this.running===tx)this.running=null;this.start();}
 }
