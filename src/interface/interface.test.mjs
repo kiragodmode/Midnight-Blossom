@@ -173,4 +173,46 @@ t("Son261 malformed IDs/payload/slot views fail closed",()=>{
     {slot:1,characterId:"calla",available:true,ownedByThisSession:false}]});
   assert.equal(bad.options.length,0); // inconsistent owned+available fails closed
 });
+{ // Son265 strict result/storage: fake committed, mismatched duplicate, quota hold
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const store=I.createPendingRetryStore(storage,{accountId:"a",worldId:"w",worldGeneration:"1",playSessionId:"s"});
+  const env=I.buildWorldCommand({playSessionId:"s",worldGeneration:"1",leaseEpoch:"2",clientSequence:8,
+    command:{id:"cmd10",worldId:"w",actorId:"ren",type:"core/move",payload:{x:1,z:2}}});
+  let st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed"})},env,()=>{},store);
+  assert.equal(st.phase,"unknown");assert.ok(store.load("cmd10")); // fake committed retained
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"duplicate",protocolVersion:1,worldGeneration:"1",
+    receipt:{commandId:"other",status:"accepted",appliedTick:1,commandRevision:1}})},env,()=>{},store);
+  assert.equal(st.phase,"unknown");assert.ok(store.load("cmd10")); // mismatched ID retained
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed",protocolVersion:1,worldGeneration:"2",
+    receipt:{commandId:"cmd10",status:"accepted",appliedTick:1,commandRevision:1}})},env,()=>{},store);
+  assert.equal(st.phase,"unknown");assert.ok(store.load("cmd10")); // wrong generation retained
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed",protocolVersion:1,worldGeneration:"1",
+    fingerprint:"foreign",receipt:{commandId:"cmd10",status:"accepted",appliedTick:1,commandRevision:1}})},env,()=>{},store);
+  assert.equal(st.phase,"unknown");assert.ok(store.load("cmd10")); // foreign fingerprint retained
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"duplicate",protocolVersion:1,worldGeneration:"1",
+    fingerprint:I.commandFingerprint(env.command),
+    receipt:{commandId:"cmd10",status:"accepted",appliedTick:1,commandRevision:1}})},env,()=>{},store);
+  assert.equal(st.phase,"accepted");assert.equal(store.load("cmd10"),null); // exact duplicate clears
+  // quota: setItem throws -> held, dispatch never called
+  let sent=0;const quota={getItem:()=>null,setItem:()=>{throw new Error("QuotaExceeded")},removeItem:()=>{}};
+  const qstore=I.createPendingRetryStore(quota);
+  assert.equal(qstore.save(env),false);
+  st=await I.dispatchWithReceipt({dispatch:async()=>{sent++;return{kind:"committed"}}},env,()=>{},qstore);
+  assert.equal(st.phase,"held");assert.equal(sent,0);
+  n++;console.log("ok Son265 strict receipt identity/fingerprint/generation + quota hold no-send");
+}
+t("Son265 malformed opaque/decimal + two-owned SlotViews fail closed",()=>{
+  for(const bad of ["has space","", "x".repeat(65), "-lead", "a/b", "é"])
+    assert.throws(()=>I.buildClaimRequest({playSessionId:bad,worldGeneration:"1",slot:0}),/session/);
+  for(const bad of ["01","+1","1.0"," 1","0x1","1e3","99999999999999999999",""])
+    assert.throws(()=>I.buildClaimRequest({playSessionId:"s",worldGeneration:bad,slot:0}),/session/);
+  assert.throws(()=>I.buildWorldCommand({playSessionId:"s",worldGeneration:"1",leaseEpoch:"2.5",clientSequence:0,
+    command:{id:"c",worldId:"w",actorId:"ren",type:"core/move",payload:{}}}),/leaseEpoch/);
+  const twoOwned=I.characterSelectorModel({slots:[
+    {slot:0,characterId:"ren",available:false,ownedByThisSession:true},
+    {slot:1,characterId:"calla",available:false,ownedByThisSession:true}]});
+  assert.equal(twoOwned.options.length,0);
+  assert.ok(twoOwned.allOptions.every(o=>o.state==="unknown"&&!o.selectable));
+  assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"ren",leaseEpoch:"01"}).canPlay,false);
+});
 console.log(`PASS ${n}/${n}`);

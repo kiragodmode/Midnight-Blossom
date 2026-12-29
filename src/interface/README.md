@@ -60,3 +60,12 @@ only on resolved receipt).
   result kinds fail closed and retain the envelope; malformed command IDs,
   non-plain/non-finite payloads, and inconsistent owned+available SlotViews
   fail closed.
+- Slice9 (Son slice8-retest strict fixes): dispatch validates the strict
+  response before any clear — typed kind/protocol/generation, exact receipt
+  commandId/status, and canonical command fingerprint when echoed; a fake
+  `{kind:"committed"}` with no receipt or a mismatched duplicate is unknown
+  and retained. Pending-store save returns verified success/failure; on
+  quota/storage failure dispatch holds and never sends. Opaque IDs are
+  bounded tokens, decimal generation/epoch are canonical bounded BigInt
+  strings, stored envelopes re-validate before replay, and impossible
+  two-owned SlotViews fail closed.

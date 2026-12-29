@@ -46,6 +46,20 @@ function deepCopy(v) {
   if (typeof structuredClone === "function") return structuredClone(v);
   return JSON.parse(JSON.stringify(v));
 }
+// Son265 strict identifiers: opaque IDs are bounded token strings (no
+// spaces/control/unicode tricks); decimal generations/epochs are canonical
+// BigInt strings (no sign/leading-zero/decimal-point/hex, bounded length).
+const isOpaqueId = v => typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(v);
+const isDecimal = v => typeof v === "string" && /^(0|[1-9][0-9]{0,18})$/.test(v) &&
+  BigInt(v) <= 9223372036854775807n;
+// Canonical fingerprint: all input fields, sorted object keys, JSON
+// primitives (contract README). Used to verify a result echoes THIS command.
+export function commandFingerprint(command) {
+  const canon = v => Array.isArray(v) ? v.map(canon)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v;
+  return JSON.stringify(canon(command));
+}
 const isPlainPayload = v => typeof v === "object" && v !== null && !Array.isArray(v) &&
   Object.values(v).every(x => x === null || ["string","boolean"].includes(typeof x) ||
     (typeof x === "number" && Number.isFinite(x)) ||
@@ -53,10 +67,11 @@ const isPlainPayload = v => typeof v === "object" && v !== null && !Array.isArra
     (Array.isArray(x) && x.every(y => y === null || ["string","boolean"].includes(typeof y) ||
       (typeof y === "number" && Number.isFinite(y)))));
 export function buildCommand({ worldId, actorId, type, payload, expectedCommandRevision, id }) {
-  if (!worldId || !actorId || typeof type !== "string" || !type || !isPlainPayload(payload))
-    throw new TypeError("command requires worldId, actorId, type, plain payload object");
-  if (id !== undefined && (typeof id !== "string" || id.length < 1 || id.length > 64 ||
-      !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)))
+  if (!isOpaqueId(worldId) || !isOpaqueId(actorId) ||
+      typeof type !== "string" || !/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(type) ||
+      !isPlainPayload(payload))
+    throw new TypeError("command requires opaque worldId/actorId, namespaced type, plain payload object");
+  if (id !== undefined && !isOpaqueId(id))
     throw new TypeError("command id must be opaque 1-64 chars");
   if (expectedCommandRevision !== undefined &&
       (!Number.isSafeInteger(expectedCommandRevision) || expectedCommandRevision < 0))
@@ -89,28 +104,44 @@ export function createPendingRetryStore(storage, namespace = null) {
   const baseKey = pendingRetryNamespace(namespace);
   const keyFor = id => `${baseKey}:${encodeURIComponent(id)}`;
   const readIndex = () => { try { const v = JSON.parse(store?.getItem(baseKey) ?? "[]");
-    return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; } catch { return []; } };
-  const writeIndex = ids => { try { store?.setItem(baseKey, JSON.stringify(ids)); } catch {} };
+    return Array.isArray(v) ? v.filter(x => isOpaqueId(x)) : []; } catch { return []; } };
+  const writeIndex = ids => { store?.setItem(baseKey, JSON.stringify(ids)); };
+  const validInner = c => isOpaqueId(c?.id) && isOpaqueId(c?.worldId) &&
+    isOpaqueId(c?.actorId) && typeof c?.type === "string" &&
+    /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(c.type) && isPlainPayload(c.payload) &&
+    (c.expectedCommandRevision === undefined ||
+      (Number.isSafeInteger(c.expectedCommandRevision) && c.expectedCommandRevision >= 0));
   const parse = raw => { try { const cmd = JSON.parse(raw);
     // Son261: outbox keeps the FULL frozen world/command envelope (fence +
     // sequence) keyed by inner command ID for exact reload retry.
+    // Son265: a stored envelope re-validates strictly (opaque IDs, canonical
+    // decimal generation/epoch, ren/calla actor, normative type) or it is
+    // never replayed.
     if (cmd?.op === "world/command") {
       const inner = cmd.command;
-      if (cmd.protocolVersion !== 1 || !cmd.playSessionId || !cmd.worldGeneration ||
-          !cmd.leaseEpoch || !Number.isSafeInteger(cmd.clientSequence) ||
-          !inner?.id || !inner?.worldId || !inner?.actorId || !inner?.type ||
-          !isPlainPayload(inner.payload)) return null;
+      if (cmd.protocolVersion !== 1 || !isOpaqueId(cmd.playSessionId) ||
+          !isDecimal(cmd.worldGeneration) || !isDecimal(cmd.leaseEpoch) ||
+          !Number.isSafeInteger(cmd.clientSequence) || cmd.clientSequence < 0 ||
+          !validInner(inner) || !["ren","calla"].includes(inner.actorId) ||
+          !SHARED_COMMAND_TYPES.includes(inner.type)) return null;
       return deepFreeze(cmd);
     }
-    if (!cmd?.id || !cmd?.worldId || !cmd?.actorId || !cmd?.type ||
-        !isPlainPayload(cmd.payload)) return null;
+    if (!validInner(cmd)) return null;
     return deepFreeze(cmd); } catch { return null; } };
   const innerId = c => c?.op === "world/command" ? c.command?.id : c?.id;
   return Object.freeze({
     // Per-command keys + index: a second pending action never overwrites the first.
-    save(command) { try { const id = innerId(command); if (!id) return;
-      store?.setItem(keyFor(id), JSON.stringify(command));
-      const ids = readIndex(); if (!ids.includes(id)) writeIndex([...ids, id]); } catch {} },
+    // Son265: save reports success/failure with readback verification.
+    // A quota/serialization failure returns false so dispatch HOLDS and
+    // never sends an action with no durable pending record.
+    save(command) { try { const id = innerId(command);
+      if (!isOpaqueId(id) || !store) return false;
+      store.setItem(keyFor(id), JSON.stringify(command));
+      const ids = readIndex(); if (!ids.includes(id)) writeIndex([...ids, id]);
+      const back = parse(store.getItem(keyFor(id)) ?? "null");
+      return !!back && innerId(back) === id &&
+        commandFingerprint(back) === commandFingerprint(command);
+    } catch { return false; } },
     load(id) { try {
       if (id) return parse(store?.getItem(keyFor(id)) ?? "null");
       for (const x of readIndex()) { const c = parse(store?.getItem(keyFor(x)) ?? "null"); if (c) return c; }
@@ -122,41 +153,77 @@ export function createPendingRetryStore(storage, namespace = null) {
   });
 }
 export async function dispatchWithReceipt(ctx, command, onState = () => {}, pendingStore = null) {
-  const commandId = command?.op === "world/command" ? command.command?.id : command?.id;
-  pendingStore?.save(command); // full envelope when given, keyed by inner ID
+  const isEnvelope = command?.op === "world/command";
+  const inner = isEnvelope ? command.command : command;
+  const commandId = inner?.id;
+  const unknown = (result, message) => {
+    const state = { phase: "unknown", commandId, result,
+      retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore), message };
+    onState(state); return state;
+  };
+  // Son265 quota hold: no durable pending record -> NO send. The exact
+  // command stays with the caller for retry; nothing reaches the network.
+  if (pendingStore && pendingStore.save(command) !== true) {
+    const state = { phase: "held", commandId,
+      retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
+      message: "Could not save the pending action locally — held, not sent." };
+    onState(state); return state;
+  }
   onState({ phase: "pending", commandId });
   try {
     const result = await ctx.dispatch(command);
-    const kind = result?.kind; // v0.2.1 CommandResult: committed|duplicate|conflict|retryable|fatal
-    const receipt = result?.receipt ?? result;
-    if (kind === "retryable" || receipt?.status === "retryable") {
+    // Son265 strict response validation BEFORE any clear: a fake
+    // {kind:"committed"} with no receipt, a mismatched commandId, wrong
+    // generation, or a foreign fingerprint is unknown and RETAINED.
+    if (!result || typeof result !== "object" || Array.isArray(result))
+      return unknown(result, "Outcome unknown — action kept, safe to retry.");
+    const kind = result.kind; // v0.2.1: committed|duplicate|conflict|retryable|fatal
+    if (kind !== undefined &&
+        !["committed","duplicate","conflict","retryable","fatal"].includes(kind))
+      return unknown(result, "Outcome unknown — action kept, safe to retry.");
+    if (result.protocolVersion !== undefined && result.protocolVersion !== 1)
+      return unknown(result, "Outcome unknown — action kept, safe to retry.");
+    if (result.worldGeneration !== undefined &&
+        (!isDecimal(result.worldGeneration) ||
+         (isEnvelope && result.worldGeneration !== command.worldGeneration)))
+      return unknown(result, "Outcome unknown — action kept, safe to retry.");
+    const fp = result.fingerprint ?? result.commandFingerprint ??
+      result.receipt?.fingerprint ?? result.receipt?.commandFingerprint;
+    if (fp !== undefined && fp !== commandFingerprint(inner) &&
+        fp !== commandFingerprint(command))
+      return unknown(result, "Outcome unknown — action kept, safe to retry.");
+    if (kind === "retryable") {
       const state = { phase: "retryable", commandId, result,
         retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
         message: "Server busy — action kept, safe to retry." };
       onState(state); return state;
     }
-    if (kind && !["committed","duplicate","conflict","fatal"].includes(kind)) {
-      // Unknown result kind: fail closed, retain exact envelope for retry.
-      const state = { phase: "unknown", commandId, result,
-        retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
-        message: "Outcome unknown — action kept, safe to retry." };
-      onState(state); return state;
-    }
+    const receipt = result.receipt ?? (kind === undefined ? result : null);
+    const receiptOk = receipt && typeof receipt === "object" &&
+      receipt.commandId === commandId &&
+      ["accepted","rejected"].includes(receipt.status) &&
+      (receipt.appliedTick === undefined ||
+        (Number.isSafeInteger(receipt.appliedTick) && receipt.appliedTick >= 0)) &&
+      (receipt.commandRevision === undefined ||
+        (Number.isSafeInteger(receipt.commandRevision) && receipt.commandRevision >= 0)) &&
+      (receipt.errorCode === undefined || receipt.errorCode in ERROR_MESSAGES) &&
+      !(receipt.status === "accepted" && receipt.errorCode !== undefined);
+    if (!receiptOk)
+      return unknown(result, "Outcome unknown — action kept, safe to retry.");
     // Son261 P0: branch on receipt.status — outer committed/duplicate with a
-    // rejected receipt is REJECTED, never displayed accepted.
-    const accepted = receipt?.status
-      ? receipt.status === "accepted" && (!kind || kind === "committed" || kind === "duplicate")
-      : kind === "committed" || kind === "duplicate";
+    // rejected receipt is REJECTED, never displayed accepted. Conflict/fatal
+    // kinds can never display accepted either.
+    const accepted = receipt.status === "accepted" &&
+      (kind === undefined || kind === "committed" || kind === "duplicate");
     const state = accepted
       ? { phase: "accepted", commandId, receipt, result }
       : { phase: "rejected", commandId, receipt, result,
-          errorCode: receipt?.errorCode ?? result?.code,
-          message: errorMessage(receipt?.errorCode ?? result?.code) };
-    pendingStore?.clear(commandId); // resolved only: clear this command, keep others
+          errorCode: receipt.errorCode ?? result.code,
+          message: errorMessage(receipt.errorCode ?? result.code) };
+    pendingStore?.clear(commandId); // exact resolved receipt only
     onState(state); return state;
   } catch (err) {
-    const state = { phase: "unknown", commandId, retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore), message: "Connection lost — outcome unknown, safe to retry." };
-    onState(state); return state;
+    return unknown(undefined, "Connection lost — outcome unknown, safe to retry.");
   }
 }
 // --- Input translation -----------------------------------------------------
@@ -283,7 +350,8 @@ export function slotViewsToStatus(slots) {
   const ok = slots.length === 2 && slots.every((v, i) =>
     v && v.slot === i && v.characterId === CHARACTER_SLOTS[i].id &&
     typeof v.available === "boolean" && typeof v.ownedByThisSession === "boolean" &&
-    !(v.available && v.ownedByThisSession)); // owned lease is never "available"
+    !(v.available && v.ownedByThisSession)) && // owned lease is never "available"
+    slots.filter(v => v.ownedByThisSession).length <= 1; // Son265: one session, at most one owned slot
   if (!ok) return {};
   return Object.fromEntries(slots.map(v => [v.characterId,
     { status: v.ownedByThisSession ? "mine" : v.available ? "available" : "busy" }]));
@@ -330,8 +398,6 @@ export function createCharacterPreferenceStore(storage) {
 export const SHARED_COMMAND_TYPES = Object.freeze([
   "core/move","agriculture/plant","agriculture/water","agriculture/harvest",
   "agriculture/buy-seeds","agriculture/sell-wheat"]);
-const isOpaqueId = v => typeof v === "string" && v.length >= 1 && v.length <= 64;
-const isDecimal = v => typeof v === "string" && /^(0|[1-9][0-9]*)$/.test(v);
 function requireSession({ playSessionId, worldGeneration }) {
   if (!isOpaqueId(playSessionId) || !isDecimal(worldGeneration))
     throw new TypeError("session requires playSessionId and decimal worldGeneration");
@@ -350,7 +416,7 @@ export function buildWorldCommand({ playSessionId, worldGeneration, leaseEpoch,
   if (!isDecimal(leaseEpoch)) throw new TypeError("leaseEpoch must be decimal string");
   if (!Number.isSafeInteger(clientSequence) || clientSequence < 0)
     throw new TypeError("clientSequence must be a safe integer >= 0");
-  if (!command || !isOpaqueId(command.id) || !command.worldId ||
+  if (!command || !isOpaqueId(command.id) || !isOpaqueId(command.worldId) ||
       !CHARACTER_SLOTS.some(c => c.id === command.actorId) ||
       !SHARED_COMMAND_TYPES.includes(command.type) ||
       !isPlainPayload(command.payload) ||
@@ -372,7 +438,7 @@ export function buildWorldCommand({ playSessionId, worldGeneration, leaseEpoch,
 export function protocolSessionModel({ claimState = "idle", actorId = null,
     leaseEpoch = null, online = true, pendingReceipt = false } = {}) {
   const actorOk = CHARACTER_SLOTS.some(c => c.id === actorId);
-  const epochOk = typeof leaseEpoch === "string" && /^(0|[1-9][0-9]*)$/.test(leaseEpoch);
+  const epochOk = isDecimal(leaseEpoch);
   let phase, banner, canPlay = false, canClaim = false;
   if (!online) { phase = "offline"; banner = "Offline — read-only, reconnect to play."; }
   else if (claimState === "pending") { phase = "claiming"; banner = "Claiming your character…"; }
