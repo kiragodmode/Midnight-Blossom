@@ -1,0 +1,10 @@
+ccf53c8211b1e8adf5688818ce7c57f36ebc8002ba00a259d38666fe5194b259  ./MOCK-GROWTH.json
+e8ed1bce391be08d0b1d2c9a8a23282d5cea22609a702ad4bbd36f39c70b656d  ./NATIVE-STATUS.txt
+0b2c6d908ad03045490cefa24b80f606e06a40541b8814a24dcb69bebfca1c5e  ./README.md
+a90bcbcc225279607a58d73baf144bb7591cad7eb5bf260f94022d39a88a1645  ./fixtures/legacy-populated-v1.json
+dca8f83f53e0bc3b7d17e18ac530152de2111d3bcc13d510c6d9d9283c7fa052  ./fixtures/mock-idb.mjs
+b3a6d41c04731cd8061b013848db29cafcbdc4aa030f12b6f99d23ed64edffc2  ./index.html
+5d6734c9df8d1eaba30714de21ec80fdcc57c7ec00b26b44bb263e17c811a949  ./mock-growth.mjs
+3f94d07f33433914cd46c2b8364171ecc136ad1851b8d3b1a6e33a9d542d23fd  ./native-test.mjs
+7ba3bbc16613cbdfaa597f51d1b5e51c32322b229346a5b0d769dc6545218ff6  ./src/cloud/contract-validation.mjs
+8dfac4986a98d161e4fc69cdb4e4768c0ca5c7391911c20d673d6176c88fe0b6  ./src/cloud/transactional-adapter.mjs
