@@ -1,0 +1,16 @@
+108bab5424e0c0687ddf02b943b334d9371c15b35d416418a820253ea8d8d401  ./README.md
+4ba6ab884a8b3ec2e3d4b69d78c64f15f6ba2b5e2b1a2e46ba8de6f531b8f90e  ./TEST-REPORT.txt
+c6da18ecc12873dc9da260c4713e1135a46c67a39c5f5ef5691e06fd00cd9f9c  ./contract.py
+5f873f681a98bdd5d0f3d0720e5cb1b905ef0832f524527ca4e15c8a370b8adb  ./fixtures/claim-request.json
+300c79a9e1fac7c53638bb1094395b165bca5c1cae944a2487e4711009b0264c  ./fixtures/claim-response.json
+59b70187aab0976b115277e67ffe2e9d4ea30e405b44522b49c8e5378190b112  ./fixtures/expected-core2.json
+c78ddb7524796caf0c9e4c76a974d31ce7518d8c9f61a9522c0e7bc6dd80c212  ./fixtures/shared-command.json
+dd21e8fae2efd42784ce25eaf7c3ef6b8eb1dce107d03f139dfd07ee9019345c  ./fixtures/shared-receipt.json
+b7319fbfda628f63a6820939d51d0c4c34178b6d82d96e9b662679b8c891cb50  ./fixtures/sync-events.json
+5f77642cf2da6be1d6a6a72c95c48d94dafac8a83f76a6c0f8a6cf5f41b8afcf  ./fixtures/v2-core1-targets.json
+1c14df1dcf6521a30c05118fe82f7852add8a395acdec558465f000b7947fcd0  ./schemas/command-result.schema.json
+52bcf90f6f504b1d807c641b3ad87fe8fff6f989e1394e00f61527671dbfad8b  ./schemas/control-result.schema.json
+3040f98f75d15d6b1e2bb6a9cf106d3e855259b62e949d4233fa01d5ecddb672  ./schemas/shared-request.schema.json
+5ae3eef483cf5a52fd35d52f71e324b412603348522f84a5180a51980913ba86  ./schemas/sync-result.schema.json
+71563eab674f38b1190023dbb49dd7ebbf579a119c4c0df9b4f3bd30ab79b4af  ./schemas/world-core2.schema.json
+24c5d957455783cde59f8c3054002e74cf7df3543e09a9da13e1977b4433bd95  ./types.d.ts
