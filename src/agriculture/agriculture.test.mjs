@@ -225,3 +225,65 @@ test("compatibility: command catalog is exact slash names with strict schemas", 
   for (let i = 0; i < 240; i++) stepped = systems["agriculture/growth"].step(stepped, {});
   assert.deepEqual(stepped, grown(240));
 });
+
+test("dual-actor: Ren+Calla share one economy; interleaved commands conserve it", () => {
+  // Son254 dual-device requirement, Will lane = coherent shared economy.
+  // There is exactly one coins/inventory pool for the farm: actor identity
+  // authorizes a command, it never forks the wallet. Commands from both
+  // characters apply serially against the single shared state.
+  let s = createInitialState(); // 240 coins, 8 seeds, shared
+  const apply = (r) => { assert.equal(r.ok, true); s = r.data; };
+  apply(plant(s, { tileId: "3,3", cropId: "wheat" }));   // Ren plants
+  apply(plant(s, { tileId: "4,3", cropId: "wheat" }));   // Calla plants
+  apply(water(s, { tileId: "3,3" }));                    // Calla waters Ren's plot
+  apply(water(s, { tileId: "4,3" }));                    // Ren waters Calla's plot
+  assert.equal(s.inventory.wheat_seed, 6);               // one shared seed pool
+  s = advance(s, 240).data;
+  apply(harvest(s, { tileId: "4,3" }));                  // Ren harvests either plot
+  apply(harvest(s, { tileId: "3,3" }));                  // Calla harvests the other
+  assert.equal(s.inventory.wheat, 2);
+  apply(sellWheat(s, { quantity: 2 }));                  // either actor sells shared wheat
+  assert.equal(s.economy.coins, 240 + 24);
+  apply(buySeeds(s, { quantity: 5 }));                   // shared coins fund shared seeds
+  assert.equal(s.economy.coins, 249);
+  assert.equal(s.inventory.wheat_seed, 11);
+  assert.equal(validateAgricultureState(s), true);
+});
+
+test("dual-actor: second conflicting command on shared state is rejected, no double-spend", () => {
+  // Serialized authority applies one actor's command first; the other
+  // actor's now-stale command must fail atomically against the new state.
+  let s = createInitialState();
+  s.inventory.wheat_seed = 1; s.inventory.wheat = 1; s.economy.coins = 15;
+  const renPlant = plant(s, { tileId: "3,3", cropId: "wheat" });
+  assert.equal(renPlant.ok, true);
+  s = renPlant.data; // last seed consumed by Ren
+  assert.deepEqual(plant(s, { tileId: "3,3", cropId: "wheat" }),
+    { ok: false, errorCode: "CONFLICT" }); // Calla: occupied tile
+  assert.deepEqual(plant(s, { tileId: "4,3", cropId: "wheat" }),
+    { ok: false, errorCode: "CONFLICT" }); // Calla: no seeds left in shared pool
+  const renSell = sellWheat(s, { quantity: 1 });
+  assert.equal(renSell.ok, true);
+  s = renSell.data; // shared wheat sold once: 15 + 12 = 27 coins
+  assert.equal(s.economy.coins, 27);
+  assert.equal(sellWheat(s, { quantity: 1 }).ok, false); // Calla cannot re-sell it
+  const renBuy = buySeeds(s, { quantity: 5 }); // 27 - 15 = 12
+  assert.equal(renBuy.ok, true);
+  s = renBuy.data;
+  assert.deepEqual(buySeeds(s, { quantity: 5 }),
+    { ok: false, errorCode: "INSUFFICIENT_FUNDS" }); // combined buys cannot overdraw
+  assert.equal(s.economy.coins, 12);
+  assert.ok(s.economy.coins >= 0 && s.inventory.wheat_seed >= 0 && s.inventory.wheat >= 0);
+});
+
+test("dual-actor: double harvest of one plot yields once; growth is actor-independent", () => {
+  let s = water(plant(createInitialState(), { tileId: "3,3", cropId: "wheat" }).data,
+    { tileId: "3,3" }).data;
+  s = advance(s, 240).data; // single simulation authority advances growth once
+  const first = harvest(s, { tileId: "3,3" });
+  assert.equal(first.ok, true);
+  assert.deepEqual(harvest(first.data, { tileId: "3,3" }),
+    { ok: false, errorCode: "NOT_READY" }); // second actor gets no duplicate yield
+  assert.equal(first.data.inventory.wheat, 1);
+  assert.equal(first.data.harvests, 1);
+});

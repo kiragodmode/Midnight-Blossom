@@ -18,3 +18,23 @@ handlers never mutate input state and reject atomically with typed
 Run tests: `node --test src/agriculture/agriculture.test.mjs`
 Harness: serve the repo root and open `harnesses/Agriculture.html`
 (it imports this module directly; ES modules need http(s), not file://).
+
+## Dual-device shared economy (Son254, source-only until ratified)
+
+Two devices on one account/farm (Ren + Calla) share this single
+`agriculture` namespace: one coins pool, one seed/wheat inventory, one
+set of plots. Actor identity authorizes a command; it must never fork
+the wallet or inventory per character. Either character may plant,
+water, harvest, buy, or sell against the shared state, and the second
+of two conflicting commands (same tile, last seed, same wheat, combined
+buys overdrawing coins) rejects atomically — see the `dual-actor` tests.
+
+The reducer alone does not fence concurrency: two devices applying
+commands against the same stale snapshot could both succeed locally.
+The single fenced simulation authority (Core/Cloud serialization, CAS
+revision, stable operation IDs) must order commands from both actors
+against one revision chain and return exact receipts; a stale command
+then re-validates against the new shared state and rejects as above.
+Growth advances once per simulation tick under that authority, never
+once per device. Awaiting Son's versioned dual-session addendum
+ratification before any contract/state-shape change.
