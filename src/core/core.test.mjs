@@ -326,7 +326,8 @@ test("P0 renderer invoked prev/current/alpha on update and advanceTime", async (
 
 test("P0 commit snapshot pre-system; hook false rolls back; re-entrant next tick", async () => {
   const commits = [];
-  const c = createCore({ commitSnapshot: (commit) => { commits.push(commit); } });
+  const c = createCore({ commitSnapshot: (commit) => { commits.push(commit); },
+    commitTick: async () => {} });
   await c.init();
   const p = c.dispatch(cmd("m", "core/move", { x: 6000, z: 5000 }));
   c.update(1);
@@ -337,13 +338,21 @@ test("P0 commit snapshot pre-system; hook false rolls back; re-entrant next tick
   assert.deepEqual(commits[0].snapshot.modules.core.data.positions.ren, { x: 5000, z: 5000 });
   assert.deepEqual(c.getCommitSnapshot().receipts[0].status, "accepted");
 
-  const blocked = createCore({ commitSnapshot: () => false });
+  let refuse = true;
+  const blocked = createCore({ commitSnapshot: () => !refuse ? undefined : false,
+    commitTick: async () => {} });
   await blocked.init();
   const q = blocked.dispatch(cmd("s", "core/move", { x: 9000, z: 5000 }));
   blocked.update(1);
   assert.equal((await q).errorCode, "CONFLICT");
   assert.deepEqual(blocked.getSnapshot().modules.core.data.movementTargets, {});
   assert.equal(blocked.getSnapshot().commandRevision, 0);
+  assert.deepEqual(blocked.getReceipts(), []); // no undurable CONFLICT cached
+  refuse = false;
+  const retry = blocked.dispatch(cmd("s", "core/move", { x: 9000, z: 5000 }));
+  blocked.update(1);
+  assert.equal((await retry).status, "accepted"); // exact redispatch retries fresh
+  await blocked.flush();
 });
 
 test("P0 async: per-command await at T then commitTick T+1, serialized", async () => {
@@ -409,6 +418,7 @@ test("P0 async: duplicate while pending shares receipt, hook once; false rolls b
       commits.push(commit.receipt.commandId);
       return commit.receipt.commandId !== "bad";
     },
+    commitTick: async () => {},
   });
   await c.init();
   const p1 = c.dispatch({ ...cmd("ok", "core/move", { x: 6000, z: 6000 }), actorId: "calla" });
@@ -427,7 +437,8 @@ test("P0 async: duplicate while pending shares receipt, hook once; false rolls b
 test("P0 async: commitTick delay keeps tick invisible until durable", async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
-  const c = createCore({ commitTick: async () => { await gate; } });
+  const c = createCore({ commitCommand: async () => {},
+    commitTick: async () => { await gate; } });
   await c.init();
   c.update(1);
   await new Promise((r) => setTimeout(r, 20));
@@ -467,7 +478,8 @@ test("Son255: opaque operationIds, exact command envelope, durable-only publish"
 test("Son255: pending tick backlog bounded behind blocked commit", async () => {
   let release; const gate = new Promise((r) => { release = r; });
   let first = true;
-  const c = createCore({ commitTick: async () => { if (first) { first = false; await gate; } } });
+  const c = createCore({ commitCommand: async () => {},
+    commitTick: async () => { if (first) { first = false; await gate; } } });
   await c.init();
   for (let i = 0; i < 20; i++) c.update(5); // would queue 100 unbounded
   await new Promise((r) => setTimeout(r, 20));
@@ -564,4 +576,98 @@ test("v0.2.1 invalid system return aborts candidate (no silent skip)", async () 
   assert.equal(c.getSnapshot().tick, 0);
   assert.equal(c.getSystemError().message, "INVALID_NAMESPACE_DATA");
   assert.equal(c.getSnapshot().modules.agriculture.data.economy.coins, 240);
+});
+
+// --- Son259 typed-durability P0 ---
+test("typed durability: both hooks or none", () => {
+  assert.throws(() => createCore({ commitTick: async () => {} }), /both/);
+  assert.throws(() => createCore({ commitCommand: async () => {} }), /both/);
+  assert.throws(() => createCore({ commitSnapshot: () => {} }), /both/);
+  assert.ok(createCore({}));
+  assert.ok(createCore({ commitCommand: async () => {}, commitTick: async () => {} }));
+});
+
+test("typed durability: conflict/retryable/unverified never accepted, exact retry", async () => {
+  for (const bad of [{ status: "conflict" }, { status: "retryable" },
+                     { status: "unverified" }, { status: "fatal-ish" }, "ok", 42, null]) {
+    let attempts = 0; const ops = [];
+    const c = createCore({
+      commitCommand: async (commit) => { ops.push(commit.operationId);
+        return ++attempts === 1 ? bad : { status: "committed", operationId: commit.operationId }; },
+      commitTick: async () => {},
+    });
+    await c.init();
+    let resolved = false;
+    const p = c.dispatch(cmd("t", "core/move", { x: 6000, z: 5000 }))
+      .then((r) => (resolved = true, r));
+    c.update(1);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(resolved, false, JSON.stringify(bad));
+    assert.deepEqual(c.getReceipts(), []); // no precommit leak
+    assert.ok(c.getPersistencePending());
+    await c.flush(); // retry exact same operationId
+    assert.equal((await p).status, "accepted");
+    assert.equal(ops[0], ops[1]);
+    assert.equal(c.getReceipts().length, 1); // durable only after commit
+  }
+});
+
+test("typed durability: duplicate only after exact verification; fatal no cache", async () => {
+  let attempts = 0;
+  const c = createCore({
+    commitCommand: async (commit) => {
+      attempts++;
+      if (attempts === 1) return { status: "duplicate", operationId: "wrong-op" };
+      if (attempts === 2) return { status: "duplicate", operationId: commit.operationId,
+        receipt: { ...commit.receipt, status: "rejected" } }; // inexact
+      return { status: "duplicate", operationId: commit.operationId,
+        receipt: commit.receipt, fingerprint: commit.fingerprint };
+    },
+    commitTick: async () => {},
+  });
+  await c.init();
+  const p = c.dispatch(cmd("d", "core/move", { x: 6000, z: 5000 }));
+  c.update(1);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(c.getReceipts(), []);
+  const f1 = c.flush(); // one retry trigger per flush/update
+  await new Promise((r) => setTimeout(r, 20));
+  await c.flush(); await f1;
+  assert.equal((await p).status, "accepted");
+  assert.equal(attempts, 3);
+
+  let fatal = true;
+  const f = createCore({
+    commitCommand: async () => fatal ? { status: "fatal" } : undefined,
+    commitTick: async () => {},
+  });
+  await f.init();
+  const q = f.dispatch(cmd("f", "core/move", { x: 6000, z: 5000 }));
+  f.update(1);
+  assert.equal((await q).errorCode, "CONFLICT");
+  await f.flush();
+  assert.deepEqual(f.getReceipts(), []); // fatal caches nothing undurable
+  fatal = false;
+  const q2 = f.dispatch(cmd("f", "core/move", { x: 6000, z: 5000 }));
+  f.update(1);
+  assert.equal((await q2).status, "accepted");
+  await f.flush();
+});
+
+test("typed durability: getReceipts hides gated precommit receipt", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const c = createCore({
+    commitCommand: async () => { await gate; },
+    commitTick: async () => {},
+  });
+  await c.init();
+  const p = c.dispatch(cmd("g", "core/move", { x: 6000, z: 5000 }));
+  c.update(1);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(c.getReceipts(), []); // applied internally, not durable
+  release();
+  assert.equal((await p).status, "accepted");
+  await c.flush();
+  assert.equal(c.getReceipts().length, 1);
+  assert.equal(c.getReceipts()[0].receipt.commandId, "g");
 });

@@ -370,7 +370,25 @@ export function createCore(options = {}) {
   const schemas = new Map(), migrations = new Map(), renderers = new Map();
   const modules = new Map([["core", { manifest }]]); // Core itself, for dependency pinning
   const receipts = new Map(); // `${worldId}\0${commandId}` -> {fingerprint, receipt}
-  for (const r of options.receipts ?? []) receipts.set(`${r.worldId}\0${r.receipt.commandId}`, r);
+  // Only durably committed receipts are ever exposed (getReceipts /
+  // dispatch duplicate hit). A receipt applied in-core but not yet
+  // confirmed by the persistence hook is precommit and must not leak.
+  const durableReceipts = new Set();
+  for (const r of options.receipts ?? []) {
+    const k = `${r.worldId}\0${r.receipt.commandId}`;
+    receipts.set(k, r); durableReceipts.add(k); // restored = durable
+  }
+  // Persistence is both-hooks-or-none (Son259 typed-durability P0):
+  // a command hook without a tick hook leaves systems/tick undurable,
+  // and a tick-only hook would accept commands before persistence.
+  for (const k of ["commitCommand", "commitTick", "commitSnapshot"])
+    if (options[k] !== undefined && typeof options[k] !== "function")
+      throw new Error("INVALID_PAYLOAD");
+  const hasCommandHook = typeof (options.commitCommand ?? options.commitSnapshot) === "function";
+  const hasTickHook = typeof options.commitTick === "function";
+  if (hasCommandHook !== hasTickHook)
+    throw new Error("CONFLICT: persistence requires both commitCommand and commitTick hooks or none");
+  const hasPersistence = hasCommandHook && hasTickHook;
   const queue = []; // FIFO {seq, command, fingerprint, resolvers}
   const pendingByKey = new Map(); // key -> entry not yet durably resolved
   const resolveEntry = (entry, receipt) => {
@@ -466,6 +484,7 @@ export function createCore(options = {}) {
     const reject = (errorCode) => {
       const receipt = receiptFor(command, "rejected", errorCode);
       receipts.set(key, { worldId: command.worldId, fingerprint, receipt });
+      if (!hasPersistence) durableReceipts.add(key);
       emit("command:rejected", { commandId: command.id, type: command.type, errorCode });
       return receipt;
     };
@@ -494,6 +513,7 @@ export function createCore(options = {}) {
     state = { ...state, commandRevision: state.commandRevision + 1 };
     const receipt = receiptFor(command, "accepted");
     receipts.set(key, { worldId: command.worldId, fingerprint, receipt });
+    if (!hasPersistence) durableReceipts.add(key);
     return receipt;
   }
 
@@ -560,9 +580,9 @@ export function createCore(options = {}) {
       receipts.clear();
       for (const [k, v] of preReceipts) receipts.set(k, v);
       for (const { entry } of done) {
+        // Definite refusal: resolve rejected but cache nothing undurable,
+        // so an exact redispatch can retry instead of hitting a false receipt.
         const receipt = receiptFor(entry.command, "rejected", "CONFLICT");
-        receipts.set(`${entry.command.worldId}\0${entry.command.id}`,
-          { worldId: entry.command.worldId, fingerprint: entry.fingerprint, receipt });
         resolveEntry(entry, receipt);
       }
     } else {
@@ -590,8 +610,6 @@ export function createCore(options = {}) {
   // is a definite refusal: only that command rolls back, receipt rejected
   // CONFLICT, earlier durable commands stand. commitTick false/throw is
   // treated as ambiguous/CAS and retried with the same operationId.
-  const hasPersistence = ["commitCommand", "commitTick", "commitSnapshot"]
-    .some((k) => typeof options[k] === "function");
   let tickChain = Promise.resolve();
   let persistencePending = null; // {operationId, kind, appliedTick}
   let retryWaiters = [];
@@ -599,14 +617,47 @@ export function createCore(options = {}) {
     const w = retryWaiters; retryWaiters = [];
     for (const r of w) r();
   };
+  // Strict typed hook result (Son259): only an explicit committed
+  // result counts as durable. Legacy void/true = committed, false =
+  // definite refusal. Typed conflict/retryable/unverified/pending and
+  // any unrecognized value are NEVER accepted: the exact commit stays
+  // pending and retries with the same operationId. A typed duplicate
+  // counts only after exact verification against this commit
+  // (operationId, plus receipt/fingerprint or tick when supplied).
+  function classifyHookResult(result, commit) {
+    if (result === true || result === undefined) return "committed";
+    if (result === false) return "refused";
+    if (!isObj(result)) return "retry"; // unverified shape
+    const status = typeof result.status === "string" ? result.status.toLowerCase() : null;
+    const idOk = result.operationId === undefined ||
+      result.operationId === commit.operationId;
+    if (status === "duplicate") {
+      if (result.operationId !== commit.operationId) return "retry";
+      if (result.receipt !== undefined &&
+          canonical(result.receipt) !== canonical(commit.receipt ?? null)) return "retry";
+      if (result.fingerprint !== undefined &&
+          result.fingerprint !== commit.fingerprint) return "retry";
+      if (result.tick !== undefined && result.tick !== commit.tick) return "retry";
+      return "committed"; // exact duplicate verified
+    }
+    if (["conflict", "retryable", "unverified", "pending", "stale"].includes(status) ||
+        result.retryable === true) return "retry";
+    if (["fatal", "refused", "rejected"].includes(status)) return "refused";
+    if (["committed", "accepted", "ok"].includes(status) || result.ok === true)
+      return idOk && result.ok !== false ? "committed" : "retry";
+    if (result.ok === false) return "refused";
+    return "retry"; // unknown typed shape: unverified, never durable
+  }
   async function awaitCommit(fn, commit, retryOnFalse) {
     for (;;) {
       let result, threw = false;
       try { result = await fn(commit); } catch { threw = true; }
-      if (!threw && result !== false) return true; // resolved = durable
-      if (!threw && result === false && !retryOnFalse) return false;
+      const verdict = threw ? "retry" : classifyHookResult(result, commit);
+      if (verdict === "committed") return true;
+      if (verdict === "refused" && !retryOnFalse) return false;
       persistencePending = { operationId: commit.operationId,
-        kind: commit.kind, appliedTick: commit.appliedTick };
+        kind: commit.kind, appliedTick: commit.appliedTick,
+        reason: threw ? "threw" : verdict };
       emit("save:status", { status: "pending", ...persistencePending });
       await new Promise((r) => retryWaiters.push(r));
       persistencePending = null;
@@ -634,11 +685,12 @@ export function createCore(options = {}) {
         state = preState;
         receipts.clear();
         for (const [k, v] of preReceipts) receipts.set(k, v);
+        // Definite refusal caches no undurable CONFLICT receipt: exact
+        // redispatch retries fresh instead of hitting a false receipt.
         const rejected = receiptFor(entry.command, "rejected", "CONFLICT");
-        receipts.set(`${entry.command.worldId}\0${entry.command.id}`,
-          { worldId: entry.command.worldId, fingerprint: entry.fingerprint, receipt: rejected });
         resolveEntry(entry, rejected);
       } else {
+        durableReceipts.add(`${entry.command.worldId}\0${entry.command.id}`);
         lastCommit = commit;
         // Publish only once this command is durable; with no command hook
         // the tick commit is the durability boundary, so hold preview.
@@ -728,7 +780,10 @@ export function createCore(options = {}) {
     },
     getSnapshot() { return deepFreeze(clone(hasPersistence ? published : state)); },
     getState() { return api.getSnapshot(); },
-    getReceipts() { return clone([...receipts.values()]); },
+    getReceipts() {
+      return clone([...receipts.entries()]
+        .filter(([k]) => durableReceipts.has(k)).map(([, v]) => v));
+    },
     // Last explicit appliedTick commit snapshot (pre-system), or null.
     getCommitSnapshot() { return lastCommit; },
     getTickCommit() { return lastTickCommit; },
@@ -780,7 +835,8 @@ export function createCore(options = {}) {
         emit("command:rejected", { commandId: command.id, type: command.type, errorCode: "COMMAND_ID_REUSE" });
         return Promise.resolve(reuse);
       }
-      const prior = receipts.get(`${command.worldId}\0${command.id}`);
+      const priorKey = `${command.worldId}\0${command.id}`;
+      const prior = durableReceipts.has(priorKey) ? receipts.get(priorKey) : undefined;
       if (prior && prior.fingerprint === fingerprint) return Promise.resolve(prior.receipt);
       if (prior) {
         const reuse = receiptFor(command, "rejected", "COMMAND_ID_REUSE");
