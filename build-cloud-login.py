@@ -18,10 +18,10 @@ def sub(old,new):
  global s
  assert s.count(old)==1,old[:50]
  s=s.replace(old,new,1)
-sub('AGRICULTURE · EARLY BUILD','AGRICULTURE 0.0.2 · EXPERIMENTAL')
-sub('MINIVERSE / 0.0.1 <span>· Offline prototype</span>','MINIVERSE / 0.0.2 <span>· Experimental / private login</span>')
-sub('MiniVerse 0.0.1</h2><p>Prototype · 29 December 2026','MiniVerse Agriculture 0.0.2</h2><p>Experimental · Private login and save sync · 29 December 2026')
-sub('Your world is saved on this device. Ren and Calla are temporary stylised stand-ins. Multiplayer, cloud saves, livestock and machinery are not implemented.','Your account stores progress locally and syncs it to your private cloud save. Changes: owner login, revision-checked cloud sync, offline recovery and backup export. Same-tab reload can remember the active account when enabled. Multiplayer, livestock and machinery are not implemented. Ren and Calla remain temporary stylised stand-ins. Reload this page to receive new releases.')
+sub('AGRICULTURE · EARLY BUILD','AGRICULTURE 0.0.3 · EXPERIMENTAL')
+sub('MINIVERSE / 0.0.1 <span>· Offline prototype</span>','MINIVERSE / 0.0.3 <span>· Experimental / private login</span>')
+sub('MiniVerse 0.0.1</h2><p>Prototype · 29 December 2026','MiniVerse Agriculture 0.0.3</h2><p>Experimental · Private login and save sync · 29 December 2026')
+sub('Your world is saved on this device. Ren and Calla are temporary stylised stand-ins. Multiplayer, cloud saves, livestock and machinery are not implemented.','Your account stores progress locally and syncs it to your private cloud save. Changes: browser login transport compatibility, clearer connection errors, owner login, revision-checked cloud sync, offline recovery and backup export. Same-tab reload can remember the active account when enabled. Multiplayer, livestock and machinery are not implemented. Ren and Calla remain temporary stylised stand-ins. Reload this page to receive new releases.')
 sub('<button id="resetFarm">Reset farm progress</button>','')
 sub(';$("resetFarm").onclick=()=>{if(!confirm("Reset all local farm progress?"))return;state=fresh();Object.assign(people.Ren,state.positions.Ren);Object.assign(people.Calla,state.positions.Calla);target=null;update();save();$("modal").hidden=true}', '')
 sub('</style></head>',(root/'src/cloud/login-ui.css').read_text()+'</style></head>')
