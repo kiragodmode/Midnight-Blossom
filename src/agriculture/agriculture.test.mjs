@@ -1,0 +1,134 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  advance, buySeeds, createInitialState, harvest, manifest, plant,
+  register, sellWheat, validateAgricultureState, water, GROWTH_TICKS,
+} from "./index.mjs";
+
+const deepFreeze = (v) => {
+  if (v && typeof v === "object") { Object.values(v).forEach(deepFreeze); Object.freeze(v); }
+  return v;
+};
+const planted = () => plant(createInitialState(), { tileId: "3,3", cropId: "wheat" }).data;
+const grown = (ticks) => advance(water(planted(), { tileId: "3,3" }).data, ticks).data;
+
+test("initial state matches contract shape and original economy", () => {
+  const s = createInitialState();
+  assert.equal(validateAgricultureState(s), true);
+  assert.deepEqual(s.inventory, { wheat_seed: 8, wheat: 0 });
+  assert.equal(s.economy.coins, 240);
+  assert.equal(Object.keys(s.plots).length, 18);
+});
+
+test("plant consumes one seed; occupied/insufficient/invalid rejected atomically", () => {
+  const s = deepFreeze(createInitialState());
+  const r = plant(s, { tileId: "3,3", cropId: "wheat" });
+  assert.equal(r.ok, true);
+  assert.equal(r.data.inventory.wheat_seed, 7);
+  assert.deepEqual(r.data.plots["3,3"], { cropId: "wheat", watered: false, growthTicks: 0 });
+  assert.equal(s.inventory.wheat_seed, 8); // input untouched
+  assert.deepEqual(plant(r.data, { tileId: "3,3", cropId: "wheat" }), { ok: false, errorCode: "CONFLICT" });
+  const broke = createInitialState(); broke.inventory.wheat_seed = 0;
+  assert.equal(plant(broke, { tileId: "4,3", cropId: "wheat" }).ok, false);
+  for (const bad of [null, [], {}, { tileId: "0,0", cropId: "wheat" }, { tileId: "3,3", cropId: "rice" },
+    { tileId: "3,3", cropId: "wheat", extra: 1 }, { tileId: 3, cropId: "wheat" }]) {
+    assert.deepEqual(plant(createInitialState(), bad), { ok: false, errorCode: "INVALID_PAYLOAD" });
+  }
+});
+
+test("water requires planted dry plot; re-water rejected", () => {
+  assert.deepEqual(water(createInitialState(), { tileId: "3,3" }), { ok: false, errorCode: "NOT_READY" });
+  const w = water(planted(), { tileId: "3,3" });
+  assert.equal(w.data.plots["3,3"].watered, true);
+  assert.deepEqual(water(w.data, { tileId: "3,3" }), { ok: false, errorCode: "CONFLICT" });
+});
+
+test("growth: only watered, 239 not ready, 240 ready, clamp beyond", () => {
+  const dry = advance(planted(), 500).data;
+  assert.equal(dry.plots["3,3"].growthTicks, 0);
+  assert.equal(grown(239).plots["3,3"].growthTicks, 239);
+  assert.equal(harvest(grown(239), { tileId: "3,3" }).errorCode, "NOT_READY");
+  assert.equal(grown(240).plots["3,3"].growthTicks, GROWTH_TICKS);
+  assert.equal(grown(10_000).plots["3,3"].growthTicks, GROWTH_TICKS);
+  // Stepwise advance equals one equivalent advance.
+  let s = water(planted(), { tileId: "3,3" }).data;
+  for (let i = 0; i < 240; i++) s = advance(s, 1).data;
+  assert.deepEqual(s, grown(240));
+  for (const bad of [-1, 1.5, NaN, Infinity, "240"]) {
+    assert.equal(advance(createInitialState(), bad).ok, false);
+  }
+});
+
+test("harvest clears plot, +1 wheat/harvests; double harvest rejected", () => {
+  const r = harvest(deepFreeze(grown(240)), { tileId: "3,3" });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.data.plots["3,3"], { cropId: null, watered: false, growthTicks: 0 });
+  assert.equal(r.data.inventory.wheat, 1);
+  assert.equal(r.data.harvests, 1);
+  assert.deepEqual(harvest(r.data, { tileId: "3,3" }), { ok: false, errorCode: "NOT_READY" });
+  assert.equal(r.data.inventory.wheat, 1); // no duplicate yield
+});
+
+test("buy seeds: 5 for 15 coins, exact balance, insufficient/invalid rejected", () => {
+  const r = buySeeds(createInitialState(), { quantity: 5 });
+  assert.equal(r.data.economy.coins, 225);
+  assert.equal(r.data.inventory.wheat_seed, 13);
+  const exact = createInitialState(); exact.economy.coins = 15;
+  assert.equal(buySeeds(exact, { quantity: 5 }).data.economy.coins, 0);
+  const poor = createInitialState(); poor.economy.coins = 14;
+  assert.deepEqual(buySeeds(poor, { quantity: 5 }), { ok: false, errorCode: "INSUFFICIENT_FUNDS" });
+  assert.equal(poor.economy.coins, 14);
+  for (const q of [0, 1, 4, 6, -5, 2.5, NaN, Infinity, 1_000_005, "5"]) {
+    assert.equal(buySeeds(createInitialState(), { quantity: q }).errorCode, "INVALID_PAYLOAD", String(q));
+  }
+});
+
+test("sell wheat: 12 coins each; double sell / oversell rejected atomically", () => {
+  const s = createInitialState(); s.inventory.wheat = 3;
+  const r = sellWheat(deepFreeze(s), { quantity: 3 });
+  assert.equal(r.data.inventory.wheat, 0);
+  assert.equal(r.data.economy.coins, 240 + 36);
+  assert.equal(sellWheat(r.data, { quantity: 1 }).ok, false); // no duplicate credit
+  assert.equal(sellWheat(s, { quantity: 4 }).ok, false);
+  assert.equal(s.inventory.wheat, 3);
+  for (const q of [0, -1, 1.5, NaN, Infinity, 1_000_001]) {
+    assert.equal(sellWheat(s, { quantity: q }).errorCode, "INVALID_PAYLOAD", String(q));
+  }
+});
+
+test("invalid state rejected; prototype pollution payloads harmless", () => {
+  for (const bad of [null, {}, { ...createInitialState(), extra: 1 }]) {
+    assert.equal(plant(bad, { tileId: "3,3", cropId: "wheat" }).ok, false);
+  }
+  const neg = createInitialState(); neg.economy.coins = -1;
+  assert.equal(validateAgricultureState(neg), false);
+  const payload = JSON.parse('{"tileId":"3,3","cropId":"wheat","__proto__":{"polluted":true}}');
+  assert.equal(plant(createInitialState(), payload).ok, false);
+  assert.equal({}.polluted, undefined);
+});
+
+test("determinism: same inputs, deep-equal outputs; returned state independent", () => {
+  const a = grown(240), b = grown(240);
+  assert.deepEqual(a, b);
+  a.plots["3,3"].growthTicks = 0;
+  assert.equal(b.plots["3,3"].growthTicks, 240);
+});
+
+test("register wires commands, growth system, state schema; manifest v0.2", () => {
+  assert.equal(manifest.apiVersion, "0.2");
+  assert.equal(manifest.stateNamespace, "agriculture");
+  const commands = {}, systems = {}, schemas = {};
+  register({
+    registerCommand: (type, schema, handler) => { commands[type] = { schema, handler }; },
+    registerSystem: (id, priority, step) => { systems[id] = { priority, step }; },
+    registerStateSchema: (ns, schema, version) => { schemas[ns] = { schema, version }; },
+  });
+  assert.deepEqual(Object.keys(commands).sort(), [
+    "agriculture/buy-seeds", "agriculture/harvest", "agriculture/plant",
+    "agriculture/sell-wheat", "agriculture/water",
+  ]);
+  const s = water(planted(), { tileId: "3,3" }).data;
+  assert.equal(systems["agriculture/growth"].step(s, {}).plots["3,3"].growthTicks, 1);
+  assert.equal(commands["agriculture/plant"].handler(createInitialState(), { tileId: "4,4", cropId: "wheat" }).ok, true);
+  assert.equal(schemas.agriculture.version, 1);
+});

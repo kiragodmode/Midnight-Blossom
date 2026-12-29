@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniVerse Agriculture harness</title>
+<style>
+  body{font:15px/1.45 system-ui,sans-serif;margin:20px;background:#17211a;color:#eef3e6}
+  h1{font-size:20px;margin:0 0 4px} p{color:#a9b8a4;margin:0 0 14px}
+  .stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .stats b{font-variant-numeric:tabular-nums}
+  #grid{display:grid;grid-template-columns:repeat(6,86px);gap:8px;margin-bottom:14px}
+  .plot{height:72px;border:1px solid #ffffff2a;border-radius:12px;background:#4a3826;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .plot.selected{outline:3px solid #b8df81}
+  .plot.watered{background:#31556b}.plot.ready{background:#8a6d1f}
+  .plot small{opacity:.85}
+  button{font:inherit;border:1px solid #ffffff33;border-radius:10px;background:#ffffff14;color:inherit;padding:8px 14px;cursor:pointer;margin:0 6px 8px 0}
+  #log{background:#00000055;border-radius:12px;padding:10px 14px;min-height:64px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>🌾 MiniVerse Agriculture harness</h1>
+<p>Loads the actual shared source <code>../src/agriculture/index.mjs</code> — pure contract v0.2 reducers, no mock logic.</p>
+<div class="stats">
+  <span>🪙 Coins <b id="coins"></b></span><span>🌱 Seeds <b id="seeds"></b></span>
+  <span>🌾 Wheat <b id="wheat"></b></span><span>🧺 Harvests <b id="harvests"></b></span>
+  <span>⏱ Tick <b id="tick"></b></span>
+</div>
+<div id="grid"></div>
+<div>
+  <button id="plant">Plant wheat</button><button id="water">Water</button>
+  <button id="harvest">Harvest</button><button id="buy">Buy 5 seeds (15)</button>
+  <button id="sell">Sell 1 wheat (12)</button><button id="tick1">Tick +1</button>
+  <button id="tick240">Tick +240</button><button id="reset">Reset</button>
+</div>
+<div id="log" aria-live="polite"></div>
+<script type="module">
+import { createInitialState, plant, water, harvest, buySeeds, sellWheat, advance, TILE_IDS, GROWTH_TICKS } from "../src/agriculture/index.mjs";
+let state = createInitialState(), selected = TILE_IDS[0], tick = 0;
+const $ = (id) => document.getElementById(id);
+const log = (msg) => { $("log").textContent = msg; };
+function render() {
+  $("coins").textContent = state.economy.coins; $("seeds").textContent = state.inventory.wheat_seed;
+  $("wheat").textContent = state.inventory.wheat; $("harvests").textContent = state.harvests;
+  $("tick").textContent = tick; $("grid").innerHTML = "";
+  for (const id of TILE_IDS) {
+    const p = state.plots[id], b = document.createElement("button");
+    b.className = "plot" + (id === selected ? " selected" : "") + (p.cropId && p.growthTicks >= GROWTH_TICKS ? " ready" : p.watered ? " watered" : "");
+    b.innerHTML = `<span>${p.cropId ? (p.growthTicks >= GROWTH_TICKS ? "🌾" : "🌱") : "🟫"}</span><small>${id}${p.cropId ? ` · ${p.growthTicks}/${GROWTH_TICKS}${p.watered ? " 💧" : ""}` : ""}</small>`;
+    b.onclick = () => { selected = id; render(); };
+    $("grid").append(b);
+  }
+}
+function apply(label, result) {
+  if (result.ok) { state = result.data; log(`✅ ${label}`); }
+  else log(`⛔ ${label} rejected: ${result.errorCode} (state unchanged)`);
+  render();
+}
+$("plant").onclick = () => apply(`Plant ${selected}`, plant(state, { tileId: selected, cropId: "wheat" }));
+$("water").onclick = () => apply(`Water ${selected}`, water(state, { tileId: selected }));
+$("harvest").onclick = () => apply(`Harvest ${selected}`, harvest(state, { tileId: selected }));
+$("buy").onclick = () => apply("Buy 5 seeds", buySeeds(state, { quantity: 5 }));
+$("sell").onclick = () => apply("Sell 1 wheat", sellWheat(state, { quantity: 1 }));
+$("tick1").onclick = () => { tick += 1; apply("Tick +1", advance(state, 1)); };
+$("tick240").onclick = () => { tick += 240; apply("Tick +240", advance(state, 240)); };
+$("reset").onclick = () => { state = createInitialState(); tick = 0; log("Reset."); render(); };
+log("Select a plot, plant, water, tick +240, harvest, sell.");
+render();
+</script>
+</body>
+</html>
