@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slices 1-7
+# Interface lane (Orin) — slices 1-8
 Contract: v0.2.1 @ `f7f83fea0b81af23217c3999a51cad3c11b957a5` (`contracts/v0.2.1/`, base v0.2 @`8a915523` preserved).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -25,7 +25,7 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 34/34 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 36/36 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
 gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
 state:changed, opaque collision-resistant command IDs,
@@ -53,3 +53,10 @@ only on resolved receipt).
   display state (choosing/claiming/playing/denied/expired/offline/unknown,
   fail-closed — only explicit granted ren/calla lease with decimal epoch can
   play). Server/lease truth remains injected, never decided in Interface.
+- Slice8 (Son261 two-session seam P0): dispatch branches on `receipt.status`
+  (outer committed/duplicate + rejected receipt = rejected, never accepted);
+  pending outbox stores the FULL frozen `world/command` envelope (fence +
+  clientSequence) keyed by inner command ID for exact reload retry; unknown
+  result kinds fail closed and retain the envelope; malformed command IDs,
+  non-plain/non-finite payloads, and inconsistent owned+available SlotViews
+  fail closed.

@@ -147,4 +147,30 @@ t("Son260 protocol session model fail-closed, granted lease plays",()=>{
   assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"calla",leaseEpoch:"1",online:false}).canPlay,false);
   assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"calla",leaseEpoch:"1",pendingReceipt:true}).canPlay,false);
 });
+{ // Son261: committed+rejected receipt is rejected; full envelope outbox
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const store=I.createPendingRetryStore(storage,{accountId:"a",worldId:"w",worldGeneration:"1",playSessionId:"s"});
+  const env=I.buildWorldCommand({playSessionId:"s",worldGeneration:"1",leaseEpoch:"2",clientSequence:7,
+    command:{id:"cmd9",worldId:"w",actorId:"ren",type:"core/move",payload:{x:1,z:2},expectedCommandRevision:0}});
+  let st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed",receipt:{commandId:"cmd9",status:"rejected",errorCode:"CONFLICT"}})},env,()=>{},store);
+  assert.equal(st.phase,"rejected");assert.equal(store.load("cmd9"),null); // resolved, cleared
+  st=await I.dispatchWithReceipt({dispatch:async()=>{throw new Error("offline")}},env,()=>{},store);
+  assert.equal(st.phase,"unknown");
+  const restored=I.createPendingRetryStore(storage,{accountId:"a",worldId:"w",worldGeneration:"1",playSessionId:"s"}).load("cmd9");
+  assert.deepEqual(JSON.parse(JSON.stringify(restored)),JSON.parse(JSON.stringify(env))); // full fence+sequence retained
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"mystery"})},env,()=>{},store);
+  assert.equal(st.phase,"unknown");assert.ok(store.load("cmd9")); // unknown kind fail-closed, retained
+  n++;console.log("ok Son261 rejected-receipt branch + full-envelope outbox + unknown-kind retained");
+}
+t("Son261 malformed IDs/payload/slot views fail closed",()=>{
+  assert.throws(()=>I.buildCommand({worldId:"w",actorId:"ren",type:"core/move",payload:{x:1},id:"bad id!"}),/opaque/);
+  assert.throws(()=>I.buildCommand({worldId:"w",actorId:"ren",type:"core/move",payload:[1,2]}),/payload/);
+  assert.throws(()=>I.buildCommand({worldId:"w",actorId:"ren",type:"core/move",payload:{x:NaN}}),/payload/);
+  assert.throws(()=>I.buildWorldCommand({playSessionId:"s",worldGeneration:"1",leaseEpoch:"1",clientSequence:0,
+    command:{id:"c",worldId:"w",actorId:"ren",type:"core/move",payload:{x:Infinity}}}),/normative/);
+  const bad=I.characterSelectorModel({slots:[
+    {slot:0,characterId:"ren",available:true,ownedByThisSession:true},
+    {slot:1,characterId:"calla",available:true,ownedByThisSession:false}]});
+  assert.equal(bad.options.length,0); // inconsistent owned+available fails closed
+});
 console.log(`PASS ${n}/${n}`);

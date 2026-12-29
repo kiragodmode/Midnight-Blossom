@@ -46,9 +46,21 @@ function deepCopy(v) {
   if (typeof structuredClone === "function") return structuredClone(v);
   return JSON.parse(JSON.stringify(v));
 }
+const isPlainPayload = v => typeof v === "object" && v !== null && !Array.isArray(v) &&
+  Object.values(v).every(x => x === null || ["string","boolean"].includes(typeof x) ||
+    (typeof x === "number" && Number.isFinite(x)) ||
+    (typeof x === "object" && isPlainPayload(x)) ||
+    (Array.isArray(x) && x.every(y => y === null || ["string","boolean"].includes(typeof y) ||
+      (typeof y === "number" && Number.isFinite(y)))));
 export function buildCommand({ worldId, actorId, type, payload, expectedCommandRevision, id }) {
-  if (!worldId || !actorId || !type || typeof payload !== "object" || payload === null)
-    throw new TypeError("command requires worldId, actorId, type, payload object");
+  if (!worldId || !actorId || typeof type !== "string" || !type || !isPlainPayload(payload))
+    throw new TypeError("command requires worldId, actorId, type, plain payload object");
+  if (id !== undefined && (typeof id !== "string" || id.length < 1 || id.length > 64 ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)))
+    throw new TypeError("command id must be opaque 1-64 chars");
+  if (expectedCommandRevision !== undefined &&
+      (!Number.isSafeInteger(expectedCommandRevision) || expectedCommandRevision < 0))
+    throw new TypeError("expectedCommandRevision must be a safe integer >= 0");
   // Deep copy + freeze: later mutation of the caller's payload must not
   // change retry intent (Son UI P0: x1000 -> 9999 mutation).
   const cmd = { id: id ?? createCommandId(), worldId, actorId, type, payload: deepFreeze(deepCopy(payload)) };
@@ -80,13 +92,25 @@ export function createPendingRetryStore(storage, namespace = null) {
     return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; } catch { return []; } };
   const writeIndex = ids => { try { store?.setItem(baseKey, JSON.stringify(ids)); } catch {} };
   const parse = raw => { try { const cmd = JSON.parse(raw);
+    // Son261: outbox keeps the FULL frozen world/command envelope (fence +
+    // sequence) keyed by inner command ID for exact reload retry.
+    if (cmd?.op === "world/command") {
+      const inner = cmd.command;
+      if (cmd.protocolVersion !== 1 || !cmd.playSessionId || !cmd.worldGeneration ||
+          !cmd.leaseEpoch || !Number.isSafeInteger(cmd.clientSequence) ||
+          !inner?.id || !inner?.worldId || !inner?.actorId || !inner?.type ||
+          !isPlainPayload(inner.payload)) return null;
+      return deepFreeze(cmd);
+    }
     if (!cmd?.id || !cmd?.worldId || !cmd?.actorId || !cmd?.type ||
-        typeof cmd?.payload !== "object" || cmd.payload === null) return null;
+        !isPlainPayload(cmd.payload)) return null;
     return deepFreeze(cmd); } catch { return null; } };
+  const innerId = c => c?.op === "world/command" ? c.command?.id : c?.id;
   return Object.freeze({
     // Per-command keys + index: a second pending action never overwrites the first.
-    save(command) { try { store?.setItem(keyFor(command.id), JSON.stringify(command));
-      const ids = readIndex(); if (!ids.includes(command.id)) writeIndex([...ids, command.id]); } catch {} },
+    save(command) { try { const id = innerId(command); if (!id) return;
+      store?.setItem(keyFor(id), JSON.stringify(command));
+      const ids = readIndex(); if (!ids.includes(id)) writeIndex([...ids, id]); } catch {} },
     load(id) { try {
       if (id) return parse(store?.getItem(keyFor(id)) ?? "null");
       for (const x of readIndex()) { const c = parse(store?.getItem(keyFor(x)) ?? "null"); if (c) return c; }
@@ -98,34 +122,43 @@ export function createPendingRetryStore(storage, namespace = null) {
   });
 }
 export async function dispatchWithReceipt(ctx, command, onState = () => {}, pendingStore = null) {
-  pendingStore?.save(command);
-  onState({ phase: "pending", commandId: command.id });
+  const commandId = command?.op === "world/command" ? command.command?.id : command?.id;
+  pendingStore?.save(command); // full envelope when given, keyed by inner ID
+  onState({ phase: "pending", commandId });
   try {
     const result = await ctx.dispatch(command);
     const kind = result?.kind; // v0.2.1 CommandResult: committed|duplicate|conflict|retryable|fatal
     const receipt = result?.receipt ?? result;
     if (kind === "retryable" || receipt?.status === "retryable") {
-      // Not resolved: retain exact ID/envelope in pending store, retry same command.
-      const state = { phase: "retryable", commandId: command.id, result,
+      const state = { phase: "retryable", commandId, result,
         retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
         message: "Server busy — action kept, safe to retry." };
       onState(state); return state;
     }
-    const accepted = kind ? (kind === "committed" || kind === "duplicate")
-                          : receipt?.status === "accepted";
+    if (kind && !["committed","duplicate","conflict","fatal"].includes(kind)) {
+      // Unknown result kind: fail closed, retain exact envelope for retry.
+      const state = { phase: "unknown", commandId, result,
+        retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
+        message: "Outcome unknown — action kept, safe to retry." };
+      onState(state); return state;
+    }
+    // Son261 P0: branch on receipt.status — outer committed/duplicate with a
+    // rejected receipt is REJECTED, never displayed accepted.
+    const accepted = receipt?.status
+      ? receipt.status === "accepted" && (!kind || kind === "committed" || kind === "duplicate")
+      : kind === "committed" || kind === "duplicate";
     const state = accepted
-      ? { phase: "accepted", commandId: command.id, receipt, result }
-      : { phase: "rejected", commandId: command.id, receipt, result,
+      ? { phase: "accepted", commandId, receipt, result }
+      : { phase: "rejected", commandId, receipt, result,
           errorCode: receipt?.errorCode ?? result?.code,
           message: errorMessage(receipt?.errorCode ?? result?.code) };
-    pendingStore?.clear(command.id); // resolved only: clear this command, keep others
+    pendingStore?.clear(commandId); // resolved only: clear this command, keep others
     onState(state); return state;
-  } catch (err) { // transport failure: unknown outcome, retry same command (kept in store)
-    const state = { phase: "unknown", commandId: command.id, retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore), message: "Connection lost — outcome unknown, safe to retry." };
+  } catch (err) {
+    const state = { phase: "unknown", commandId, retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore), message: "Connection lost — outcome unknown, safe to retry." };
     onState(state); return state;
   }
 }
-
 // --- Input translation -----------------------------------------------------
 export const GESTURE = Object.freeze({ tapMaxMs: 250, tapMaxPx: 10, dragMinPx: 24 });
 export function classifyGesture({ durationMs, distancePx, pointers = 1, scaleDelta = 0 }) {
@@ -249,7 +282,8 @@ export function slotViewsToStatus(slots) {
   if (!Array.isArray(slots)) return slots ?? {};
   const ok = slots.length === 2 && slots.every((v, i) =>
     v && v.slot === i && v.characterId === CHARACTER_SLOTS[i].id &&
-    typeof v.available === "boolean" && typeof v.ownedByThisSession === "boolean");
+    typeof v.available === "boolean" && typeof v.ownedByThisSession === "boolean" &&
+    !(v.available && v.ownedByThisSession)); // owned lease is never "available"
   if (!ok) return {};
   return Object.fromEntries(slots.map(v => [v.characterId,
     { status: v.ownedByThisSession ? "mine" : v.available ? "available" : "busy" }]));
@@ -319,7 +353,9 @@ export function buildWorldCommand({ playSessionId, worldGeneration, leaseEpoch,
   if (!command || !isOpaqueId(command.id) || !command.worldId ||
       !CHARACTER_SLOTS.some(c => c.id === command.actorId) ||
       !SHARED_COMMAND_TYPES.includes(command.type) ||
-      typeof command.payload !== "object" || command.payload === null)
+      !isPlainPayload(command.payload) ||
+      (command.expectedCommandRevision !== undefined &&
+        (!Number.isSafeInteger(command.expectedCommandRevision) || command.expectedCommandRevision < 0)))
     throw new TypeError("shared command requires ren/calla actor and normative SharedType");
   const cmd = { id: command.id, worldId: command.worldId, actorId: command.actorId,
     type: command.type, payload: deepFreeze(deepCopy(command.payload)) };
