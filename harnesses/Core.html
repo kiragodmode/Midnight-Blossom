@@ -13,7 +13,7 @@
 </head>
 <body>
 <h1>MiniVerse Core harness</h1>
-<p>Atlas lane, contract v0.2. Click a tile to dispatch <code>core/move-target</code> (integer subunits) for the active
+<p>Atlas lane, contract v0.2. Click a tile to dispatch <code>core/move</code> (integer subunits) for the active
 character. Duplicate/stale fixtures are exercised by the self-test. No network, no save writes:
 the legacy key <code>miniverse.agriculture.save.v1</code> is never touched here.</p>
 <canvas id="view" width="800" height="420"></canvas>
@@ -71,7 +71,7 @@ document.getElementById("view").addEventListener("click", (ev) => {
   const r = ev.target.getBoundingClientRect();
   const t = screenToTile((ev.clientX - r.left) * (800 / r.width),
                          (ev.clientY - r.top) * (420 / r.height), camera);
-  dispatch("core/move-target", { x: Math.floor(t.x) * 1000 + 500, z: Math.floor(t.z) * 1000 + 500 });
+  dispatch("core/move", { x: Math.floor(t.x) * 1000 + 500, z: Math.floor(t.z) * 1000 + 500 });
 });
 document.getElementById("select").onclick = () =>
   dispatch("core/select-character",
@@ -84,14 +84,14 @@ document.getElementById("selftest").onclick = async () => {
   const check = (name, ok) => checks.push(`${ok ? "PASS" : "FAIL"} ${name}`);
   const cmd = (id, type, payload, extra = {}) =>
     ({ id, worldId: "miniverse-local", actorId: "harness", type, payload, ...extra });
-  const p = c.dispatch(cmd("s1", "core/move-target", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }));
+  const p = c.dispatch(cmd("s1", "core/move", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }));
   c.update(1);
-  check("move-target accepted", (await p).status === "accepted");
+  check("core-move accepted", (await p).status === "accepted");
   check("duplicate id+fingerprint exact receipt",
-    (await c.dispatch(cmd("s1", "core/move-target", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }))).commandRevision === 1);
+    (await c.dispatch(cmd("s1", "core/move", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }))).commandRevision === 1);
   check("differing fingerprint COMMAND_ID_REUSE",
-    (await c.dispatch(cmd("s1", "core/move-target", { x: 9000, z: 9000 }))).errorCode === "COMMAND_ID_REUSE");
-  const q = c.dispatch(cmd("s2", "core/move-target", { x: 3000, z: 3000 }, { expectedCommandRevision: 0 }));
+    (await c.dispatch(cmd("s1", "core/move", { x: 9000, z: 9000 }))).errorCode === "COMMAND_ID_REUSE");
+  const q = c.dispatch(cmd("s2", "core/move", { x: 3000, z: 3000 }, { expectedCommandRevision: 0 }));
   c.update(1);
   check("stale revision STALE_REVISION", (await q).errorCode === "STALE_REVISION");
   const p2 = tileToScreen(4, 6, camera); const t2 = screenToTile(p2.x, p2.y, camera);

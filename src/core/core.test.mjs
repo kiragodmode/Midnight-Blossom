@@ -38,9 +38,9 @@ test("world shape: split tick/command/storage revisions, integer positions", asy
   assert.equal(c.getSnapshot().storageRevision, 0);
 });
 
-test("move-target: integer movement 135/tick, snap and clear target", async () => {
+test("core-move: integer movement 135/tick, snap and clear target", async () => {
   const c = createCore(); await c.init();
-  await apply(c, cmd("m", "core/move-target", { x: 5270, z: 5000 }));
+  await apply(c, cmd("m", "core/move", { x: 5270, z: 5000 }));
   // applied at tick0 start, movement system same tick: 5000->5135
   assert.deepEqual(c.getSnapshot().modules.core.data.positions.Ren, { x: 5135, z: 5000 });
   c.update(1);
@@ -94,11 +94,11 @@ test("invalid payloads, unknown command, wrong world, non-integer target", async
   assert.equal((await apply(c, cmd("u", "agriculture/plant", {}))).errorCode, "INVALID_PAYLOAD");
   assert.equal((await apply(c, cmd("v", "core/select-character", { character: "Nobody" }))).errorCode,
     "INVALID_PAYLOAD");
-  assert.equal((await apply(c, cmd("w", "core/move-target", { x: 12001, z: 0 }))).errorCode,
+  assert.equal((await apply(c, cmd("w", "core/move", { x: 12001, z: 0 }))).errorCode,
     "INVALID_PAYLOAD");
-  assert.equal((await apply(c, cmd("x", "core/move-target", { x: 1.5, z: 0 }))).errorCode,
+  assert.equal((await apply(c, cmd("x", "core/move", { x: 1.5, z: 0 }))).errorCode,
     "INVALID_PAYLOAD");
-  assert.equal((await c.dispatch({ type: "core/move-target", payload: {} })).errorCode, "INVALID_PAYLOAD");
+  assert.equal((await c.dispatch({ type: "core/move", payload: {} })).errorCode, "INVALID_PAYLOAD");
   assert.equal((await apply(c, { ...cmd("y", "core/select-character", { character: "Ren" }),
     worldId: "other" })).errorCode, "INVALID_PAYLOAD");
   assert.equal(c.getSnapshot().commandRevision, 0);
@@ -108,13 +108,13 @@ test("FIFO queue order at tick start; promise resolves on apply not queue", asyn
   const c = createCore(); await c.init();
   let resolved = 0;
   const p1 = c.dispatch(cmd("1", "core/select-character", { character: "Calla" })).then((r) => (resolved++, r));
-  const p2 = c.dispatch(cmd("2", "core/move-target", { x: 6000, z: 6000 })).then((r) => (resolved++, r));
+  const p2 = c.dispatch(cmd("2", "core/move", { x: 6000, z: 6000 })).then((r) => (resolved++, r));
   await Promise.resolve();
   assert.equal(resolved, 0); // merely queued
   c.update(1);
   const [r1, r2] = await Promise.all([p1, p2]);
   assert.deepEqual([r1.commandRevision, r2.commandRevision], [1, 2]);
-  // move-target applied to Calla (selected first in FIFO order)
+  // core-move applied to Calla (selected first in FIFO order)
   assert.ok(c.getSnapshot().modules.core.data.movementTargets.Calla);
 });
 
@@ -124,10 +124,11 @@ test("registry: namespace ownership, duplicates, freeze after boot", async () =>
     manifest: { id: "agriculture", version: "0.2.0", apiVersion: "0.2",
       dependencies: { core: "0.2.0" }, stateNamespace: "agriculture" },
     register(registry) {
-      registry.registerCommand("agriculture/plant", {}, (world, payload) =>
+      registry.registerCommand("agriculture/plant", {}, (owned, payload) =>
         payload.tileId
-          ? { ok: true, data: { ...world.modules.agriculture.data,
-              plots: { [payload.tileId]: { cropId: "wheat", watered: false, growthTicks: 0 } } } }
+          ? { ok: true, data: { ...owned,
+              plots: { ...owned.plots,
+                [payload.tileId]: { cropId: "wheat", watered: false, growthTicks: 0 } } } }
           : { ok: false, errorCode: "INVALID_PAYLOAD" });
       assert.throws(() => registry.registerCommand("core/hijack", {}, () => {}), /CONFLICT/);
       assert.throws(() => registry.registerCommand("agriculture/plant", {}, () => {}), /CONFLICT/);
@@ -231,9 +232,106 @@ test("command replay deterministic at equal tick", async () => {
   const run = async () => {
     const c = createCore(); await c.init();
     const p1 = c.dispatch(cmd("1", "core/select-character", { character: "Calla" }));
-    const p2 = c.dispatch(cmd("2", "core/move-target", { x: 8000, z: 8000 }));
+    const p2 = c.dispatch(cmd("2", "core/move", { x: 8000, z: 8000 }));
     c.update(5); await Promise.all([p1, p2]);
     return JSON.stringify(c.getSnapshot());
   };
   assert.equal(await run(), await run());
+});
+
+// --- Son247/248 P0 actual-module regressions ---
+import { initialWorld, validateWorld } from "./core.js";
+
+test("P0 initial world valid: 18 plots; malformed/future hydration rejected", () => {
+  const w = initialWorld();
+  assert.equal(Object.keys(w.modules.agriculture.data.plots).length, 18);
+  assert.ok(validateWorld(w));
+  assert.throws(() => initialWorld({ schemaVersion: 3 }), /INCOMPATIBLE_VERSION/);
+  assert.throws(() => createCore({ initialState: { modules: {} } }), /INVALID_PAYLOAD/);
+  const bad = initialWorld(); bad.modules.agriculture.data.plots = {};
+  assert.throws(() => createCore({ initialState: bad }), /INVALID_PAYLOAD/);
+  const extra = initialWorld(); extra.hack = 1;
+  assert.throws(() => createCore({ initialState: extra }), /INVALID_PAYLOAD/);
+});
+
+test("P0 core/move normative; move-target and extra payload rejected", async () => {
+  const c = createCore(); await c.init();
+  assert.equal((await apply(c, cmd("a", "core/move", { x: 6000, z: 5000 }))).status, "accepted");
+  assert.equal((await apply(c, cmd("b", "core/move-target", { x: 1, z: 1 }))).errorCode,
+    "INVALID_PAYLOAD");
+  assert.equal((await apply(c, cmd("c", "core/select-character",
+    { character: "Calla", extra: true }))).errorCode, "INVALID_PAYLOAD");
+  assert.equal((await apply(c, cmd("d", "core/move", { x: 1, z: 1, extra: 1 }))).errorCode,
+    "INVALID_PAYLOAD");
+  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Ren");
+});
+
+test("P0 handler gets owned data only; full-world/cross-namespace return rejected", async () => {
+  const c = createCore(); let seen;
+  c.registerModule({
+    manifest: { id: "agriculture", version: "0.2.0", apiVersion: "0.2",
+      dependencies: { core: "0.2.0" }, stateNamespace: "agriculture" },
+    register(r) {
+      r.registerCommand("agriculture/plant",
+        { type: "object", properties: { tileId: { type: "string" } },
+          required: ["tileId"], additionalProperties: false },
+        (owned, payload, snapshot) => {
+          seen = { owned, snapshotWorldId: snapshot.worldId };
+          if (payload.tileId === "evil")
+            return { ok: true, state: { ...snapshot,
+              modules: { ...snapshot.modules,
+                core: { version: 1, data: { ...snapshot.modules.core.data,
+                  activeCharacter: "Calla" } } } } };
+          return { ok: true, data: { ...owned, harvests: owned.harvests + 1 } };
+        });
+    },
+    async init() {}, async dispose() {},
+  });
+  await c.init();
+  assert.equal((await apply(c, cmd("p1", "agriculture/plant", { tileId: "3,3" }))).status,
+    "accepted");
+  assert.equal(seen.owned.worldId, undefined); // no full world as owned
+  assert.ok(seen.owned.plots);
+  assert.equal(seen.snapshotWorldId, "miniverse-local"); // snapshot is 3rd arg
+  assert.equal((await apply(c, cmd("p2", "agriculture/plant",
+    { tileId: "3,3", extra: true }))).errorCode, "INVALID_PAYLOAD"); // schema enforced
+  assert.equal((await apply(c, cmd("p3", "agriculture/plant", { tileId: "evil" }))).errorCode,
+    "CONFLICT");
+  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Ren"); // untouched
+});
+
+test("P0 renderer invoked prev/current/alpha on update and advanceTime", async () => {
+  const c = createCore(); const calls = [];
+  c.registerModule({
+    manifest: { id: "visuals", version: "1", apiVersion: "0.2", dependencies: {} },
+    register(r) { r.registerRenderer("visuals/main", (prev, cur, alpha) =>
+      calls.push([prev.tick, cur.tick, alpha])); },
+    async init() {}, async dispose() {},
+  });
+  await c.init();
+  c.update(1);
+  c.advanceTime(75); // 1 tick + 25ms remainder -> alpha 0.5
+  assert.deepEqual(calls, [[0, 1, 0], [1, 2, 0.5]]);
+});
+
+test("P0 commit snapshot pre-system; hook false rolls back; re-entrant next tick", async () => {
+  const commits = [];
+  const c = createCore({ commitSnapshot: (commit) => { commits.push(commit); } });
+  await c.init();
+  const p = c.dispatch(cmd("m", "core/move", { x: 6000, z: 5000 }));
+  c.update(1);
+  assert.equal((await p).status, "accepted");
+  assert.equal(commits.length, 1);
+  assert.equal(commits[0].appliedTick, 0);
+  // snapshot taken before movement system: target set, position not yet moved
+  assert.deepEqual(commits[0].snapshot.modules.core.data.positions.Ren, { x: 5000, z: 5000 });
+  assert.deepEqual(c.getCommitSnapshot().receipts[0].status, "accepted");
+
+  const blocked = createCore({ commitSnapshot: () => false });
+  await blocked.init();
+  const q = blocked.dispatch(cmd("s", "core/select-character", { character: "Calla" }));
+  blocked.update(1);
+  assert.equal((await q).errorCode, "CONFLICT");
+  assert.equal(blocked.getSnapshot().modules.core.data.activeCharacter, "Ren");
+  assert.equal(blocked.getSnapshot().commandRevision, 0);
 });

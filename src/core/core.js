@@ -116,7 +116,116 @@ export function topoSort(manifests) {
   return out;
 }
 
+// Strict boundary validation (world-v2 / command schemas, contract 8a915523).
+// Future schema versions are incompatible, never silently hydrated.
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const exactKeys = (v, keys) =>
+  isObj(v) && Object.keys(v).length === keys.length && keys.every((k) => k in v);
+const whole = (v) => Number.isSafeInteger(v) && v >= 0;
+const PLOT_KEYS = [];
+for (let z = 3; z <= 5; z++) for (let x = 3; x <= 8; x++) PLOT_KEYS.push(`${x},${z}`);
+export const PLOT_TILE_IDS = Object.freeze([...PLOT_KEYS]);
+
+export function validateCoreData(d) {
+  if (!exactKeys(d, ["activeCharacter", "positions", "movementTargets"])) return false;
+  if (d.activeCharacter !== "Ren" && d.activeCharacter !== "Calla") return false;
+  if (!exactKeys(d.positions, ["Ren", "Calla"])) return false;
+  for (const c of ["Ren", "Calla"])
+    if (!exactKeys(d.positions[c], ["x", "z"]) ||
+        !inBoundsSubunits(d.positions[c].x, d.positions[c].z)) return false;
+  if (!isObj(d.movementTargets) ||
+      !Object.keys(d.movementTargets).every((k) => k === "Ren" || k === "Calla"))
+    return false;
+  for (const t of Object.values(d.movementTargets))
+    if (!exactKeys(t, ["x", "z"]) || !inBoundsSubunits(t.x, t.z)) return false;
+  return true;
+}
+
+export function validateAgricultureData(d) {
+  if (!exactKeys(d, ["inventory", "economy", "plots", "harvests"])) return false;
+  if (!exactKeys(d.inventory, ["wheat_seed", "wheat"]) ||
+      !whole(d.inventory.wheat_seed) || !whole(d.inventory.wheat)) return false;
+  if (!exactKeys(d.economy, ["coins"]) || !whole(d.economy.coins)) return false;
+  if (!whole(d.harvests) || !exactKeys(d.plots, PLOT_KEYS)) return false;
+  for (const k of PLOT_KEYS) {
+    const p = d.plots[k];
+    if (!exactKeys(p, ["cropId", "watered", "growthTicks"])) return false;
+    if (p.cropId !== null && p.cropId !== "wheat") return false;
+    if (typeof p.watered !== "boolean" || !whole(p.growthTicks) || p.growthTicks > 240)
+      return false;
+    if (p.cropId === null && (p.watered || p.growthTicks !== 0)) return false;
+  }
+  return true;
+}
+
+export function validateWorld(w) {
+  if (!isObj(w)) return false;
+  if (w.schemaVersion !== 2) return false;
+  if (!exactKeys(w, ["schemaVersion", "worldId", "simulationVersion", "contentVersion",
+      "tick", "commandRevision", "storageRevision", "seed", "modules"])) return false;
+  if (typeof w.worldId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(w.worldId)) return false;
+  if (w.simulationVersion !== 1 || w.contentVersion !== "0.1.0") return false;
+  if (!whole(w.tick) || !whole(w.commandRevision) || !whole(w.storageRevision)) return false;
+  if (!Number.isInteger(w.seed) || w.seed < 1 || w.seed > 4294967295) return false;
+  if (!exactKeys(w.modules, ["core", "agriculture"])) return false;
+  for (const ns of ["core", "agriculture"])
+    if (!exactKeys(w.modules[ns], ["version", "data"]) || w.modules[ns].version !== 1)
+      return false;
+  return validateCoreData(w.modules.core.data) &&
+    validateAgricultureData(w.modules.agriculture.data);
+}
+
+// Minimal JSON-Schema subset for registerCommand payload schemas: type, enum,
+// const, required, properties, additionalProperties, items, bounds, pattern,
+// allOf/if-then. An empty schema imposes no constraint.
+export function validateAgainstSchema(schema, value) {
+  if (!isObj(schema) || Object.keys(schema).length === 0) return true;
+  if ("const" in schema && value !== schema.const) return false;
+  if (schema.enum && !schema.enum.includes(value)) return false;
+  const t = schema.type;
+  if (t === "object" && !isObj(value)) return false;
+  if (t === "array" && !Array.isArray(value)) return false;
+  if (t === "string" && typeof value !== "string") return false;
+  if (t === "boolean" && typeof value !== "boolean") return false;
+  if (t === "null" && value !== null) return false;
+  if (t === "integer" && !Number.isSafeInteger(value)) return false;
+  if (t === "number" && !(typeof value === "number" && Number.isFinite(value))) return false;
+  if (typeof value === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) return false;
+    if (schema.maximum !== undefined && value > schema.maximum) return false;
+  }
+  if (typeof value === "string") {
+    if (schema.minLength !== undefined && value.length < schema.minLength) return false;
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) return false;
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) return false;
+  }
+  if (isObj(value)) {
+    for (const k of schema.required ?? []) if (!(k in value)) return false;
+    for (const [k, sub] of Object.entries(schema.properties ?? {}))
+      if (k in value && !validateAgainstSchema(sub, value[k])) return false;
+    if (schema.additionalProperties === false) {
+      const allowed = new Set(Object.keys(schema.properties ?? {}));
+      if (Object.keys(value).some((k) => !allowed.has(k))) return false;
+    } else if (isObj(schema.additionalProperties)) {
+      for (const [k, v] of Object.entries(value))
+        if (!(k in (schema.properties ?? {})) &&
+            !validateAgainstSchema(schema.additionalProperties, v)) return false;
+    }
+  }
+  if (Array.isArray(value) && schema.items)
+    for (const v of value) if (!validateAgainstSchema(schema.items, v)) return false;
+  for (const sub of schema.allOf ?? []) {
+    if (sub.if && sub.then) {
+      if (validateAgainstSchema(sub.if, value) &&
+          !validateAgainstSchema(sub.then, value)) return false;
+    } else if (!validateAgainstSchema(sub, value)) return false;
+  }
+  return true;
+}
+
 export function initialWorld(overrides = {}) {
+  const plots = {};
+  for (const k of PLOT_KEYS) plots[k] = { cropId: null, watered: false, growthTicks: 0 };
   const base = {
     schemaVersion: 2,
     worldId: "miniverse-local",
@@ -135,39 +244,40 @@ export function initialWorld(overrides = {}) {
       agriculture: { version: 1, data: {
         inventory: { wheat_seed: 0, wheat: 0 },
         economy: { coins: 0 },
-        plots: {},
+        plots,
         harvests: 0,
       } },
     },
   };
+  if (!isObj(overrides)) throw new Error("INVALID_PAYLOAD");
   const merged = { ...base, ...clone(overrides) };
-  if (!isInt(merged.tick) || merged.tick < 0 || !isInt(merged.commandRevision) ||
-      !isInt(merged.storageRevision) || !Number.isInteger(merged.seed) ||
-      merged.seed < 1 || merged.seed > 4294967295)
-    throw new Error("INVALID_PAYLOAD");
+  if (merged.schemaVersion !== 2) throw new Error("INCOMPATIBLE_VERSION");
+  if (!validateWorld(merged)) throw new Error("INVALID_PAYLOAD");
   return merged;
 }
 
-const coreData = (w) => w.modules.core.data;
-const withCore = (w, data) => ({ ...w, modules: { ...w.modules, core: { version: 1, data } } });
-
+// Normative command types/payloads (command.schema.json): core/move, not
+// core/move-target. Handlers receive owned namespace data only and return
+// {ok:true, data} for that namespace (ReducerResult); full-world returns and
+// cross-namespace writes are rejected by Core.
 const builtinCommands = {
-  "core/select-character": (world, payload) => {
-    if (payload.character !== "Ren" && payload.character !== "Calla")
-      return { ok: false, errorCode: "INVALID_PAYLOAD" };
-    return { ok: true, data: { ...coreData(world), activeCharacter: payload.character } };
+  "core/select-character": {
+    schema: { type: "object", properties: { character: { enum: ["Ren", "Calla"] } },
+      required: ["character"], additionalProperties: false },
+    handler: (data, payload) => ({ ok: true, data: { ...data, activeCharacter: payload.character } }),
   },
-  // Explicit movement target command; authoritative movement runs per tick.
-  "core/move-target": (world, payload) => {
-    if (!inBoundsSubunits(payload.x, payload.z)) return { ok: false, errorCode: "INVALID_PAYLOAD" };
-    const d = coreData(world);
-    return { ok: true, data: { ...d,
-      movementTargets: { ...d.movementTargets, [d.activeCharacter]: { x: payload.x, z: payload.z } } } };
+  "core/move": {
+    schema: { type: "object",
+      properties: { x: { type: "integer", minimum: 0, maximum: MAP_SUBUNITS },
+        z: { type: "integer", minimum: 0, maximum: MAP_SUBUNITS } },
+      required: ["x", "z"], additionalProperties: false },
+    handler: (data, payload) => ({ ok: true, data: { ...data,
+      movementTargets: { ...data.movementTargets,
+        [data.activeCharacter]: { x: payload.x, z: payload.z } } } }),
   },
 };
 
-function movementSystem(world) {
-  const d = coreData(world);
+function movementSystem(d) {
   const targets = { ...d.movementTargets };
   const positions = { ...d.positions };
   let changed = false;
@@ -176,7 +286,7 @@ function movementSystem(world) {
     positions[who] = next; changed = true;
     if (next.x === targets[who].x && next.z === targets[who].z) delete targets[who];
   }
-  return changed ? withCore(world, { ...d, positions, movementTargets: targets }) : world;
+  return changed ? { ...d, positions, movementTargets: targets } : undefined;
 }
 
 export function createCore(options = {}) {
@@ -193,12 +303,11 @@ export function createCore(options = {}) {
   const listeners = new Map(EVENTS.map((e) => [e, new Set()]));
   let registryFrozen = false;
 
-  for (const [type, handler] of Object.entries(builtinCommands))
-    commands.set(type, (world, payload) => {
-      const r = handler(world, payload);
-      return r.ok ? { ok: true, state: withCore(world, r.data) } : r;
-    });
-  systems.set("core/movement", { priority: 0, step: (world) => movementSystem(world) });
+  for (const [type, def] of Object.entries(builtinCommands))
+    commands.set(type, { ...def, namespace: "core" });
+  systems.set("core/movement", { priority: 0, namespace: "core",
+    step: (data) => movementSystem(data) });
+  let lastCommit = null; // {appliedTick, commandRevision, snapshot, receipts}
 
   const emit = (event, detail) => {
     const msg = deepFreeze({ seq: ++eventSeq, event, tick: state.tick,
@@ -217,15 +326,16 @@ export function createCore(options = {}) {
       if (registryFrozen || !own(id) || map.has(id)) throw new Error("CONFLICT");
     };
     return Object.freeze({
-      registerCommand(type, _schema, handler) {
+      registerCommand(type, schema, handler) {
         guard(type, commands);
-        if (typeof handler !== "function") throw new Error("INVALID_PAYLOAD");
-        commands.set(type, handler);
+        if (typeof handler !== "function" || !isObj(schema))
+          throw new Error("INVALID_PAYLOAD");
+        commands.set(type, { schema, handler, namespace: moduleId });
       },
       registerSystem(id, priority, step) {
         guard(id, systems);
         if (!isInt(priority) || typeof step !== "function") throw new Error("INVALID_PAYLOAD");
-        systems.set(id, { priority, step });
+        systems.set(id, { priority, step, namespace: moduleId });
       },
       registerStateSchema(namespace, schema, version) {
         if (registryFrozen || namespace !== moduleId || schemas.has(namespace))
@@ -244,6 +354,23 @@ export function createCore(options = {}) {
         renderers.set(id, draw);
       },
     });
+  };
+
+  // Owned-data result must validate for its namespace and must not be a
+  // full world; namespaces outside the v2 world schema cannot be created.
+  const validOwnedData = (namespace, data) => {
+    if (!isObj(data) || "worldId" in data || "modules" in data) return false;
+    if (namespace === "core") return validateCoreData(data);
+    if (namespace === "agriculture") return validateAgricultureData(data);
+    const reg = schemas.get(namespace);
+    return !!reg && validateAgainstSchema(reg.schema, data) &&
+      namespace in state.modules;
+  };
+  const ownedData = (namespace) =>
+    namespace in state.modules ? clone(state.modules[namespace].data) : undefined;
+  const commitOwned = (namespace, data) => {
+    state = { ...state, modules: { ...state.modules,
+      [namespace]: { version: state.modules[namespace].version, data: clone(data) } } };
   };
 
   function applyCommand(entry) {
@@ -267,47 +394,83 @@ export function createCore(options = {}) {
     if (command.expectedCommandRevision !== undefined &&
         command.expectedCommandRevision !== state.commandRevision)
       return reject("STALE_REVISION");
-    const handler = commands.get(command.type);
-    if (!handler) return reject("INVALID_PAYLOAD");
+    const def = commands.get(command.type);
+    if (!def) return reject("INVALID_PAYLOAD");
+    if (!validateAgainstSchema(def.schema, command.payload))
+      return reject("INVALID_PAYLOAD");
     let result;
     try {
-      result = handler(clone(state), deepFreeze(clone(command.payload)), deepFreeze(clone(state)));
+      result = def.handler(ownedData(def.namespace),
+        deepFreeze(clone(command.payload)), deepFreeze(clone(state)));
     } catch { return reject("CONFLICT"); }
     if (!result || result.ok !== true) {
       const code = ERRORS.includes(result?.errorCode) ? result.errorCode : "CONFLICT";
       return reject(code);
     }
-    // Handler returns {ok:true, state} (full world) or {ok:true, data} for its
-    // own namespace; Core preserves tick/revisions and commits atomically.
-    let next = result.state ?? (result.data !== undefined
-      ? { ...state, modules: { ...state.modules,
-          [command.type.split("/")[0]]: { version: 1, data: result.data } } }
-      : null);
-    if (!next || typeof next !== "object" || next.worldId !== state.worldId)
+    if ("state" in result || !validOwnedData(def.namespace, result.data))
       return reject("CONFLICT");
-    state = { ...clone(next), tick: state.tick,
-      commandRevision: state.commandRevision + 1, storageRevision: state.storageRevision };
+    commitOwned(def.namespace, result.data);
+    state = { ...state, commandRevision: state.commandRevision + 1 };
     const receipt = receiptFor(command, "accepted");
     receipts.set(key, { worldId: command.worldId, fingerprint, receipt });
     return receipt;
   }
 
   function runTick() {
-    // FIFO queued commands at tick start, then systems priority asc, ID lex.
-    while (queue.length) {
-      const entry = queue.shift();
-      entry.resolve(applyCommand(entry));
+    // Fixed FIFO snapshot at tick start: re-entrant dispatch during apply
+    // joins the NEXT tick, never this one. Then an explicit commit snapshot
+    // {appliedTick, commandRevision, snapshot, receipts} is handed to the
+    // optional synchronous commit hook (Cloud seam) BEFORE receipts resolve
+    // and before any system mutates state; hook false/throw rolls back the
+    // whole command batch and receipts resolve rejected CONFLICT.
+    const batch = queue.splice(0, queue.length);
+    const preState = state, preReceipts = new Map(receipts);
+    const appliedTick = state.tick;
+    const done = batch.map((entry) => ({ entry, receipt: applyCommand(entry) }));
+    const commit = deepFreeze({
+      appliedTick, commandRevision: state.commandRevision,
+      snapshot: clone(state),
+      receipts: done.map(({ receipt }) => ({ ...receipt })),
+    });
+    let committed = true;
+    if (batch.length && typeof options.commitSnapshot === "function") {
+      try { committed = options.commitSnapshot(commit) !== false; }
+      catch { committed = false; }
+    }
+    if (!committed) {
+      state = preState;
+      receipts.clear();
+      for (const [k, v] of preReceipts) receipts.set(k, v);
+      for (const { entry } of done) {
+        const receipt = receiptFor(entry.command, "rejected", "CONFLICT");
+        receipts.set(`${entry.command.worldId}\0${entry.command.id}`,
+          { worldId: entry.command.worldId, fingerprint: entry.fingerprint, receipt });
+        entry.resolve(receipt);
+      }
+    } else {
+      if (batch.length) lastCommit = commit;
+      for (const { entry, receipt } of done) entry.resolve(receipt);
     }
     const ordered = [...systems.entries()]
       .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
     for (const [, sys] of ordered) {
-      const next = sys.step(clone(state), deepFreeze(clone(state)));
-      if (next && typeof next === "object")
-        state = { ...clone(next), tick: state.tick,
-          commandRevision: state.commandRevision, storageRevision: state.storageRevision };
+      let next;
+      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state))); }
+      catch { next = undefined; }
+      if (next !== undefined && next !== null && validOwnedData(sys.namespace, next))
+        commitOwned(sys.namespace, next);
     }
     state = { ...state, tick: state.tick + 1 };
     emit("state:changed", {}); // one state event after commit
+  }
+
+  // Render callbacks: previous/current immutable snapshots + alpha, in
+  // registration order; renderer errors never mutate authoritative state.
+  function render(prev, alpha) {
+    const current = deepFreeze(clone(state));
+    for (const draw of renderers.values()) {
+      try { draw(prev, current, alpha); } catch { /* renderer-owned failure */ }
+    }
   }
 
   const api = {
@@ -352,6 +515,13 @@ export function createCore(options = {}) {
     getSnapshot() { return deepFreeze(clone(state)); },
     getState() { return api.getSnapshot(); },
     getReceipts() { return clone([...receipts.values()]); },
+    // Last explicit appliedTick commit snapshot (pre-system), or null.
+    getCommitSnapshot() { return lastCommit; },
+    render(alpha = 0) {
+      if (!initialized) return;
+      const a = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
+      render(deepFreeze(clone(state)), a);
+    },
     subscribe(event, fn) {
       if (!listeners.has(event) || typeof fn !== "function") return () => {};
       listeners.get(event).add(fn);
@@ -363,14 +533,15 @@ export function createCore(options = {}) {
     dispatch(command) {
       let fingerprint;
       try {
-        if (!command || typeof command !== "object" || Array.isArray(command) ||
-            typeof command.id !== "string" || !command.id ||
-            typeof command.worldId !== "string" || !command.worldId ||
-            typeof command.actorId !== "string" || !command.actorId ||
-            typeof command.type !== "string" || !command.type.includes("/") ||
-            !command.payload || typeof command.payload !== "object" || Array.isArray(command.payload) ||
+        const idOk = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+        if (!isObj(command) ||
+            !Object.keys(command).every((k) => ["id", "worldId", "actorId", "type",
+              "payload", "expectedCommandRevision"].includes(k)) ||
+            !idOk(command.id) || !idOk(command.worldId) || !idOk(command.actorId) ||
+            typeof command.type !== "string" || !/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(command.type) ||
+            !isObj(command.payload) ||
             (command.expectedCommandRevision !== undefined &&
-             (!isInt(command.expectedCommandRevision) || command.expectedCommandRevision < 0)))
+             !whole(command.expectedCommandRevision)))
           throw new Error("INVALID_PAYLOAD");
         fingerprint = canonical(command);
       } catch {
@@ -392,18 +563,22 @@ export function createCore(options = {}) {
     update(dtTicks) {
       if (!initialized || paused || !visible || !isInt(dtTicks) || dtTicks <= 0)
         return api.getSnapshot();
+      const prev = deepFreeze(clone(state));
       const steps = Math.min(dtTicks, MAX_TICKS_PER_FRAME);
       for (let i = 0; i < steps; i++) runTick();
+      render(prev, 0);
       return api.getSnapshot();
     },
     // Real-time accumulator: at most 5 ticks/frame, excess backlog discarded.
     advanceTime(elapsedMs) {
       if (!initialized || paused || !visible || !Number.isFinite(elapsedMs) || elapsedMs < 0)
         return api.getSnapshot();
+      const prev = deepFreeze(clone(state));
       accumulatorMs += elapsedMs;
       const steps = Math.min(Math.floor(accumulatorMs / TICK_MS), MAX_TICKS_PER_FRAME);
       accumulatorMs = steps === MAX_TICKS_PER_FRAME ? 0 : accumulatorMs - steps * TICK_MS;
       for (let i = 0; i < steps; i++) runTick();
+      render(prev, accumulatorMs / TICK_MS);
       return api.getSnapshot();
     },
     setPaused(v) { paused = Boolean(v); if (paused) accumulatorMs = 0; return paused; },
