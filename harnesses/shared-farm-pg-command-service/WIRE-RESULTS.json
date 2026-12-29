@@ -290,5 +290,29 @@
     "protocolVersion": 1,
     "worldGeneration": "1",
     "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
   }
 ]

@@ -38,6 +38,11 @@ pool.clock=6050;const hash=pool.state.row.state_sha;pool.state.row.state_sha='00
 const heldBefore=structuredClone(pool.state);
 for(const code of ['23514','23503','42501','42P01','22P02']){pool.failAt='world_cas';pool.failCode=code;kind(await call(R('deterministic-'+code,5)),'fatal','WORLD_HELD');assert.deepEqual(pool.state,heldBefore);}
 pool.failCode='40001';pass('deterministic integrity, missing schema, permission and payload SQLSTATE errors fatal; transaction unchanged');
+const savedBefore=structuredClone(pool.state);
+const e=pool.state.events[0];e.event_sequence=999;e.storage_revision=999;e.applied_tick=999;e.command_revision=999;Object.assign(e.exact_result,{eventSequence:999,storageRevision:999});Object.assign(e.exact_result.receipt,{appliedTick:999,commandRevision:999});
+kind(await call(receipt(e.command_id)),'fatal','WORLD_HELD');kind(await call(first),'fatal','WORLD_HELD');pool.state=structuredClone(savedBefore);pass('corrupt receipt counters exceeding authoritative generation watermarks denied');
+pool.state.row.current_tick='10000';pool.state.row.state.tick=10000;pool.state.row.state_sha=sha(pool.state.row.state);const nextSeq=Number(pool.state.sessions[0].last_client_sequence)+1;kind(await call(R('impossible-tick',nextSeq)),'fatal','WORLD_HELD');pool.state=structuredClone(savedBefore);pass('hash-valid but impossible future tick cannot admit command');
+const originalConnect=pool.connect.bind(pool);pool.connect=async()=>{const conn=await originalConnect(),q=conn.query.bind(conn);conn.query=async(sql,args)=>{const result=await q(sql,args);if(sql==='BEGIN')throw Object.assign(Error('BEGIN ack lost'),{code:'08006'});return result};return conn};kind(await call(R('begin-lost',nextSeq)),'retryable','TEMPORARY_UNAVAILABLE');assert.equal(pool.releases.at(-1),true);assert.deepEqual(pool.state,savedBefore);pool.connect=originalConnect;pass('ambiguous BEGIN discards connection, no mutation');
 assert.ok(pool.calls.every(c=>!JSON.stringify(c.args).includes(proofA)&&!JSON.stringify(c.args).includes(proofB)));pass('raw proof never enters DB arguments');
 assert.throws(()=>createIsolatedTestService({...opts,pool:{connect(){}}}));pass('separate test bypass rejects non-mock pool');
 if(process.argv.includes('--emit'))fs.writeFileSync(new URL('../WIRE-RESULTS.json',import.meta.url),JSON.stringify(results,null,2)+'\n');

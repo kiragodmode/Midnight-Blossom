@@ -15,7 +15,10 @@ PASS historical authenticated exact receipt after generation change; new mutatio
 PASS exact expiry fence, expired lease historical read only, expired JWT denied
 PASS durable state hash fails closed
 PASS deterministic integrity, missing schema, permission and payload SQLSTATE errors fatal; transaction unchanged
+PASS corrupt receipt counters exceeding authoritative generation watermarks denied
+PASS hash-valid but impossible future tick cannot admit command
+PASS ambiguous BEGIN discards connection, no mutation
 PASS raw proof never enters DB arguments
 PASS separate test bypass rejects non-mock pool
-19/19 isolated mock PG service groups; actual portable kernel pinned but qualification remains HOLD; NO real database/auth/SQL engine.
-PASS 38/38 command-result wire envelopes validate pinned REV7 schema
+22/22 isolated mock PG service groups; actual portable kernel pinned but qualification remains HOLD; NO real database/auth/SQL engine.
+PASS 42/42 command-result wire envelopes validate pinned REV7 schema

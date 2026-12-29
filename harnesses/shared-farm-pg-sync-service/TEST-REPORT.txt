@@ -1,0 +1,16 @@
+PASS production gate fails before auth/database
+PASS foreign proof and unknown request fields denied
+PASS two authorized session views same snapshot, distinct local/remote, no gratuitous write
+PASS contiguous events sync uses real PG command service results, masks remote session IDs
+PASS missing tail falls back to confirmed snapshot, not fabricated event
+PASS corrupt exact event receipt aborts and does not leak result
+PASS actual 50ms tick and CAS rollback, same-time retry no extra tick
+PASS expired leases allow only bounded grace catchup, no command rows or idle-gap advancement
+PASS clock regression and corrupt state hash held
+PASS generation fence and JWT expiry enforced even read-only
+PASS hash-consistent impossible paused tick rejected
+PASS historical event counters exceeding locked watermarks rejected
+PASS ambiguous BEGIN connection discarded without mutation
+PASS proof raw never passed to DB
+TOTAL 14 mock sync groups, NO real DB/auth/device evidence.
+PASS 24/24 result schema checks (sync success or typed transport error)

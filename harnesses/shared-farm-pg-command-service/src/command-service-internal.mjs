@@ -31,9 +31,9 @@ function req(raw){
  }else deny('fatal','INVALID_PAYLOAD');return r;
 }
 const wire=(kind,worldGeneration,code)=>({kind,protocolVersion:1,worldGeneration,code});
-const seen=(r,g,id)=>{
+const seen=(r,g,id,watermark)=>{
  const x=r.exact_result;ensure(exact(x,['kind','protocolVersion','worldGeneration','receipt','eventSequence','storageRevision'])&&x.kind==='committed'&&x.protocolVersion===1&&x.worldGeneration===g&&whole(x.eventSequence)&&whole(x.storageRevision));
- try{validateReceipt(x.receipt);}catch{deny('fatal','WORLD_HELD');}ensure(x.receipt.commandId===id&&r.command_id===id&&x.eventSequence===n(r.event_sequence)&&x.storageRevision===n(r.storage_revision)&&x.receipt.appliedTick===n(r.applied_tick)&&x.receipt.commandRevision===n(r.command_revision));return {...clone(x),kind:'duplicate'};
+ try{validateReceipt(x.receipt);}catch{deny('fatal','WORLD_HELD');}ensure(x.eventSequence<=n(watermark.event_sequence)&&x.storageRevision<=n(watermark.storage_revision)&&x.receipt.appliedTick<=n(watermark.current_tick)&&x.receipt.commandRevision<=n(watermark.command_revision));ensure(x.receipt.commandId===id&&r.command_id===id&&x.eventSequence===n(r.event_sequence)&&x.storageRevision===n(r.storage_revision)&&x.receipt.appliedTick===n(r.applied_tick)&&x.receipt.commandRevision===n(r.command_revision));return {...clone(x),kind:'duplicate'};
 };
 const failMap=e=>{
  if(e instanceof Fault)return e;
@@ -63,9 +63,9 @@ export function buildTrustedService({pool,verifyBearer,ownerId,qualification}){
    auth=Object.freeze({...auth});
    ensure(typeof proof==='string'&&/^[A-Za-z0-9_-]{43}$/.test(proof)&&Buffer.from(proof,'base64url').toString('base64url')===proof,'fatal','UNAUTHORIZED');
   }catch(e){return e?.code==='TEMPORARY_UNAVAILABLE'?wire('retryable',r.worldGeneration,'TEMPORARY_UNAVAILABLE'):wire('fatal',r.worldGeneration,'UNAUTHORIZED');}
-  let db,begin=false,discard=false,commitAttempt=false;
+  let db,begin=false,beginAttempt=false,discard=false,commitAttempt=false;
   try{
-   db=await pool.connect();await db.query('BEGIN');begin=true;
+   db=await pool.connect();beginAttempt=true;await db.query('BEGIN');begin=true;beginAttempt=false;
    await db.query("SELECT set_config('mv_sf1.owner_id',$1,true)",[auth.userId]);
    await db.query("SET LOCAL lock_timeout='500ms'");await db.query("SET LOCAL statement_timeout='2s'");
    const identity=[auth.userId,r.worldGeneration,r.playSessionId,auth.authSessionId];
@@ -89,7 +89,7 @@ export function buildTrustedService({pool,verifyBearer,ownerId,qualification}){
    ensure(previous.rows.length<=1);
    if(previous.rows.length===1){const p=previous.rows[0];ensure(p.auth_session_id===auth.authSessionId&&p.play_session_id===r.playSessionId,'fatal','UNAUTHORIZED');
     if(r.op==='world/command')ensure(hashEqual(p.fingerprint_sha,digest(r)),'conflict','COMMAND_ID_REUSE');
-    const result=seen(p,r.worldGeneration,id);commitAttempt=true;await db.query('COMMIT');begin=false;return result;
+    const result=seen(p,r.worldGeneration,id,row);commitAttempt=true;await db.query('COMMIT');begin=false;return result;
    }
    if(r.op==='world/receipt')deny('fatal','UNAUTHORIZED');
    ensure(gate.rows[0].gate_state==='active','fatal','WORLD_HELD');ensure(gen(gate.rows[0].active_generation)===r.worldGeneration,'conflict','STALE_WORLD_GENERATION');
@@ -105,7 +105,8 @@ export function buildTrustedService({pool,verifyBearer,ownerId,qualification}){
    // No client or process clock, and no new authority minted by command service.
    const anchorTick=n(row.anchor_tick),anchorMs=n(row.anchor_server_time_ms),activeUntil=n(row.active_until_ms),lastServer=n(row.last_server_time_ms);
    ensure(now>=lastServer&&now>=anchorMs,'retryable','TEMPORARY_UNAVAILABLE');
-   ensure(row.running===true&&anchorTick<=oldTick&&activeUntil>=now&&activeUntil>=anchorMs,'fatal','WORLD_HELD');
+   ensure(row.running===true&&anchorTick<=oldTick&&activeUntil>=now&&activeUntil>=anchorMs&&lastServer>=anchorMs,'fatal','WORLD_HELD');
+   const historicalTarget=anchorTick+Math.floor(Math.max(0,Math.min(lastServer,activeUntil)-anchorMs)/50);ensure(whole(historicalTarget)&&oldTick<=historicalTarget,'fatal','WORLD_HELD');
    // Control lane must have extended active interval by current verified leases only. No unbounded catch-up.
    const maxExpiry=Math.max(...ss.rows.filter(x=>x.expires_ms!==null&&n(x.expires_ms)>now).map(x=>n(x.expires_ms)));
    ensure(activeUntil===maxExpiry&&activeUntil<=now+30000,'fatal','WORLD_HELD');
@@ -125,7 +126,7 @@ export function buildTrustedService({pool,verifyBearer,ownerId,qualification}){
    commitAttempt=true;await db.query('COMMIT');begin=false;return result;
   }catch(e){
    if(begin)try{await db.query('ROLLBACK');begin=false;}catch{discard=true;}
-   if(commitAttempt)discard=true;
+   if(commitAttempt||beginAttempt)discard=true;
    const f=failMap(e);return wire(f.kind,r.worldGeneration,f.code);
   }finally{if(db)try{db.release(discard?Error('DISCARD_CONNECTION'):undefined);}catch{/* already committed result remains durable; pool must discard */}}
  }});
