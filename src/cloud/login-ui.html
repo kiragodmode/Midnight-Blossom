@@ -1,0 +1,13 @@
+<div class="mv-overlay" id="mvLogin"><section class="mv-card" aria-labelledby="mvLoginTitle">
+ <small>MINIVERSE · PRIVATE AGRICULTURE</small><h2 id="mvLoginTitle">Welcome back, farmer.</h2>
+ <p>Sign in with your existing account to load and save your farm across devices. No guest registration.</p>
+ <form id="mvForm"><label for="mvEmail">Email</label><input id="mvEmail" type="email" autocomplete="username" required placeholder="Your account email">
+ <label for="mvPassword">Password</label><input id="mvPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+ <label id="mvImportRow" class="mv-check" hidden><input id="mvImport" type="checkbox"> Import this browser's previous farm only if no cloud save exists</label>
+ <label class="mv-check"><input id="mvRemember" type="checkbox" checked> Remember this tab when reloading</label>
+ <button id="mvSubmit" type="submit">Sign in &amp; load farm</button><p id="mvError" role="alert"></p></form>
+ <p class="mv-note">Your password is never stored. If enabled, this tab remembers your session until it closes; each reload revalidates your account online. Sign out to clear the session.</p>
+ </section></div>
+<div class="mv-overlay" id="mvConflict" hidden><section class="mv-card"><small>SAVE RECONCILIATION</small><h2>Two different farm versions</h2>
+ <p>Your local progress was retained, but the cloud has changed. Nothing has been overwritten. Export this local version and load the cloud version, or sign out and keep your local backup.</p>
+ <button id="mvConflictExport">Export local backup</button><button id="mvCloudChoice">Load cloud version (retain local backup)</button><button id="mvConflictLogout">Sign out</button><p id="mvConflictError" role="alert"></p></section></div>
