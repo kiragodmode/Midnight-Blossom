@@ -1,0 +1,303 @@
+// MiniVerse Agriculture module — contract v0.2 (apiVersion "0.2").
+// Pure reducers + one deterministic growth system. No DOM, network,
+// wall clock, ambient randomness, or external mutation: every handler
+// validates its inputs, never mutates the owned state it was given,
+// and returns either a brand-new state ({ok:true,data}) or a typed
+// rejection ({ok:false,errorCode}) with the input left untouched.
+
+export const GROWTH_TICKS = 240; // wheat ready exactly at >= 240 watered ticks
+export const SEED_PACK_SIZE = 5;
+export const SEED_PACK_PRICE = 15; // coins per 5 wheat seeds (original price)
+export const WHEAT_PRICE = 12; // coins per wheat sold (original price)
+export const MAX_QUANTITY = 1_000_000;
+
+// Cultivated tiles of the initial 12x12 farm (contract command schema enum).
+export const TILE_IDS = Object.freeze(
+  [3, 4, 5].flatMap((z) => [3, 4, 5, 6, 7, 8].map((x) => `${x},${z}`)),
+);
+const TILE_SET = new Set(TILE_IDS);
+
+export const manifest = Object.freeze({
+  id: "agriculture",
+  version: "1.0.0",
+  apiVersion: "0.2",
+  dependencies: Object.freeze({}),
+  stateNamespace: "agriculture",
+});
+
+// Versioned crop catalog (contentVersion "0.1.0" baseline). Yields and
+// prices are pinned here so every client computes identical results.
+export const CROPS = Object.freeze({
+  wheat: Object.freeze({
+    id: "wheat",
+    seedItem: "wheat_seed",
+    harvestItem: "wheat",
+    growthTicks: GROWTH_TICKS,
+    yieldPerHarvest: 1,
+    seedPackSize: SEED_PACK_SIZE,
+    seedPackPrice: SEED_PACK_PRICE,
+    sellPrice: WHEAT_PRICE,
+  }),
+});
+
+const whole = (n) => Number.isSafeInteger(n) && n >= 0;
+const isPlainObject = (v) =>
+  v !== null && typeof v === "object" && !Array.isArray(v) &&
+  (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+
+export function emptyPlot() {
+  return { cropId: null, watered: false, growthTicks: 0 };
+}
+
+export function createInitialState() {
+  return {
+    inventory: { wheat_seed: 8, wheat: 0 },
+    economy: { coins: 240 },
+    plots: Object.fromEntries(TILE_IDS.map((id) => [id, emptyPlot()])),
+    harvests: 0,
+  };
+}
+
+// Strict structural validation of the agriculture namespace (v1).
+// Returns true only for exactly the contract shape: no extra/missing
+// keys, safe non-negative integers, the 18 cultivated tiles, and plot
+// invariants (empty => dry + zero growth; growth clamped to 240).
+export function validateAgricultureState(s) {
+  if (!isPlainObject(s)) return false;
+  const keys = Object.keys(s).sort();
+  if (keys.join(",") !== "economy,harvests,inventory,plots") return false;
+  if (!whole(s.harvests)) return false;
+  if (!isPlainObject(s.inventory) || !isPlainObject(s.economy) || !isPlainObject(s.plots)) return false;
+  if (Object.keys(s.inventory).sort().join(",") !== "wheat,wheat_seed") return false;
+  if (Object.keys(s.economy).join(",") !== "coins") return false;
+  if (!whole(s.inventory.wheat_seed) || !whole(s.inventory.wheat) || !whole(s.economy.coins)) return false;
+  const plotIds = Object.keys(s.plots);
+  if (plotIds.length !== TILE_IDS.length) return false;
+  for (const id of TILE_IDS) {
+    const p = s.plots[id];
+    if (!isPlainObject(p)) return false;
+    if (Object.keys(p).sort().join(",") !== "cropId,growthTicks,watered") return false;
+    if (p.cropId !== null && p.cropId !== "wheat") return false;
+    if (typeof p.watered !== "boolean") return false;
+    if (!whole(p.growthTicks) || p.growthTicks > GROWTH_TICKS) return false;
+    if (p.cropId === null && (p.watered || p.growthTicks !== 0)) return false;
+  }
+  return true;
+}
+
+function cloneState(s) {
+  return {
+    inventory: { wheat_seed: s.inventory.wheat_seed, wheat: s.inventory.wheat },
+    economy: { coins: s.economy.coins },
+    plots: Object.fromEntries(
+      TILE_IDS.map((id) => {
+        const p = s.plots[id];
+        return [id, { cropId: p.cropId, watered: p.watered, growthTicks: p.growthTicks }];
+      }),
+    ),
+    harvests: s.harvests,
+  };
+}
+
+const ok = (data) => ({ ok: true, data });
+const reject = (errorCode) => ({ ok: false, errorCode });
+
+// Payload must be a plain object with exactly the expected keys.
+function payloadKeys(payload, expected) {
+  if (!isPlainObject(payload)) return false;
+  const keys = Object.keys(payload).sort();
+  return keys.join(",") === [...expected].sort().join(",");
+}
+
+function tilePayload(payload, extra = []) {
+  if (!payloadKeys(payload, ["tileId", ...extra])) return null;
+  if (typeof payload.tileId !== "string" || !TILE_SET.has(payload.tileId)) return null;
+  return payload.tileId;
+}
+
+export function plant(state, payload) {
+  if (!validateAgricultureState(state)) return reject("INVALID_PAYLOAD");
+  const tileId = tilePayload(payload, ["cropId"]);
+  if (tileId === null || payload.cropId !== "wheat") return reject("INVALID_PAYLOAD");
+  if (state.plots[tileId].cropId !== null) return reject("CONFLICT");
+  if (state.inventory.wheat_seed < 1) return reject("CONFLICT"); // insufficient inventory
+  const next = cloneState(state);
+  next.inventory.wheat_seed -= 1;
+  next.plots[tileId] = { cropId: "wheat", watered: false, growthTicks: 0 };
+  return ok(next);
+}
+
+export function water(state, payload) {
+  if (!validateAgricultureState(state)) return reject("INVALID_PAYLOAD");
+  const tileId = tilePayload(payload);
+  if (tileId === null) return reject("INVALID_PAYLOAD");
+  const plot = state.plots[tileId];
+  if (plot.cropId === null) return reject("NOT_READY");
+  if (plot.watered) return reject("CONFLICT");
+  const next = cloneState(state);
+  next.plots[tileId].watered = true;
+  return ok(next);
+}
+
+export function harvest(state, payload) {
+  if (!validateAgricultureState(state)) return reject("INVALID_PAYLOAD");
+  const tileId = tilePayload(payload);
+  if (tileId === null) return reject("INVALID_PAYLOAD");
+  const plot = state.plots[tileId];
+  if (plot.cropId === null || plot.growthTicks < GROWTH_TICKS) return reject("NOT_READY");
+  if (!whole(state.inventory.wheat + CROPS.wheat.yieldPerHarvest)) return reject("CONFLICT");
+  if (!whole(state.harvests + 1)) return reject("CONFLICT");
+  const next = cloneState(state);
+  next.plots[tileId] = emptyPlot();
+  next.inventory.wheat += CROPS.wheat.yieldPerHarvest;
+  next.harvests += 1;
+  return ok(next);
+}
+
+export function buySeeds(state, payload) {
+  if (!validateAgricultureState(state)) return reject("INVALID_PAYLOAD");
+  if (!payloadKeys(payload, ["quantity"])) return reject("INVALID_PAYLOAD");
+  const q = payload.quantity;
+  if (!whole(q) || q < SEED_PACK_SIZE || q > MAX_QUANTITY || q % SEED_PACK_SIZE !== 0) {
+    return reject("INVALID_PAYLOAD");
+  }
+  const cost = (q / SEED_PACK_SIZE) * SEED_PACK_PRICE;
+  if (state.economy.coins < cost) return reject("INSUFFICIENT_FUNDS");
+  if (!whole(state.inventory.wheat_seed + q)) return reject("CONFLICT");
+  const next = cloneState(state);
+  next.economy.coins -= cost;
+  next.inventory.wheat_seed += q;
+  return ok(next);
+}
+
+export function sellWheat(state, payload) {
+  if (!validateAgricultureState(state)) return reject("INVALID_PAYLOAD");
+  if (!payloadKeys(payload, ["quantity"])) return reject("INVALID_PAYLOAD");
+  const q = payload.quantity;
+  if (!whole(q) || q < 1 || q > MAX_QUANTITY) return reject("INVALID_PAYLOAD");
+  if (state.inventory.wheat < q) return reject("CONFLICT"); // insufficient inventory; no double-sell
+  const credit = q * WHEAT_PRICE;
+  if (!whole(state.economy.coins + credit)) return reject("CONFLICT");
+  const next = cloneState(state);
+  next.inventory.wheat -= q;
+  next.economy.coins += credit;
+  return ok(next);
+}
+
+// Deterministic growth: planted + watered wheat gains one growth tick
+// per simulation tick, clamped at 240. Unwatered/empty plots unchanged.
+// `ticks` lets harnesses/tests advance many ticks with identical math.
+export function advance(state, ticks = 1) {
+  if (!validateAgricultureState(state)) return reject("INVALID_PAYLOAD");
+  if (!whole(ticks)) return reject("INVALID_PAYLOAD");
+  const next = cloneState(state);
+  if (ticks > 0) {
+    for (const id of TILE_IDS) {
+      const p = next.plots[id];
+      if (p.cropId !== null && p.watered) {
+        p.growthTicks = Math.min(GROWTH_TICKS, p.growthTicks + ticks);
+      }
+    }
+  }
+  return ok(next);
+}
+
+export const COMMANDS = Object.freeze({
+  "agriculture/plant": plant,
+  "agriculture/water": water,
+  "agriculture/harvest": harvest,
+  "agriculture/buy-seeds": buySeeds,
+  "agriculture/sell-wheat": sellWheat,
+});
+
+const tileIdSchema = { type: "string", enum: [...TILE_IDS] };
+export const COMMAND_SCHEMAS = Object.freeze({
+  "agriculture/plant": {
+    type: "object",
+    properties: { tileId: tileIdSchema, cropId: { const: "wheat" } },
+    required: ["tileId", "cropId"],
+    additionalProperties: false,
+  },
+  "agriculture/water": {
+    type: "object",
+    properties: { tileId: tileIdSchema },
+    required: ["tileId"],
+    additionalProperties: false,
+  },
+  "agriculture/harvest": {
+    type: "object",
+    properties: { tileId: tileIdSchema },
+    required: ["tileId"],
+    additionalProperties: false,
+  },
+  "agriculture/buy-seeds": {
+    type: "object",
+    properties: {
+      quantity: { type: "integer", minimum: SEED_PACK_SIZE, maximum: MAX_QUANTITY, multipleOf: SEED_PACK_SIZE },
+    },
+    required: ["quantity"],
+    additionalProperties: false,
+  },
+  "agriculture/sell-wheat": {
+    type: "object",
+    properties: { quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY } },
+    required: ["quantity"],
+    additionalProperties: false,
+  },
+});
+
+// JSON Schema for the agriculture namespace v1 (mirrors contract types).
+export const STATE_SCHEMA = Object.freeze({
+  type: "object",
+  properties: {
+    inventory: {
+      type: "object",
+      properties: {
+        wheat_seed: { type: "integer", minimum: 0 },
+        wheat: { type: "integer", minimum: 0 },
+      },
+      required: ["wheat_seed", "wheat"],
+      additionalProperties: false,
+    },
+    economy: {
+      type: "object",
+      properties: { coins: { type: "integer", minimum: 0 } },
+      required: ["coins"],
+      additionalProperties: false,
+    },
+    plots: {
+      type: "object",
+      propertyNames: { enum: [...TILE_IDS] },
+      additionalProperties: {
+        type: "object",
+        properties: {
+          cropId: { enum: ["wheat", null] },
+          watered: { type: "boolean" },
+          growthTicks: { type: "integer", minimum: 0, maximum: GROWTH_TICKS },
+        },
+        required: ["cropId", "watered", "growthTicks"],
+        additionalProperties: false,
+      },
+    },
+    harvests: { type: "integer", minimum: 0 },
+  },
+  required: ["inventory", "economy", "plots", "harvests"],
+  additionalProperties: false,
+});
+
+// Module entry points (contract v0.2 §1). Only Core calls lifecycle.
+export function register(registry) {
+  for (const [type, handler] of Object.entries(COMMANDS)) {
+    registry.registerCommand(type, COMMAND_SCHEMAS[type], (owned, payload) => handler(owned, payload));
+  }
+  registry.registerSystem("agriculture/growth", 100, (owned) => {
+    const result = advance(owned, 1);
+    return result.ok ? result.data : owned;
+  });
+  registry.registerStateSchema("agriculture", STATE_SCHEMA, 1);
+}
+
+export async function init() {}
+export async function dispose() {}
+
+export default { manifest, register, init, dispose };

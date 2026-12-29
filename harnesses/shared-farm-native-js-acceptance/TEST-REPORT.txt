@@ -1,0 +1,2 @@
+PASS JavaScript syntax and Python AST parse
+BLOCKED_LOCAL_NATIVE_EXECUTION: prior platform socket denial, not retried. Local node-pg not observed; no install attempted. ZERO native JavaScript cases executed in this environment. Parent approved isolated CI execution separately.
