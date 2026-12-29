@@ -1,0 +1,29 @@
+PASS production kernel qualification gate before auth/DB; no override
+PASS verified auth error split, strict schema, malformed proof and owner injection denied
+PASS server random UUID and exact proof hash bound; open no auto claim and exact ID replay
+PASS same Auth session without proof cannot read/reissue; valid proof new open reuses play session
+PASS distinct verified auth opens distinct play session, third selector-only session possible
+PASS claim activates clock only once, monotonic epoch and exact replay
+PASS transaction lock order gate→generation→slots→session→server time→receipt
+PASS same-slot busy, same-auth second denied, distinct slot successful, third cannot control
+PASS altered request ID cannot reassign authority
+PASS availability ordered, no other session IDs, resume never renews
+PASS 10s heartbeat bounded catchup before renewal, exact 30s lease, no command events
+PASS release increments epoch idempotently; other live holder continues shared clock
+PASS historical busy replay cannot unexpectedly seize; successor protected from stale release
+PASS no inactive-gap catchup; restart anchors exactly fresh server time
+PASS 600 grace ticks exactly, five continuation replies + sixth settle; no offline gap or expired renewal
+PASS expired same-session slot tuple safely cleared for unique holder; old resume denied
+PASS strict exact expiry and epoch overflow rollback
+PASS opening insert/receipt rollback and exact lost-ack replay
+PASS atomic lease+state+receipt rollback/CAS and deterministic SQLSTATE fail closed; lost ack exactly once
+PASS server clock regression and post-lock JWT expiry denied
+PASS historical request-ID replay after generation change, no new stale/held mutations
+PASS corrupt state hash holds authority
+PASS hash-valid impossible future tick and migration revision watermark mismatch held
+PASS historical receipt time/expiry/slot ownership corruption denied
+PASS ambiguous BEGIN discards pool connection
+PASS exact archived metadata receipt watermark without gameplay storage revision inflation
+PASS raw proof never SQL or wire; test bypass isolated to MockControlPool
+27/27 synthetic control service groups; actual pinned kernel, mock PG only; production HOLD.
+PASS 70/70 exact REV7 wire envelopes (37 control, 33 generic command-result transport failures)

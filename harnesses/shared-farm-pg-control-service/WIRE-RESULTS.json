@@ -1,0 +1,1025 @@
+[
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "0",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "0",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "0",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "0",
+    "code": "INVALID_PAYLOAD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "0",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "opened",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "opened",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "opened",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "opened",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "opened",
+    "protocolVersion": 1,
+    "playSessionId": "35804ad1-b32e-4e7d-a7c3-6ce528e050da",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "CHARACTER_BUSY"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "CHARACTER_BUSY"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "SESSION_ALREADY_CLAIMED"
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": true
+      }
+    ],
+    "slot": 1,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "35804ad1-b32e-4e7d-a7c3-6ce528e050da",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "CHARACTER_BUSY"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "35804ad1-b32e-4e7d-a7c3-6ce528e050da",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "CHARACTER_BUSY"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "REQUEST_ID_REUSE"
+  },
+  {
+    "kind": "available",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": true
+      }
+    ]
+  },
+  {
+    "kind": "resumed",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "renewed",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 41000
+  },
+  {
+    "kind": "released",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "released",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "CHARACTER_BUSY"
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "35804ad1-b32e-4e7d-a7c3-6ce528e050da",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "3",
+    "expiresAtServerMs": 41000
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "released",
+    "protocolVersion": 1,
+    "playSessionId": "3492a3e0-23fa-4f6c-afa7-3ed6d2bca4be",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "released",
+    "protocolVersion": 1,
+    "playSessionId": "35804ad1-b32e-4e7d-a7c3-6ce528e050da",
+    "worldGeneration": "1",
+    "serverTimeMs": 11000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "available",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 100000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 100000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": false,
+        "ownedByThisSession": true
+      }
+    ],
+    "slot": 1,
+    "leaseEpoch": "3",
+    "expiresAtServerMs": 130000
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "available",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "5",
+    "expiresAtServerMs": 1030000
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "playSessionId": "f7b5c224-b118-47dd-9806-b3acbc67fa14",
+    "worldGeneration": "1",
+    "serverTimeMs": 1030000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "opened",
+    "protocolVersion": 1,
+    "playSessionId": "e42e469f-4444-4a76-9b2e-717ea72faf44",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": true,
+        "ownedByThisSession": false
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ]
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "e42e469f-4444-4a76-9b2e-717ea72faf44",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "e42e469f-4444-4a76-9b2e-717ea72faf44",
+    "worldGeneration": "1",
+    "serverTimeMs": 1000,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "STALE_WORLD_GENERATION"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "e42e469f-4444-4a76-9b2e-717ea72faf44",
+    "worldGeneration": "1",
+    "serverTimeMs": 1001,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  },
+  {
+    "kind": "claimed",
+    "protocolVersion": 1,
+    "playSessionId": "e42e469f-4444-4a76-9b2e-717ea72faf44",
+    "worldGeneration": "1",
+    "serverTimeMs": 1001,
+    "slots": [
+      {
+        "slot": 0,
+        "characterId": "ren",
+        "available": false,
+        "ownedByThisSession": true
+      },
+      {
+        "slot": 1,
+        "characterId": "calla",
+        "available": true,
+        "ownedByThisSession": false
+      }
+    ],
+    "slot": 0,
+    "leaseEpoch": "1",
+    "expiresAtServerMs": 31000
+  }
+]
