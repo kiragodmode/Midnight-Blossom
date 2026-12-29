@@ -17,6 +17,13 @@ function mockFetch(url,{method,headers,body}){calls.push({url,method,body});if(!
  throw Error("unexpected method");
 }
 (async()=>{
+ // Browser native functions have receiver checks; unbound Api.fetcher used to be invoked with Api as receiver.
+ const cfg={url:"https://mock.invalid",key:"sb_publishable_fixture_only"};
+ function nativeLike(url,opts){if(this!==globalThis)throw new TypeError("Illegal invocation");return mockFetch(url,opts)}
+ const bound=new Api(cfg,nativeLike);assert.equal(await bound.login("owner@example.invalid","fixture"),uid);bound.clear();
+ const broken=new Api(cfg,function(){throw new TypeError("sensitive detail must not be exposed")});let err;try{await broken.login("owner@example.invalid","fixture")}catch(e){err=e}
+ assert.equal(err.code,"browser_network");assert.ok(!err.message.includes("sensitive detail"));assert.ok(err.message.includes("login service"));
+ const timeout=new Api(cfg,function(){const abort=new Error("private details");abort.name="AbortError";throw abort});await assert.rejects(()=>timeout.login("owner@example.invalid","fixture"),e=>e.code==="timeout"&&!e.message.includes("private details"));
  let a=fresh();a.cash=517;a.wheat=9;a.tick=12.34567;a.character="Calla";a.positions.Calla={x:4.2,y:8.1};a.plots["3,3"]={crop:"wheat",water:true,growth:7};
  assert.deepEqual(validateV1(a),a);assert.notEqual(canonical(a),canonical(fresh()));const normalized=migrateV1(a,{revision:5});assert.equal(normalized.tick,12345);assert.equal(normalized.settings.legacyElapsedSeconds,a.tick);assert.deepEqual(normalized.positions.Calla,{x:4.2,z:8.1});assert.equal(normalized.economy.coins,517);assert.equal(normalized.plots["3,3"].growth,7);assert.equal(normalized.inventory.wheat,9);
  assert.throws(()=>validateV1({...a,cash:-1}));assert.throws(()=>validateV1({...a,version:3}));assert.throws(()=>validateV1({...a,tick:Infinity}));
@@ -35,5 +42,5 @@ function mockFetch(url,{method,headers,body}){calls.push({url,method,body});if(!
  // An expired/revoked session clears this tab and is not accepted offline.
  tab.setItem("miniverse.auth.tab:https://mock.invalid",JSON.stringify({access_token:"mock",refresh_token:"mock-refresh",expiresAt:Date.now()+50000,user:{id:uid}}));authorized=false;let invalid=makeTab();await assert.rejects(()=>invalid.resume());assert.equal(invalid.active,false);assert.equal(tab.getItem(invalid.api.sessionKey),null);
  assert.ok(!Array.from(storage.m.values()).some(v=>v.includes('mock-refresh')||v.includes('fixture')));
- console.log('PASS: validation/migration, legacy preserved, initial insert, offline cache/reload, CAS filters, uncertain receipt recovery, conflict/backup, unauthorized account isolation, same-tab revalidation, missing remote guard, invalid token clear, no credentials in localStorage.');
+ console.log('PASS: native fetch receiver bind, timeout vs browser/network error redaction, validation/migration, legacy preserved, initial insert, offline cache/reload, CAS filters, uncertain receipt recovery, conflict/backup, unauthorized account isolation, same-tab revalidation, missing remote guard, invalid token clear, no credentials in localStorage.');
 })().catch(e=>{console.error(e);process.exit(1)});
