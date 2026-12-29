@@ -43,4 +43,28 @@ t("buildCommand deep-copies+freezes payload (caller mutation cannot change retry
   assert.equal(st2.phase,"accepted");assert.equal(store.load(),null);
   n++;console.log("ok pending retry retained across reload, cleared on receipt");
 }
+t("selector: available-only selectable, busy disabled, mine resumes",()=>{
+  const m=I.characterSelectorModel({slots:{ren:{status:"busy"},calla:{status:"available"}}});
+  assert.equal(m.options.length,2);
+  assert.deepEqual(m.options.map(o=>[o.id,o.state,o.selectable]),[["ren","busy",false],["calla","available",true]]);
+  const r=I.characterSelectorModel({slots:{ren:{status:"mine"},calla:{status:"busy"}}});
+  assert.equal(r.options[0].state,"resume");assert.equal(r.options[0].selectable,true);assert.equal(r.banner,"");
+  const both=I.characterSelectorModel({slots:{ren:{status:"busy"},calla:{status:"busy"}}});
+  assert.equal(both.anySelectable,false);assert.match(both.banner,/in use/);
+});
+t("selector: offline read-only + pending receipt blocks, preference is hint only",()=>{
+  const off=I.characterSelectorModel({slots:{ren:{status:"available"},calla:{status:"available"}},online:false,preferredId:"ren"});
+  assert.ok(off.options.every(o=>!o.selectable&&o.state==="offline"));assert.equal(off.options[0].preferred,true);
+  const pen=I.characterSelectorModel({slots:{ren:{status:"available"},calla:{status:"available"}},pendingReceipt:true});
+  assert.ok(pen.options.every(o=>!o.selectable&&o.state==="pending"));
+  const hint=I.characterSelectorModel({slots:{ren:{status:"busy"},calla:{status:"available"}},preferredId:"ren"});
+  assert.equal(hint.options[0].selectable,false); // preference never overrides busy
+  const unk=I.characterSelectorModel({});assert.ok(unk.options.every(o=>o.state==="unknown"&&!o.selectable));
+});
+t("character preference store: device-local hint, validates slot ids",()=>{
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const store=I.createCharacterPreferenceStore(storage);
+  assert.equal(store.load(),null);store.save("calla");assert.equal(store.load(),"calla");
+  store.save("third");assert.equal(store.load(),"calla");
+});
 console.log(`PASS ${n}/${n}`);

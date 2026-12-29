@@ -190,6 +190,45 @@ export function createPicker(projection) {
   });
 }
 
+// --- Login character selector (REV6 v0.2.1 mock, pending exact contract pin)
+// Two slots only (ren/calla). Availability is server/lease truth injected by
+// the caller; Interface never decides ownership. Busy slot is shown disabled,
+// own slot resumes, offline is read-only, a pending receipt blocks selection.
+// Device-local preference is a hint only, never authority.
+export const CHARACTER_SLOTS = Object.freeze([
+  Object.freeze({ id: "ren", label: "Ren" }),
+  Object.freeze({ id: "calla", label: "Calla" }),
+]);
+export function characterSelectorModel({ slots = {}, online = true, pendingReceipt = false, preferredId = null } = {}) {
+  const options = CHARACTER_SLOTS.map(({ id, label }) => {
+    const status = slots[id]?.status ?? "unknown"; // available | busy | mine | unknown
+    let selectable = false, state, note;
+    if (!online) { state = "offline"; note = "Offline — read-only, reconnect to play."; }
+    else if (pendingReceipt) { state = "pending"; note = "Waiting for the last action to confirm…"; }
+    else if (status === "available") { state = "available"; selectable = true; note = "Available — tap to play."; }
+    else if (status === "mine") { state = "resume"; selectable = true; note = "Your session — tap to resume."; }
+    else if (status === "busy") { state = "busy"; note = "In use on another device."; }
+    else { state = "unknown"; note = "Checking availability…"; }
+    return Object.freeze({ id, label, status, state, selectable, note,
+      preferred: preferredId === id }); // hint only; never overrides status
+  });
+  return Object.freeze({
+    options: Object.freeze(options),
+    banner: !online ? "Offline — read-only." : pendingReceipt ? "Confirming last action…"
+      : options.some(o => o.selectable) ? "" : "Both characters are in use right now.",
+    anySelectable: options.some(o => o.selectable),
+  });
+}
+export const CHARACTER_PREFERENCE_KEY = "miniverse.interface.preferredCharacter.v1";
+export function createCharacterPreferenceStore(storage) {
+  const store = storage ?? (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })();
+  return Object.freeze({
+    save(id) { if (CHARACTER_SLOTS.some(c => c.id === id)) { try { store?.setItem(CHARACTER_PREFERENCE_KEY, id); } catch {} } },
+    load() { try { const v = store?.getItem(CHARACTER_PREFERENCE_KEY);
+      return CHARACTER_SLOTS.some(c => c.id === v) ? v : null; } catch { return null; } },
+  });
+}
+
 // --- Module lifecycle --------------------------------------------------------
 let ctx = null, unsubscribe = null;
 export function register(_registry) { /* stateless: owns no commands/systems/namespaces */ }

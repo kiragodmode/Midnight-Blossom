@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slices 1-3
+# Interface lane (Orin) — slices 1-4
 Contract: v0.2 @ `8a91552328f6fa1735d5f31133b998bcceea21c1` (`contracts/v0.2/`).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -25,10 +25,15 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 24/24 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 27/27 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
 gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
 state:changed, opaque collision-resistant command IDs,
 deep-copy/freeze payload, pending-retry retention across reload cleared
-only on resolved receipt). Harness: open `harnesses/Interface.html`
+only on resolved receipt).
+- Login selector mock (plan REV6, pending exact v0.2.1 contract pin): two
+  slots ren/calla only; available selectable, busy disabled, own session
+  resumes, offline read-only, pending receipt blocks selection; device-local
+  character preference is a hint, never authority. Availability injected by
+  caller (server lease truth), never decided in Interface. Harness: open `harnesses/Interface.html`
 (mock ctx; no live save, no network).
