@@ -1,0 +1,1103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MiniVerse envelope2 / Core namespace2 (contract0.2.1)",
+  "description": "Agriculture initial content",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "worldId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "simulationVersion": {
+      "const": 1
+    },
+    "contentVersion": {
+      "const": "0.1.0"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "commandRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "storageRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "modules": {
+      "type": "object",
+      "properties": {
+        "core": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 2
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "positions": {
+                  "type": "object",
+                  "properties": {
+                    "ren": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "calla": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ren",
+                    "calla"
+                  ],
+                  "additionalProperties": false
+                },
+                "movementTargets": {
+                  "type": "object",
+                  "properties": {
+                    "ren": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "calla": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 12000
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "positions",
+                "movementTargets"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        "agriculture": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "inventory": {
+                  "type": "object",
+                  "properties": {
+                    "wheat_seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "wheat": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "wheat_seed",
+                    "wheat"
+                  ],
+                  "additionalProperties": false
+                },
+                "economy": {
+                  "type": "object",
+                  "properties": {
+                    "coins": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "coins"
+                  ],
+                  "additionalProperties": false
+                },
+                "plots": {
+                  "type": "object",
+                  "properties": {
+                    "3,3": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "4,3": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "5,3": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "6,3": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "7,3": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "8,3": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "3,4": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "4,4": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "5,4": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "6,4": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "7,4": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "8,4": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "3,5": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "4,5": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "5,5": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "6,5": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "7,5": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "8,5": {
+                      "type": "object",
+                      "properties": {
+                        "cropId": {
+                          "enum": [
+                            null,
+                            "wheat"
+                          ]
+                        },
+                        "watered": {
+                          "type": "boolean"
+                        },
+                        "growthTicks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240
+                        }
+                      },
+                      "required": [
+                        "cropId",
+                        "watered",
+                        "growthTicks"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "cropId": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "watered": {
+                                "const": false
+                              },
+                              "growthTicks": {
+                                "const": 0
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "3,3",
+                    "4,3",
+                    "5,3",
+                    "6,3",
+                    "7,3",
+                    "8,3",
+                    "3,4",
+                    "4,4",
+                    "5,4",
+                    "6,4",
+                    "7,4",
+                    "8,4",
+                    "3,5",
+                    "4,5",
+                    "5,5",
+                    "6,5",
+                    "7,5",
+                    "8,5"
+                  ],
+                  "additionalProperties": false
+                },
+                "harvests": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "inventory",
+                "economy",
+                "plots",
+                "harvests"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "core",
+        "agriculture"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "worldId",
+    "simulationVersion",
+    "contentVersion",
+    "tick",
+    "commandRevision",
+    "storageRevision",
+    "seed",
+    "modules"
+  ],
+  "additionalProperties": false
+}
