@@ -1,0 +1,32 @@
+{
+  "evidence": "PURE_MODEL_JSON_SIZE_ONLY, not actual adapter DB rows, native IDB/SQL or compression ratio",
+  "ticks": 256,
+  "before": {
+    "pending": 64249,
+    "hotTicks": 61370,
+    "segments": 0,
+    "tickIndex": 0,
+    "ackProofs": 37150,
+    "commands": 180,
+    "total": 162949
+  },
+  "after": {
+    "pending": 681,
+    "hotTicks": 0,
+    "segments": 24698,
+    "tickIndex": 28196,
+    "ackProofs": 37150,
+    "commands": 180,
+    "total": 90905
+  },
+  "modelBytesReduced": 72044,
+  "modelPercentReduced": 44.21,
+  "retainedTickIdentityCount": 256,
+  "commandReceipts": 1,
+  "retainedNonTickPending": 2,
+  "limits": [
+    "Model map key/value JSON estimate; actual record key shapes/index/storage differ",
+    "Ack proof manifests and packed tick identity/index still grow linearly; no age eviction",
+    "Server operation identity and batch receipt retention separate; no native quota or performance claim"
+  ]
+}
