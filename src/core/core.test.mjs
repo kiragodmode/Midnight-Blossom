@@ -709,22 +709,42 @@ test("shared mode: legacy true/undefined never durable, exact kind proof is", as
   assert.equal(c.getSnapshot().tick, 1);
 });
 
+const agriStub = (seen = {}) => ({ manifest: { id: "agriculture", version: "1.0.0",
+    apiVersion: "0.2", dependencies: {}, stateNamespace: "agriculture" },
+  register(reg) {
+    reg.registerCommand("agriculture/earn",
+      { type: "object", properties: { coins: { type: "integer", minimum: 1 } },
+        required: ["coins"], additionalProperties: false },
+      (data, payload, _snap, ctx) => { seen.commandContext = ctx;
+        return { ok: true, data: { ...data,
+          economy: { coins: data.economy.coins + payload.coins } } }; });
+    reg.registerSystem("agriculture/grow", 10,
+      (_data, _snap, ctx) => { seen.systemContext = ctx; return undefined; });
+  } });
+
 test("portable kernel: applySharedCommand at T, advanceTick T+1, pure", () => {
   const snap = initialWorld();
   const before = JSON.stringify(snap);
   const move = cmd("k1", "core/move", { x: 6000, z: 5000 });
-  const r = applySharedCommand(snap, move, { actorId: "ren", verified: true });
+  const r = applySharedCommand(snap, move,
+    { actorId: "ren", verified: true, appliedTick: 0, eventSequence: 7 },
+    { modules: [agriStub()] });
   assert.equal(r.receipt.status, "accepted");
   assert.equal(r.tick, 0); // command at T, no tick advance
   assert.equal(r.commandRevision, 1);
   assert.equal(r.snapshot.modules.core.data.positions.ren.x, 5000); // systems not run
   assert.equal(JSON.stringify(snap), before); // input unmutated
-  const t1 = advanceTick(r.snapshot);
+  assert.deepEqual({ ...r.context },
+    { actorId: "ren", appliedTick: 0, eventSequence: 7 });
+  assert.equal(Object.isFrozen(r.context), true);
+  const t1 = advanceTick(r.snapshot,
+    { modules: [agriStub()], context: { appliedTick: 0, eventSequence: 8 } });
   assert.equal(t1.tick, 1);
   assert.equal(t1.snapshot.modules.core.data.positions.ren.x, 5135); // +135/tick
   // exact duplicate with restored receipts: no revision bump
   const dup = applySharedCommand(r.snapshot, move,
-    { actorId: "ren", verified: true }, { receipts: r.receipts });
+    { actorId: "ren", verified: true },
+    { receipts: r.receipts, modules: [agriStub()] });
   assert.equal(dup.duplicate, true);
   assert.equal(dup.commandRevision, 1);
   // unverified / mismatched actor: rejected, no mutation
@@ -737,20 +757,47 @@ test("portable kernel: applySharedCommand at T, advanceTick T+1, pure", () => {
 });
 
 test("portable kernel: real module reducers register synchronously", () => {
-  const agri = { manifest: { id: "agriculture", version: "1.0.0",
-      apiVersion: "0.2", dependencies: {}, stateNamespace: "agriculture" },
-    register(reg) {
-      reg.registerCommand("agriculture/earn",
-        { type: "object", properties: { coins: { type: "integer", minimum: 1 } },
-          required: ["coins"], additionalProperties: false },
-        (data, payload) => ({ ok: true, data: { ...data,
-          economy: { coins: data.economy.coins + payload.coins } } }));
-      reg.registerSystem("agriculture/grow", 10, () => undefined);
-    } };
+  const seen = {};
   const r = applySharedCommand(initialWorld(),
     cmd("a1", "agriculture/earn", { coins: 5 }),
-    { actorId: "ren", verified: true }, { modules: [agri] });
+    { actorId: "ren", verified: true, appliedTick: 0, eventSequence: 42 },
+    { modules: [agriStub(seen)] });
   assert.equal(r.receipt.status, "accepted");
   assert.equal(r.snapshot.modules.agriculture.data.economy.coins, 245);
-  assert.equal(advanceTick(r.snapshot, { modules: [agri] }).tick, 1);
+  // immutable verified context reaches the module handler verbatim
+  assert.deepEqual({ ...seen.commandContext },
+    { actorId: "ren", appliedTick: 0, eventSequence: 42, commandId: "a1" });
+  assert.equal(Object.isFrozen(seen.commandContext), true);
+  assert.equal(advanceTick(r.snapshot,
+    { modules: [agriStub(seen)], context: { appliedTick: 0, eventSequence: 43 } }).tick, 1);
+  assert.deepEqual({ ...seen.systemContext }, { appliedTick: 0, eventSequence: 43 });
+  assert.equal(Object.isFrozen(seen.systemContext), true);
+});
+
+test("portable kernel: absent required module and stale context rejected (Son269 P0)", () => {
+  const snap = initialWorld();
+  const before = JSON.stringify(snap);
+  // direct tick without Agriculture: no advance, truthful blocker
+  const t = advanceTick(snap);
+  assert.equal(t.tick, 0);
+  assert.deepEqual(t.missingModules, ["agriculture"]);
+  assert.equal(t.systemError.code, "CONFLICT");
+  assert.equal(JSON.stringify(t.snapshot), before);
+  // direct command without Agriculture: rejected, no mutation/revision
+  const r = applySharedCommand(snap, cmd("m1", "core/move", { x: 6000, z: 5000 }),
+    { actorId: "ren", verified: true, appliedTick: 0, eventSequence: 1 });
+  assert.equal(r.receipt.status, "rejected");
+  assert.equal(r.receipt.errorCode, "CONFLICT");
+  assert.deepEqual(r.missingModules, ["agriculture"]);
+  assert.equal(r.commandRevision, 0);
+  assert.equal(JSON.stringify(r.snapshot), before);
+  // stale appliedTick / malformed eventSequence: rejected both paths
+  const stale = applySharedCommand(snap, cmd("m2", "core/move", { x: 6000, z: 5000 }),
+    { actorId: "ren", verified: true, appliedTick: 9, eventSequence: 1 },
+    { modules: [agriStub()] });
+  assert.equal(stale.receipt.errorCode, "UNAUTHORIZED");
+  const badSeq = advanceTick(snap,
+    { modules: [agriStub()], context: { appliedTick: 0, eventSequence: -1 } });
+  assert.equal(badSeq.tick, 0);
+  assert.equal(badSeq.systemError.code, "UNAUTHORIZED");
 });

@@ -501,6 +501,7 @@ export function createCore(options = {}) {
       result = def.handler(ownedData(def.namespace),
         deepFreeze(clone(command.payload)), deepFreeze(clone(state)),
         deepFreeze({ actorId: command.actorId, appliedTick: state.tick,
+          eventSequence: entry.context?.eventSequence ?? null,
           commandId: command.id }));
     } catch { return reject("CONFLICT"); }
     if (!result || result.ok !== true) {
@@ -525,13 +526,15 @@ export function createCore(options = {}) {
   // Further tick advancement halts while systemError is set; commands
   // already durably committed at this tick stand (their receipts were
   // resolved before systems, per the commit seam).
-  function runSystems() {
+  function runSystems(context = {}) {
     const preSystem = state;
     const ordered = [...systems.entries()]
       .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
     for (const [id, sys] of ordered) {
       let next;
-      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state))); }
+      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state)),
+        deepFreeze({ appliedTick: state.tick,
+          eventSequence: context.eventSequence ?? null })); }
       catch (e) {
         state = preSystem;
         systemError = { systemId: id, tick: state.tick,
@@ -762,6 +765,20 @@ export function createCore(options = {}) {
     } catch { return null; }
   }
 
+  // Portable-kernel gate (Son269 P0): every non-core namespace present
+  // in the snapshot (v2 world: agriculture) must have its real module
+  // registered, or a direct command/tick would silently skip that
+  // module's reducers/systems. Returns absent required module ids.
+  const missingRequiredModules = () =>
+    Object.keys(state.modules).filter((id) => id !== "core" && !modules.has(id));
+  // Verified context may carry the trusted server's immutable
+  // eventSequence/appliedTick; when present they must be whole numbers
+  // and appliedTick must equal the snapshot tick, never a stale tick.
+  const contextOk = (context) =>
+    (context?.eventSequence === undefined || whole(context.eventSequence)) &&
+    (context?.appliedTick === undefined ||
+      (whole(context.appliedTick) && context.appliedTick === state.tick));
+
   const api = {
     manifest,
     registerModule(mod) {
@@ -790,38 +807,68 @@ export function createCore(options = {}) {
     applySharedCommand(command, context) {
       if (queue.length) throw new Error("CONFLICT: queued commands pending");
       const fingerprint = commandFingerprint(command);
+      const verifiedContext = Object.freeze({
+        actorId: context?.actorId ?? null,
+        appliedTick: state.tick,
+        eventSequence: context?.eventSequence ?? null });
       if (!fingerprint || context?.verified !== true ||
           context.actorId !== command.actorId ||
-          !CHARACTER_IDS.includes(context.actorId)) {
+          !CHARACTER_IDS.includes(context.actorId) || !contextOk(context)) {
         const receipt = receiptFor(command, "rejected",
           fingerprint ? "UNAUTHORIZED" : "INVALID_PAYLOAD");
         return { receipt, snapshot: clone(state), tick: state.tick,
           commandRevision: state.commandRevision, duplicate: false,
+          context: verifiedContext, missingModules: missingRequiredModules(),
+          receipts: api.getReceipts() };
+      }
+      const missingModules = missingRequiredModules();
+      if (missingModules.length) {
+        const receipt = receiptFor(command, "rejected", "CONFLICT");
+        return { receipt, snapshot: clone(state), tick: state.tick,
+          commandRevision: state.commandRevision, duplicate: false,
+          context: verifiedContext, missingModules,
           receipts: api.getReceipts() };
       }
       const prior = receipts.get(`${command.worldId}\0${command.id}`);
-      const receipt = applyCommand({ command: clone(command), fingerprint });
+      const receipt = applyCommand({ command: clone(command), fingerprint,
+        context: verifiedContext });
       published = clone(state);
       return { receipt, snapshot: clone(state), tick: state.tick,
         commandRevision: state.commandRevision,
         duplicate: !!prior && prior.fingerprint === fingerprint,
+        context: verifiedContext, missingModules: [],
         receipts: api.getReceipts() };
     },
     // Portable shared kernel: run systems in deterministic
     // priority/ID order and advance exactly T -> T+1. No queued
     // commands are consumed (apply them first via applySharedCommand).
-    advanceTick() {
+    advanceTick(context = {}) {
       if (queue.length) throw new Error("CONFLICT: queued commands pending");
-      if (systemError) return { snapshot: clone(state), tick: state.tick,
-        commandRevision: state.commandRevision, systemError };
-      if (!runSystems()) { published = clone(state);
+      const verifiedContext = Object.freeze({
+        appliedTick: state.tick,
+        eventSequence: context?.eventSequence ?? null });
+      const base = { snapshot: clone(state), tick: state.tick,
+        commandRevision: state.commandRevision, context: verifiedContext };
+      if (!contextOk(context))
+        return { ...base, missingModules: missingRequiredModules(),
+          systemError: { code: "UNAUTHORIZED", tick: state.tick,
+            message: "verified context appliedTick/eventSequence mismatch" } };
+      const missingModules = missingRequiredModules();
+      if (missingModules.length)
+        return { ...base, missingModules,
+          systemError: { code: "CONFLICT", tick: state.tick,
+            message: `required module absent: ${missingModules.join(",")}` } };
+      if (systemError) return { ...base, missingModules: [], systemError };
+      if (!runSystems(verifiedContext)) { published = clone(state);
         return { snapshot: clone(state), tick: state.tick,
-          commandRevision: state.commandRevision, systemError }; }
+          commandRevision: state.commandRevision, context: verifiedContext,
+          missingModules: [], systemError }; }
       state = { ...state, tick: state.tick + 1 };
       published = clone(state);
       emit("state:changed", {});
       return { snapshot: clone(state), tick: state.tick,
-        commandRevision: state.commandRevision, systemError: null };
+        commandRevision: state.commandRevision, context: verifiedContext,
+        missingModules: [], systemError: null };
     },
     // Discover -> validate/topo -> register -> freeze -> init topo.
     // Init failure rolls back (dispose initialized in reverse, cleanup on throw).
@@ -971,7 +1018,7 @@ export function advanceTick(snapshot, options = {}) {
   const core = createCore({ initialState: clone(snapshot),
     receipts: options.receipts ?? [] });
   core.prepareModules(options.modules ?? []);
-  return core.advanceTick();
+  return core.advanceTick(options.context ?? {});
 }
 
 // Contract entry point shape: manifest + register/init/dispose.
