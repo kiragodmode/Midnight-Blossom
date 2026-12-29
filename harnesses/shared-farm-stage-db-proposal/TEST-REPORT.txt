@@ -1,0 +1,23 @@
+PASS private stage schema only
+PASS fixed world
+PASS new no-login roles
+PASS no auth grants or DDL
+PASS auth existing permission preflight
+PASS private admin-owned function
+PASS auth.uid exact
+PASS fixed allowlist exact
+PASS transaction claims cross-check
+PASS exact session row locked
+PASS JWT and current row deadline
+PASS private execute only runtime
+PASS no dynamic SQL
+PASS private owner binding held
+PASS zero production references
+PASS verified transaction context every lane
+PASS guard every lane
+PASS production authorization held
+PASS no actual owner UUID in stage templates
+PASS seed reproducible
+20/20 static text checks; no native SQL execution or actual Auth verification
+PASS JavaScript seam syntax and Python AST.
+ZERO native stage tests executed locally; previous platform socket startup denial not retried. No live Auth rows/DDL or credentials read.

@@ -1,0 +1,21 @@
+-- SOURCE ONLY. Synthetic stage game seed; no production data or legacy migration.
+-- psql pass privately supplied stage_owner UUID; never store concrete real owner ID in repository.
+\if :{?stage_owner}
+\else
+\echo HOLD_MISSING_PRIVATE_STAGE_OWNER
+\quit 2
+\endif
+BEGIN;
+SELECT set_config('mv_sf1_stage.seed_owner', :'stage_owner',true);
+-- Existing authorized admin owns private allowlist. Exactly one row.
+INSERT INTO mv_sf1_stage_private.owner_allowlist(singleton,owner_id) VALUES (true,current_setting('mv_sf1_stage.seed_owner')::uuid);
+SET LOCAL ROLE mv_sf1_stage_owner;
+INSERT INTO mv_sf1_stage.world_gate(owner_id,world_id,gate_state) VALUES (current_setting('mv_sf1_stage.seed_owner')::uuid,'miniverse-stage','held');
+WITH t AS (SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint n)
+INSERT INTO mv_sf1_stage.generation(owner_id,world_id,generation,state,state_hash,current_tick,command_revision,event_sequence,storage_revision,anchor_tick,anchor_server_time_ms,running,active_until_ms,last_server_time_ms)
+SELECT current_setting('mv_sf1_stage.seed_owner')::uuid,'miniverse-stage',1,'{"commandRevision":0,"contentVersion":"0.1.0","modules":{"agriculture":{"data":{"economy":{"coins":517},"harvests":4,"inventory":{"wheat":9,"wheat_seed":6},"plots":{"3,3":{"cropId":"wheat","growthTicks":142,"watered":true},"3,4":{"cropId":null,"growthTicks":0,"watered":false},"3,5":{"cropId":null,"growthTicks":0,"watered":false},"4,3":{"cropId":"wheat","growthTicks":240,"watered":true},"4,4":{"cropId":null,"growthTicks":0,"watered":false},"4,5":{"cropId":null,"growthTicks":0,"watered":false},"5,3":{"cropId":"wheat","growthTicks":0,"watered":false},"5,4":{"cropId":null,"growthTicks":0,"watered":false},"5,5":{"cropId":null,"growthTicks":0,"watered":false},"6,3":{"cropId":null,"growthTicks":0,"watered":false},"6,4":{"cropId":null,"growthTicks":0,"watered":false},"6,5":{"cropId":null,"growthTicks":0,"watered":false},"7,3":{"cropId":null,"growthTicks":0,"watered":false},"7,4":{"cropId":null,"growthTicks":0,"watered":false},"7,5":{"cropId":null,"growthTicks":0,"watered":false},"8,3":{"cropId":null,"growthTicks":0,"watered":false},"8,4":{"cropId":null,"growthTicks":0,"watered":false},"8,5":{"cropId":null,"growthTicks":0,"watered":false}}},"version":1},"core":{"data":{"movementTargets":{"calla":{"x":4505,"z":8100},"ren":{"x":2400,"z":7375}},"positions":{"calla":{"x":4235,"z":8100},"ren":{"x":2125,"z":7375}}},"version":2}},"schemaVersion":2,"seed":1,"simulationVersion":1,"storageRevision":0,"tick":246,"worldId":"miniverse-stage"}'::jsonb,decode('a669ab5a83bc76f7f76d73be29119e7a617e4d463c6502980a1eb336d35e89f7','hex'),246,0,0,0,246,n,false,n,n FROM t;
+INSERT INTO mv_sf1_stage.character_slot(owner_id,world_id,generation,slot,actor_id) VALUES
+(current_setting('mv_sf1_stage.seed_owner')::uuid,'miniverse-stage',1,0,'ren'),(current_setting('mv_sf1_stage.seed_owner')::uuid,'miniverse-stage',1,1,'calla');
+UPDATE mv_sf1_stage.world_gate SET active_generation=1 WHERE owner_id=current_setting('mv_sf1_stage.seed_owner')::uuid AND world_id='miniverse-stage';
+-- Remains held. Activation is separately approved after actual role/proof/native acceptance.
+COMMIT;
