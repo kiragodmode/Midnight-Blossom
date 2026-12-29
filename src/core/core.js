@@ -299,7 +299,12 @@ export function createCore(options = {}) {
   const modules = new Map([["core", { manifest }]]); // Core itself, for dependency pinning
   const receipts = new Map(); // `${worldId}\0${commandId}` -> {fingerprint, receipt}
   for (const r of options.receipts ?? []) receipts.set(`${r.worldId}\0${r.receipt.commandId}`, r);
-  const queue = []; // FIFO {seq, command, fingerprint, resolve}
+  const queue = []; // FIFO {seq, command, fingerprint, resolvers}
+  const pendingByKey = new Map(); // key -> entry not yet durably resolved
+  const resolveEntry = (entry, receipt) => {
+    pendingByKey.delete(`${entry.command.worldId}\0${entry.command.id}`);
+    for (const r of entry.resolvers) r(receipt);
+  };
   const listeners = new Map(EVENTS.map((e) => [e, new Set()]));
   let registryFrozen = false;
 
@@ -307,7 +312,8 @@ export function createCore(options = {}) {
     commands.set(type, { ...def, namespace: "core" });
   systems.set("core/movement", { priority: 0, namespace: "core",
     step: (data) => movementSystem(data) });
-  let lastCommit = null; // {appliedTick, commandRevision, snapshot, receipts}
+  let lastCommit = null; // last per-command commit
+  let lastTickCommit = null; // last commitTick payload
 
   const emit = (event, detail) => {
     const msg = deepFreeze({ seq: ++eventSeq, event, tick: state.tick,
@@ -445,11 +451,11 @@ export function createCore(options = {}) {
         const receipt = receiptFor(entry.command, "rejected", "CONFLICT");
         receipts.set(`${entry.command.worldId}\0${entry.command.id}`,
           { worldId: entry.command.worldId, fingerprint: entry.fingerprint, receipt });
-        entry.resolve(receipt);
+        resolveEntry(entry, receipt);
       }
     } else {
       if (batch.length) lastCommit = commit;
-      for (const { entry, receipt } of done) entry.resolve(receipt);
+      for (const { entry, receipt } of done) resolveEntry(entry, receipt);
     }
     const ordered = [...systems.entries()]
       .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
@@ -462,6 +468,104 @@ export function createCore(options = {}) {
     }
     state = { ...state, tick: state.tick + 1 };
     emit("state:changed", {}); // one state event after commit
+  }
+
+  // --- Async persistence (Son250 P0) -------------------------------------
+  // With any persistence hook, ticks serialize on tickChain: each FIFO
+  // command is applied then AWAITED via commitCommand (legacy alias
+  // commitSnapshot) with its own snapshot+receipt at tick T before its
+  // receipt resolves; systems then run and commitTick is AWAITED with the
+  // post-system snapshot at T+1 before the tick becomes visible. No
+  // concurrent ticks; update()/advanceTime() return immediately so render
+  // stays responsive, flush() awaits the chain. operationIds are stable
+  // (`<worldId>:command:<id>`, `<worldId>:tick:<T+1>`) so a retry after an
+  // ambiguous throw/reject replays the exact same commit for Cloud dedupe:
+  // the receipt/tick stays pending (save:status "pending") until a retry
+  // triggered by flush()/update() succeeds. commitCommand returning false
+  // is a definite refusal: only that command rolls back, receipt rejected
+  // CONFLICT, earlier durable commands stand. commitTick false/throw is
+  // treated as ambiguous/CAS and retried with the same operationId.
+  const hasPersistence = ["commitCommand", "commitTick", "commitSnapshot"]
+    .some((k) => typeof options[k] === "function");
+  let tickChain = Promise.resolve();
+  let persistencePending = null; // {operationId, kind, appliedTick}
+  let retryWaiters = [];
+  const triggerRetry = () => {
+    const w = retryWaiters; retryWaiters = [];
+    for (const r of w) r();
+  };
+  async function awaitCommit(fn, commit, retryOnFalse) {
+    for (;;) {
+      let result, threw = false;
+      try { result = await fn(commit); } catch { threw = true; }
+      if (!threw && result !== false) return true; // resolved = durable
+      if (!threw && result === false && !retryOnFalse) return false;
+      persistencePending = { operationId: commit.operationId,
+        kind: commit.kind, appliedTick: commit.appliedTick };
+      emit("save:status", { status: "pending", ...persistencePending });
+      await new Promise((r) => retryWaiters.push(r));
+      persistencePending = null;
+    }
+  }
+  async function runTickAsync() {
+    const batch = queue.splice(0, queue.length);
+    const appliedTick = state.tick;
+    const commandHook = options.commitCommand ?? options.commitSnapshot;
+    for (const entry of batch) {
+      const preState = state, preReceipts = new Map(receipts);
+      const receipt = applyCommand(entry);
+      const commit = deepFreeze({
+        operationId: `${state.worldId}:command:${entry.command.id}`,
+        kind: "command", appliedTick,
+        commandRevision: state.commandRevision,
+        snapshot: clone(state), receipt: { ...receipt },
+        receipts: [{ ...receipt }], fingerprint: entry.fingerprint,
+      });
+      let committed = true;
+      if (typeof commandHook === "function")
+        committed = await awaitCommit(commandHook, commit, false);
+      if (!committed) {
+        state = preState;
+        receipts.clear();
+        for (const [k, v] of preReceipts) receipts.set(k, v);
+        const rejected = receiptFor(entry.command, "rejected", "CONFLICT");
+        receipts.set(`${entry.command.worldId}\0${entry.command.id}`,
+          { worldId: entry.command.worldId, fingerprint: entry.fingerprint, receipt: rejected });
+        resolveEntry(entry, rejected);
+      } else {
+        lastCommit = commit;
+        resolveEntry(entry, receipt);
+      }
+    }
+    const ordered = [...systems.entries()]
+      .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
+    for (const [, sys] of ordered) {
+      let next;
+      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state))); }
+      catch { next = undefined; }
+      if (next !== undefined && next !== null && validOwnedData(sys.namespace, next))
+        commitOwned(sys.namespace, next);
+    }
+    if (typeof options.commitTick === "function") {
+      const tickCommit = deepFreeze({
+        operationId: `${state.worldId}:tick:${appliedTick + 1}`,
+        kind: "tick", appliedTick, tick: appliedTick + 1,
+        commandRevision: state.commandRevision,
+        snapshot: { ...clone(state), tick: appliedTick + 1 },
+      });
+      await awaitCommit(options.commitTick, tickCommit, true);
+      lastTickCommit = tickCommit;
+    }
+    state = { ...state, tick: appliedTick + 1 };
+    emit("state:changed", {});
+  }
+  function scheduleTicks(steps, prev, alpha) {
+    triggerRetry();
+    tickChain = tickChain.then(async () => {
+      for (let i = 0; i < steps; i++) await runTickAsync();
+      render(prev, alpha);
+    }).catch(() => { /* hook failures held inside; never break chain */ });
+    return tickChain;
   }
 
   // Render callbacks: previous/current immutable snapshots + alpha, in
@@ -517,6 +621,12 @@ export function createCore(options = {}) {
     getReceipts() { return clone([...receipts.values()]); },
     // Last explicit appliedTick commit snapshot (pre-system), or null.
     getCommitSnapshot() { return lastCommit; },
+    getTickCommit() { return lastTickCommit; },
+    // Ambiguous persistence write awaiting idempotent retry, or null.
+    getPersistencePending() { return persistencePending; },
+    // Trigger any pending-commit retry and await all scheduled ticks.
+    async flush() { triggerRetry(); await tickChain; return api.getSnapshot(); },
+    whenIdle() { return api.flush(); },
     render(alpha = 0) {
       if (!initialized) return;
       const a = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
@@ -549,6 +659,14 @@ export function createCore(options = {}) {
         emit("command:rejected", { commandId: command?.id ?? null, errorCode: "INVALID_PAYLOAD" });
         return Promise.resolve(receipt);
       }
+      const pending = pendingByKey.get(`${command.worldId}\0${command.id}`);
+      if (pending && pending.fingerprint === fingerprint)
+        return new Promise((resolve) => pending.resolvers.push(resolve));
+      if (pending) {
+        const reuse = receiptFor(command, "rejected", "COMMAND_ID_REUSE");
+        emit("command:rejected", { commandId: command.id, type: command.type, errorCode: "COMMAND_ID_REUSE" });
+        return Promise.resolve(reuse);
+      }
       const prior = receipts.get(`${command.worldId}\0${command.id}`);
       if (prior && prior.fingerprint === fingerprint) return Promise.resolve(prior.receipt);
       if (prior) {
@@ -556,8 +674,12 @@ export function createCore(options = {}) {
         emit("command:rejected", { commandId: command.id, type: command.type, errorCode: "COMMAND_ID_REUSE" });
         return Promise.resolve(reuse);
       }
-      return new Promise((resolve) =>
-        queue.push({ seq: ++queueSeq, command: clone(command), fingerprint, resolve }));
+      return new Promise((resolve) => {
+        const entry = { seq: ++queueSeq, command: clone(command), fingerprint,
+          resolvers: [resolve] };
+        pendingByKey.set(`${command.worldId}\0${command.id}`, entry);
+        queue.push(entry);
+      });
     },
     // Advance integer ticks, capped per frame; hidden/paused progression off.
     update(dtTicks) {
@@ -565,8 +687,8 @@ export function createCore(options = {}) {
         return api.getSnapshot();
       const prev = deepFreeze(clone(state));
       const steps = Math.min(dtTicks, MAX_TICKS_PER_FRAME);
-      for (let i = 0; i < steps; i++) runTick();
-      render(prev, 0);
+      if (hasPersistence) { scheduleTicks(steps, prev, 0); render(prev, 0); }
+      else { for (let i = 0; i < steps; i++) runTick(); render(prev, 0); }
       return api.getSnapshot();
     },
     // Real-time accumulator: at most 5 ticks/frame, excess backlog discarded.
@@ -577,7 +699,8 @@ export function createCore(options = {}) {
       accumulatorMs += elapsedMs;
       const steps = Math.min(Math.floor(accumulatorMs / TICK_MS), MAX_TICKS_PER_FRAME);
       accumulatorMs = steps === MAX_TICKS_PER_FRAME ? 0 : accumulatorMs - steps * TICK_MS;
-      for (let i = 0; i < steps; i++) runTick();
+      if (hasPersistence && steps > 0) scheduleTicks(steps, prev, accumulatorMs / TICK_MS);
+      else for (let i = 0; i < steps; i++) runTick();
       render(prev, accumulatorMs / TICK_MS);
       return api.getSnapshot();
     },

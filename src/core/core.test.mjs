@@ -335,3 +335,94 @@ test("P0 commit snapshot pre-system; hook false rolls back; re-entrant next tick
   assert.equal(blocked.getSnapshot().modules.core.data.activeCharacter, "Ren");
   assert.equal(blocked.getSnapshot().commandRevision, 0);
 });
+
+test("P0 async: per-command await at T then commitTick T+1, serialized", async () => {
+  const order = [];
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const c = createCore({
+    commitCommand: async (commit) => {
+      order.push(`cmd:${commit.receipt.commandId}@${commit.appliedTick}:rev${commit.commandRevision}`);
+      if (commit.receipt.commandId === "a") await gate;
+    },
+    commitTick: async (commit) => { order.push(`tick:${commit.tick}`); },
+  });
+  await c.init();
+  let resolved = 0;
+  const p1 = c.dispatch(cmd("a", "core/select-character", { character: "Calla" }))
+    .then((r) => (resolved++, r));
+  const p2 = c.dispatch(cmd("b", "core/move", { x: 6000, z: 5000 }));
+  c.update(1); c.update(1); // concurrent update must not interleave ticks
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(resolved, 0); // receipt gated on durable commit
+  assert.equal(c.getSnapshot().tick, 0);
+  assert.deepEqual(order, ["cmd:a@0:rev1"]); // b not started, no tick commit
+  release();
+  assert.equal((await p1).status, "accepted");
+  assert.equal((await p2).status, "accepted");
+  await c.flush();
+  assert.deepEqual(order, ["cmd:a@0:rev1", "cmd:b@0:rev2", "tick:1", "tick:2"]);
+  assert.equal(c.getSnapshot().tick, 2);
+  assert.equal(c.getTickCommit().snapshot.tick, 2);
+});
+
+test("P0 async: ambiguous reject holds pending, flush retries same operationId", async () => {
+  const seen = [];
+  let attempts = 0;
+  const c = createCore({
+    commitCommand: async (commit) => {
+      seen.push(commit.operationId);
+      if (++attempts === 1) throw new Error("IDB ambiguous");
+    },
+    commitTick: async () => { seen.push("tick"); },
+  });
+  await c.init();
+  let resolved = false;
+  const p = c.dispatch(cmd("x", "core/select-character", { character: "Calla" }))
+    .then((r) => (resolved = true, r));
+  c.update(1);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(resolved, false);
+  assert.equal(c.getPersistencePending().operationId, "miniverse-local:command:x");
+  assert.equal(c.getSnapshot().tick, 0);
+  await c.flush(); // idempotent retry, exact same operationId
+  assert.equal((await p).status, "accepted");
+  assert.deepEqual(seen, ["miniverse-local:command:x", "miniverse-local:command:x", "tick"]);
+  assert.equal(c.getPersistencePending(), null);
+  assert.equal(c.getSnapshot().tick, 1);
+});
+
+test("P0 async: duplicate while pending shares receipt, hook once; false rolls back only that command", async () => {
+  const commits = [];
+  const c = createCore({
+    commitCommand: async (commit) => {
+      commits.push(commit.receipt.commandId);
+      return commit.receipt.commandId !== "bad";
+    },
+  });
+  await c.init();
+  const p1 = c.dispatch(cmd("ok", "core/select-character", { character: "Calla" }));
+  const dup = c.dispatch(cmd("ok", "core/select-character", { character: "Calla" }));
+  const bad = c.dispatch(cmd("bad", "core/select-character", { character: "Ren" }));
+  c.update(1);
+  assert.equal((await p1).status, "accepted");
+  assert.equal(await dup, await p1);
+  assert.equal((await bad).errorCode, "CONFLICT");
+  await c.flush();
+  assert.deepEqual(commits, ["ok", "bad"]); // duplicate never re-committed
+  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Calla"); // ok stands
+  assert.equal(c.getSnapshot().commandRevision, 1);
+});
+
+test("P0 async: commitTick delay keeps tick invisible until durable", async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const c = createCore({ commitTick: async () => { await gate; } });
+  await c.init();
+  c.update(1);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(c.getSnapshot().tick, 0);
+  release();
+  await c.flush();
+  assert.equal(c.getSnapshot().tick, 1);
+});
