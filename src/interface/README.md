@@ -69,3 +69,13 @@ only on resolved receipt).
   bounded tokens, decimal generation/epoch are canonical bounded BigInt
   strings, stored envelopes re-validate before replay, and impossible
   two-owned SlotViews fail closed.
+- Slice10 (Son267 exact seam + Son268 Sprint2): shared `world/command`
+  results must match pinned v0.2.1 `command-result.schema.json` exactly
+  (`validateSharedCommandResult`, additionalProperties:false, kind-specific
+  code enums, required protocolVersion/worldGeneration/receipt metadata,
+  eventSequence/storageRevision, rejected-requires/accepted-forbids
+  errorCode) before pending clears. Son267's three malformed classes
+  (missing envelope/receipt metadata, legacy bare receipt, missing
+  event/storage revisions) are unknown and retained. Schema-valid
+  conflict/fatal resolve rejected and clear; retryable retains. Legacy bare
+  receipts resolve only on the explicit non-envelope Core1 path.

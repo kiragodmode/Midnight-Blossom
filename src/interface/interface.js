@@ -152,6 +152,51 @@ export function createPendingRetryStore(storage, namespace = null) {
       else { for (const x of readIndex()) store?.removeItem(keyFor(x)); writeIndex([]); } } catch {} },
   });
 }
+// Son267/Son268: exact pinned v0.2.1 command-result.schema.json validation
+// for shared world/command envelopes (additionalProperties:false). A result
+// missing protocolVersion/worldGeneration/receipt metadata, a legacy bare
+// receipt (no kind), or missing eventSequence/storageRevision is NOT a
+// resolution: pending is retained, phase unknown. Legacy bare receipts are
+// accepted only on the explicit non-envelope Core1 path below.
+const SHARED_RESULT_CODES = Object.freeze({
+  conflict: Object.freeze(["CHARACTER_BUSY","SESSION_ALREADY_CLAIMED","STALE_LEASE",
+    "STALE_WORLD_GENERATION","COMMAND_ID_REUSE","STALE_CLIENT_SEQUENCE",
+    "REQUEST_ID_REUSE","STALE_REVISION"]),
+  retryable: Object.freeze(["TEMPORARY_UNAVAILABLE","TRANSACTION_ABORTED","TIMEOUT","AUTHORITY_BUSY"]),
+  fatal: Object.freeze(["UNAUTHORIZED","INCOMPATIBLE_VERSION","INVALID_PAYLOAD","WORLD_HELD"]),
+});
+const RECEIPT_ERROR_CODES = Object.freeze(["INVALID_PAYLOAD","UNAUTHORIZED",
+  "INSUFFICIENT_FUNDS","NOT_READY","STALE_REVISION","CONFLICT",
+  "INCOMPATIBLE_VERSION","COMMAND_ID_REUSE"]);
+const isSafeCount = v => Number.isSafeInteger(v) && v >= 0;
+const exactKeys = (obj, required, optional = []) => {
+  const keys = Object.keys(obj);
+  return required.every(k => keys.includes(k)) &&
+    keys.every(k => required.includes(k) || optional.includes(k));
+};
+export function validateSharedCommandResult(result, envelope) {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return false;
+  if (result.protocolVersion !== 1 || !isDecimal(result.worldGeneration) ||
+      result.worldGeneration !== envelope?.worldGeneration) return false;
+  if (result.kind === "committed" || result.kind === "duplicate") {
+    if (!exactKeys(result, ["kind","protocolVersion","worldGeneration","receipt",
+        "eventSequence","storageRevision"]) ||
+        !isSafeCount(result.eventSequence) || !isSafeCount(result.storageRevision))
+      return false;
+    const r = result.receipt;
+    if (!r || typeof r !== "object" || Array.isArray(r) ||
+        !exactKeys(r, ["commandId","status","appliedTick","commandRevision"], ["errorCode"]) ||
+        r.commandId !== envelope.command?.id ||
+        !["accepted","rejected"].includes(r.status) ||
+        !isSafeCount(r.appliedTick) || !isSafeCount(r.commandRevision)) return false;
+    return r.status === "rejected"
+      ? RECEIPT_ERROR_CODES.includes(r.errorCode)
+      : r.errorCode === undefined;
+  }
+  const codes = SHARED_RESULT_CODES[result.kind];
+  return !!codes && exactKeys(result, ["kind","protocolVersion","worldGeneration","code"]) &&
+    codes.includes(result.code);
+}
 export async function dispatchWithReceipt(ctx, command, onState = () => {}, pendingStore = null) {
   const isEnvelope = command?.op === "world/command";
   const inner = isEnvelope ? command.command : command;
@@ -177,7 +222,32 @@ export async function dispatchWithReceipt(ctx, command, onState = () => {}, pend
     // generation, or a foreign fingerprint is unknown and RETAINED.
     if (!result || typeof result !== "object" || Array.isArray(result))
       return unknown(result, "Outcome unknown — action kept, safe to retry.");
-    const kind = result.kind; // v0.2.1: committed|duplicate|conflict|retryable|fatal
+    if (isEnvelope) {
+      // Shared path: exact schema or unknown+retained; never clear on a
+      // malformed/legacy-shaped response (Son267 three cases).
+      if (!validateSharedCommandResult(result, command))
+        return unknown(result, "Outcome unknown — action kept, safe to retry.");
+      if (result.kind === "retryable") {
+        const state = { phase: "retryable", commandId, result,
+          retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
+          message: "Server busy — action kept, safe to retry." };
+        onState(state); return state;
+      }
+      if (result.kind === "conflict" || result.kind === "fatal") {
+        // Schema-valid terminal non-commit: this exact envelope will never
+        // commit as-is, so resolve as rejected and clear pending.
+        const state = { phase: "rejected", commandId, result,
+          errorCode: result.code, message: errorMessage(result.code) };
+        pendingStore?.clear(commandId); onState(state); return state;
+      }
+      const receipt = result.receipt;
+      const state = receipt.status === "accepted"
+        ? { phase: "accepted", commandId, receipt, result }
+        : { phase: "rejected", commandId, receipt, result,
+            errorCode: receipt.errorCode, message: errorMessage(receipt.errorCode) };
+      pendingStore?.clear(commandId); onState(state); return state;
+    }
+    const kind = result.kind; // legacy Core1 path only
     if (kind !== undefined &&
         !["committed","duplicate","conflict","retryable","fatal"].includes(kind))
       return unknown(result, "Outcome unknown — action kept, safe to retry.");

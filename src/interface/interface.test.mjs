@@ -152,7 +152,7 @@ t("Son260 protocol session model fail-closed, granted lease plays",()=>{
   const store=I.createPendingRetryStore(storage,{accountId:"a",worldId:"w",worldGeneration:"1",playSessionId:"s"});
   const env=I.buildWorldCommand({playSessionId:"s",worldGeneration:"1",leaseEpoch:"2",clientSequence:7,
     command:{id:"cmd9",worldId:"w",actorId:"ren",type:"core/move",payload:{x:1,z:2},expectedCommandRevision:0}});
-  let st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed",receipt:{commandId:"cmd9",status:"rejected",errorCode:"CONFLICT"}})},env,()=>{},store);
+  let st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed",protocolVersion:1,worldGeneration:"1",receipt:{commandId:"cmd9",status:"rejected",appliedTick:1,commandRevision:0,errorCode:"CONFLICT"},eventSequence:1,storageRevision:1})},env,()=>{},store);
   assert.equal(st.phase,"rejected");assert.equal(store.load("cmd9"),null); // resolved, cleared
   st=await I.dispatchWithReceipt({dispatch:async()=>{throw new Error("offline")}},env,()=>{},store);
   assert.equal(st.phase,"unknown");
@@ -190,8 +190,7 @@ t("Son261 malformed IDs/payload/slot views fail closed",()=>{
     fingerprint:"foreign",receipt:{commandId:"cmd10",status:"accepted",appliedTick:1,commandRevision:1}})},env,()=>{},store);
   assert.equal(st.phase,"unknown");assert.ok(store.load("cmd10")); // foreign fingerprint retained
   st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"duplicate",protocolVersion:1,worldGeneration:"1",
-    fingerprint:I.commandFingerprint(env.command),
-    receipt:{commandId:"cmd10",status:"accepted",appliedTick:1,commandRevision:1}})},env,()=>{},store);
+    receipt:{commandId:"cmd10",status:"accepted",appliedTick:1,commandRevision:1},eventSequence:1,storageRevision:1})},env,()=>{},store);
   assert.equal(st.phase,"accepted");assert.equal(store.load("cmd10"),null); // exact duplicate clears
   // quota: setItem throws -> held, dispatch never called
   let sent=0;const quota={getItem:()=>null,setItem:()=>{throw new Error("QuotaExceeded")},removeItem:()=>{}};
@@ -215,4 +214,47 @@ t("Son265 malformed opaque/decimal + two-owned SlotViews fail closed",()=>{
   assert.ok(twoOwned.allOptions.every(o=>o.state==="unknown"&&!o.selectable));
   assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"ren",leaseEpoch:"01"}).canPlay,false);
 });
+{ // Son267/268: exact v0.2.1 command-result schema for shared envelopes
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const store=I.createPendingRetryStore(storage,{accountId:"a",worldId:"w",worldGeneration:"1",playSessionId:"s"});
+  const env=I.buildWorldCommand({playSessionId:"s",worldGeneration:"1",leaseEpoch:"2",clientSequence:9,
+    command:{id:"cmd11",worldId:"w",actorId:"ren",type:"core/move",payload:{x:1,z:2}}});
+  const good={kind:"committed",protocolVersion:1,worldGeneration:"1",
+    receipt:{commandId:"cmd11",status:"accepted",appliedTick:1,commandRevision:1},
+    eventSequence:1,storageRevision:1};
+  const malformed=[
+    {...good,protocolVersion:undefined},                       // Son267 case1a
+    {kind:"committed",receipt:good.receipt,eventSequence:1,storageRevision:1}, // case1b no pv/gen
+    {...good,receipt:{commandId:"cmd11",status:"accepted"}},   // case1c receipt metadata missing
+    {commandId:"cmd11",status:"accepted",appliedTick:1,commandRevision:1}, // case2 legacy bare
+    {...good,eventSequence:undefined},                         // case3a
+    {...good,storageRevision:undefined},                       // case3b
+    {...good,extra:1},                                         // additionalProperties
+    {...good,receipt:{...good.receipt,errorCode:"CONFLICT"}},  // accepted+errorCode
+    {...good,receipt:{...good.receipt,status:"rejected"}},     // rejected, no errorCode
+    {...good,receipt:{...good.receipt,appliedTick:-1}},
+    {...good,eventSequence:1.5},
+    {kind:"conflict",protocolVersion:1,worldGeneration:"1",code:"AUTHORITY_BUSY"}, // wrong-kind code
+    {kind:"fatal",protocolVersion:1,worldGeneration:"1"},      // missing code
+    {kind:"retryable",protocolVersion:1,worldGeneration:"2",code:"TIMEOUT"}, // wrong generation
+  ];
+  for(const bad of malformed){
+    const clean=JSON.parse(JSON.stringify(bad));
+    assert.equal(I.validateSharedCommandResult(clean,env),false,JSON.stringify(clean));
+    const st=await I.dispatchWithReceipt({dispatch:async()=>clean},env,()=>{},store);
+    assert.equal(st.phase,"unknown");assert.ok(store.load("cmd11")); // retained, never cleared
+  }
+  assert.equal(I.validateSharedCommandResult(good,env),true);
+  let st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"retryable",protocolVersion:1,worldGeneration:"1",code:"TIMEOUT"})},env,()=>{},store);
+  assert.equal(st.phase,"retryable");assert.ok(store.load("cmd11"));
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"conflict",protocolVersion:1,worldGeneration:"1",code:"STALE_LEASE"})},env,()=>{},store);
+  assert.equal(st.phase,"rejected");assert.equal(st.errorCode,"STALE_LEASE");assert.equal(store.load("cmd11"),null);
+  st=await I.dispatchWithReceipt({dispatch:async()=>good},env,()=>{},store);
+  assert.equal(st.phase,"accepted");assert.equal(store.load("cmd11"),null);
+  // legacy Core1 non-envelope bare receipt still resolves (explicit legacy path)
+  const legacy=I.buildCommand({worldId:"w",actorId:"ren",type:"core/move",payload:{x:1,z:2},id:"leg1"});
+  st=await I.dispatchWithReceipt({dispatch:async()=>({commandId:"leg1",status:"accepted",appliedTick:1,commandRevision:1})},legacy,()=>{},store);
+  assert.equal(st.phase,"accepted");
+  n++;console.log("ok Son267 exact shared command-result schema: 3 malformed classes retained, valid kinds resolve, legacy explicit");
+}
 console.log(`PASS ${n}/${n}`);
