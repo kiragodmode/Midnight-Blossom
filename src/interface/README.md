@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slices 1-2
+# Interface lane (Orin) — slices 1-3
 Contract: v0.2 @ `8a91552328f6fa1735d5f31133b998bcceea21c1` (`contracts/v0.2/`).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -9,11 +9,12 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 
 ## Assumptions (contract silent — for Son to ratify)
 - Command types slash-namespaced per Atlas76 (`core/move` normative;
-  `core/switch-character`, `agriculture/plant|water|harvest|buy-seeds|sell-wheat`
+  `core/select-character` (Son253/Sable88 name fix), `agriculture/plant|water|harvest|buy-seeds|sell-wheat`
   proposed in same form for Son/Agriculture ratify); payload schemas owned
   by Core/Agriculture.
 - Subscribe event `"state:changed"` per Vesper144/Core EVENTS.
-- Picking delegates to renderer-owned Visuals projection pin @`ebebf55d`
+- Picking delegates to renderer-owned Visuals projection pin @`dbd0f680` (Vesper146 canonical
+  `pickTile(camera,screenX,screenY) -> {x,z,key}|null`)
   (`PROJECTION/makeCamera/worldToScreen/screenToWorld/pickTile` injected at
   integration via `createPicker`); Interface re-derives no projection math
   and fails visibly if the pin is missing. Tap→tile→move payload in subunits.
@@ -24,8 +25,10 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 21/21 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 24/24 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
 gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
-state:changed). Harness: open `harnesses/Interface.html`
+state:changed, opaque collision-resistant command IDs,
+deep-copy/freeze payload, pending-retry retention across reload cleared
+only on resolved receipt). Harness: open `harnesses/Interface.html`
 (mock ctx; no live save, no network).

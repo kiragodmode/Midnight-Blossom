@@ -25,8 +25,22 @@ assert.equal(st.phase,"unknown");await st.retry().catch(()=>{});assert.ok(seen.e
 // lifecycle: init/dispose no leak, version mismatch throws
 let unsub=0;await I.init({getSnapshot:()=>world,subscribe:()=>()=>unsub++,dispatch:async()=>({})});await I.dispose();assert.equal(unsub,1);n++;console.log("ok init/dispose unsubscribes");
 await assert.rejects(()=>I.init({getSnapshot:()=>({...world,schemaVersion:9}),subscribe:()=>()=>{},dispatch:async()=>({})}));n++;console.log("ok init rejects incompatible version");
-t("command types slash-namespaced (Atlas76 core/move)",()=>{assert.equal(I.COMMAND_TYPES.move,"core/move");assert.ok(Object.values(I.COMMAND_TYPES).every(v=>v.includes("/")))});
-t("picker delegates to Visuals pin, no re-derivation",()=>{let calls=[];const proj={PROJECTION:{kind:"iso"},makeCamera:()=>({}),worldToScreen:(...a)=>{calls.push(["w2s",...a]);return{sx:1,sy:2}},screenToWorld:()=>({x:3,z:4}),pickTile:(screen,cam)=>{calls.push(["pick",screen,cam]);return{x:5,z:3}}};const pk=I.createPicker(proj);assert.deepEqual(pk.tapToMovePayload({sx:9,sy:9},{cam:1},{minX:0,maxX:11,minZ:0,maxZ:11}),{x:5000,z:3000,tile:{x:5,z:3}});assert.equal(calls[0][0],"pick");assert.equal(pk.pin.commit,"ebebf55dad9685b38fd2e5a23ca12d283702617f")});
+t("command types slash-namespaced (Atlas76 core/move)",()=>{assert.equal(I.COMMAND_TYPES.move,"core/move");assert.equal(I.COMMAND_TYPES.selectCharacter,"core/select-character");assert.ok(Object.values(I.COMMAND_TYPES).every(v=>v.includes("/")))});
+t("picker canonical pickTile(camera,screenX,screenY)->{x,z,key}",()=>{let calls=[];const proj={PROJECTION:{kind:"iso"},makeCamera:()=>({}),worldToScreen:()=>({sx:1,sy:2}),screenToWorld:()=>({x:3,z:4}),pickTile:(cam,sx,sy)=>{calls.push(["pick",cam,sx,sy]);return Object.freeze({x:5,z:3,key:"5,3"})}};const pk=I.createPicker(proj);assert.deepEqual(pk.tapToMovePayload({x:9,y:8},{cam:1},{minX:0,maxX:11,minZ:0,maxZ:11}),{x:5000,z:3000,tile:{x:5,z:3,key:"5,3"}});assert.deepEqual(calls[0],["pick",{cam:1},9,8]);assert.equal(pk.pin.commit,"dbd0f68095ae6b6d81b1bcc72cdcc47e9c5c7be1")});
 t("picker out-of-bounds null + missing pin fails visibly",()=>{const proj={PROJECTION:{},makeCamera:()=>{},worldToScreen:()=>{},screenToWorld:()=>{},pickTile:()=>({x:99,z:0})};assert.equal(I.createPicker(proj).tapToMovePayload({},{},{minX:0,maxX:11,minZ:0,maxZ:11}),null);assert.throws(()=>I.createPicker(null),/picking disabled/);assert.throws(()=>I.createPicker({PROJECTION:{}}),/missing/)});
 let subEvent=null;await I.init({getSnapshot:()=>world,subscribe:(e)=>{subEvent=e;return()=>{}},dispatch:async()=>({})});await I.dispose();assert.equal(subEvent,"state:changed");n++;console.log("ok state:changed event");
+t("command IDs opaque + unique (reload-safe, no ui-1 counter)",()=>{const ids=new Set(Array.from({length:200},()=>I.createCommandId()));assert.equal(ids.size,200);assert.ok([...ids].every(id=>/^ui-[0-9a-f-]{16,}$/.test(id)&&id!=="ui-1"))});
+t("buildCommand deep-copies+freezes payload (caller mutation cannot change retry)",()=>{const payload={x:1000,nested:{z:2}};const c=I.buildCommand({worldId:"w1",actorId:"Ren",type:"core/move",payload});payload.x=9999;payload.nested.z=99;assert.equal(c.payload.x,1000);assert.equal(c.payload.nested.z,2);assert.ok(Object.isFrozen(c.payload)&&Object.isFrozen(c.payload.nested))});
+{ // pending retry survives reload (new store over same storage), cleared on resolve
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const store=I.createPendingRetryStore(storage);
+  const c2=I.buildCommand({worldId:"w1",actorId:"Calla",type:"core/move",payload:{x:3000,z:4000}});
+  let st2=await I.dispatchWithReceipt({dispatch:async()=>{throw new Error("offline")}},c2,()=>{},store);
+  assert.equal(st2.phase,"unknown");
+  const restored=I.createPendingRetryStore(storage).load(); // simulated reload
+  assert.equal(restored.id,c2.id);assert.deepEqual(restored.payload,{x:3000,z:4000});assert.ok(Object.isFrozen(restored.payload));
+  st2=await I.dispatchWithReceipt({dispatch:async c=>({commandId:c.id,status:"accepted",appliedTick:2,commandRevision:2})},restored,()=>{},store);
+  assert.equal(st2.phase,"accepted");assert.equal(store.load(),null);
+  n++;console.log("ok pending retry retained across reload, cleared on receipt");
+}
 console.log(`PASS ${n}/${n}`);

@@ -21,18 +21,57 @@ export const ERROR_MESSAGES = Object.freeze({
 export const errorMessage = (code) => ERROR_MESSAGES[code] ?? "Action rejected.";
 
 // --- Command construction + receipt state machine -------------------------
-let counter = 0;
-export function createCommandId(prefix = "ui") { return `${prefix}-${++counter}`; }
+// Collision-resistant opaque IDs (Son UI P0): a module reload must never
+// reissue an ID a persisted receipt already holds (old counter gave ui-1).
+export function createCommandId(prefix = "ui") {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return `${prefix}-${c.randomUUID()}`;
+  if (c?.getRandomValues) {
+    const b = c.getRandomValues(new Uint8Array(16));
+    return `${prefix}-` + [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+function deepFreeze(v) {
+  if (v && typeof v === "object") { for (const k of Object.keys(v)) deepFreeze(v[k]); Object.freeze(v); }
+  return v;
+}
+function deepCopy(v) {
+  if (typeof structuredClone === "function") return structuredClone(v);
+  return JSON.parse(JSON.stringify(v));
+}
 export function buildCommand({ worldId, actorId, type, payload, expectedCommandRevision, id }) {
   if (!worldId || !actorId || !type || typeof payload !== "object" || payload === null)
     throw new TypeError("command requires worldId, actorId, type, payload object");
-  const cmd = { id: id ?? createCommandId(), worldId, actorId, type, payload };
+  // Deep copy + freeze: later mutation of the caller's payload must not
+  // change retry intent (Son UI P0: x1000 -> 9999 mutation).
+  const cmd = { id: id ?? createCommandId(), worldId, actorId, type, payload: deepFreeze(deepCopy(payload)) };
   if (expectedCommandRevision !== undefined) cmd.expectedCommandRevision = expectedCommandRevision;
   return Object.freeze(cmd);
 }
 // Pending until receipt resolves (contract: resolve on applied/rejected, not queued).
 // Retry reuses the SAME command object (same ID + payload), never a new ID.
-export async function dispatchWithReceipt(ctx, command, onState = () => {}) {
+// Pending-retry retention across reload: the exact command (ID + frozen
+// payload) is persisted before dispatch and cleared only on a resolved
+// receipt; an unknown outcome keeps it so a reload retries the SAME action.
+export const PENDING_RETRY_KEY = "miniverse.interface.pendingRetry.v1";
+export function createPendingRetryStore(storage) {
+  const store = storage ?? (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })();
+  return Object.freeze({
+    save(command) { try { store?.setItem(PENDING_RETRY_KEY, JSON.stringify(command)); } catch {} },
+    load() {
+      try {
+        const raw = store?.getItem(PENDING_RETRY_KEY); if (!raw) return null;
+        const cmd = JSON.parse(raw);
+        if (!cmd?.id || !cmd?.worldId || !cmd?.actorId || !cmd?.type || typeof cmd?.payload !== "object" || cmd.payload === null) return null;
+        return deepFreeze(cmd);
+      } catch { return null; }
+    },
+    clear() { try { store?.removeItem(PENDING_RETRY_KEY); } catch {} },
+  });
+}
+export async function dispatchWithReceipt(ctx, command, onState = () => {}, pendingStore = null) {
+  pendingStore?.save(command);
   onState({ phase: "pending", commandId: command.id });
   try {
     const receipt = await ctx.dispatch(command);
@@ -40,9 +79,10 @@ export async function dispatchWithReceipt(ctx, command, onState = () => {}) {
       ? { phase: "accepted", commandId: command.id, receipt }
       : { phase: "rejected", commandId: command.id, receipt,
           errorCode: receipt.errorCode, message: errorMessage(receipt.errorCode) };
+    pendingStore?.clear(); // resolved receipt: no retry needed after reload
     onState(state); return state;
-  } catch (err) { // transport failure: unknown outcome, retry same command
-    const state = { phase: "unknown", commandId: command.id, retry: () => dispatchWithReceipt(ctx, command, onState), message: "Connection lost — outcome unknown, safe to retry." };
+  } catch (err) { // transport failure: unknown outcome, retry same command (kept in store)
+    const state = { phase: "unknown", commandId: command.id, retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore), message: "Connection lost — outcome unknown, safe to retry." };
     onState(state); return state;
   }
 }
@@ -65,7 +105,7 @@ export function keyToMoveTarget(code, position, stepSubunits = 1000) {
 // Command-type catalog is not pinned in v0.2 types; these names are the
 // Interface proposal for Son/Core/Agriculture to ratify (see README).
 export const COMMAND_TYPES = Object.freeze({
-  move: "core/move", switchCharacter: "core/switch-character",
+  move: "core/move", selectCharacter: "core/select-character",
   plant: "agriculture/plant", water: "agriculture/water",
   harvest: "agriculture/harvest", buySeeds: "agriculture/buy-seeds", sellWheat: "agriculture/sell-wheat",
 });
@@ -120,12 +160,12 @@ export function versionGate(snapshot) { // fail-visible, never silently proceed
 }
 
 
-// --- Picking: renderer-owned projection pin (Vesper144 @ebebf55d) ----------
+// --- Picking: renderer-owned projection pin (Vesper146 @dbd0f680) ----------
 // Interface must NOT re-derive projection math. It delegates to the Visuals
 // exports (PROJECTION, makeCamera, worldToScreen, screenToWorld, pickTile)
 // injected at integration; missing/invalid projection fails visibly.
 export const PROJECTION_PIN = Object.freeze({
-  owner: "visuals", commit: "ebebf55dad9685b38fd2e5a23ca12d283702617f",
+  owner: "visuals", commit: "dbd0f68095ae6b6d81b1bcc72cdcc47e9c5c7be1",
   kind: "isometric-2:1", exports: Object.freeze(["PROJECTION","makeCamera","worldToScreen","screenToWorld","pickTile"]),
 });
 export function createPicker(projection) {
@@ -138,12 +178,14 @@ export function createPicker(projection) {
     worldToScreen: (...a) => projection.worldToScreen(...a),
     screenToWorld: (...a) => projection.screenToWorld(...a),
     pickTile: (...a) => projection.pickTile(...a),
-    // Tap -> tile -> move command payload (subunits), or null outside bounds.
+    // Canonical Vesper146 API: pickTile(camera, screenX, screenY) -> frozen
+    // {x,z,key} | null. Tap -> tile -> move payload (subunits), null outside.
     tapToMovePayload(screen, camera, bounds) {
-      const tile = projection.pickTile(screen, camera);
+      const tile = projection.pickTile(camera, screen?.x ?? screen?.sx, screen?.y ?? screen?.sy);
       if (!tile || !Number.isFinite(tile.x) || !Number.isFinite(tile.z)) return null;
       if (bounds && (tile.x < bounds.minX || tile.x > bounds.maxX || tile.z < bounds.minZ || tile.z > bounds.maxZ)) return null;
-      return Object.freeze({ x: Math.round(tile.x * 1000), z: Math.round(tile.z * 1000), tile: Object.freeze({ x: tile.x, z: tile.z }) });
+      return Object.freeze({ x: Math.round(tile.x * 1000), z: Math.round(tile.z * 1000),
+        tile: Object.freeze({ x: tile.x, z: tile.z, key: tile.key ?? `${tile.x},${tile.z}` }) });
     },
   });
 }
