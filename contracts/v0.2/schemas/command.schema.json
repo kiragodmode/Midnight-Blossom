@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "worldId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "actorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "type": {
+      "enum": [
+        "core/select-character",
+        "core/move",
+        "agriculture/plant",
+        "agriculture/water",
+        "agriculture/harvest",
+        "agriculture/buy-seeds",
+        "agriculture/sell-wheat"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "expectedCommandRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "id",
+    "worldId",
+    "actorId",
+    "type",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "core/select-character"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "character": {
+                "enum": [
+                  "Ren",
+                  "Calla"
+                ]
+              }
+            },
+            "required": [
+              "character"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "core/move"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12000
+              },
+              "z": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12000
+              }
+            },
+            "required": [
+              "x",
+              "z"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agriculture/plant"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tileId": {
+                "type": "string",
+                "enum": [
+                  "3,3",
+                  "4,3",
+                  "5,3",
+                  "6,3",
+                  "7,3",
+                  "8,3",
+                  "3,4",
+                  "4,4",
+                  "5,4",
+                  "6,4",
+                  "7,4",
+                  "8,4",
+                  "3,5",
+                  "4,5",
+                  "5,5",
+                  "6,5",
+                  "7,5",
+                  "8,5"
+                ]
+              },
+              "cropId": {
+                "const": "wheat"
+              }
+            },
+            "required": [
+              "tileId",
+              "cropId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agriculture/water"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tileId": {
+                "type": "string",
+                "enum": [
+                  "3,3",
+                  "4,3",
+                  "5,3",
+                  "6,3",
+                  "7,3",
+                  "8,3",
+                  "3,4",
+                  "4,4",
+                  "5,4",
+                  "6,4",
+                  "7,4",
+                  "8,4",
+                  "3,5",
+                  "4,5",
+                  "5,5",
+                  "6,5",
+                  "7,5",
+                  "8,5"
+                ]
+              }
+            },
+            "required": [
+              "tileId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agriculture/harvest"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tileId": {
+                "type": "string",
+                "enum": [
+                  "3,3",
+                  "4,3",
+                  "5,3",
+                  "6,3",
+                  "7,3",
+                  "8,3",
+                  "3,4",
+                  "4,4",
+                  "5,4",
+                  "6,4",
+                  "7,4",
+                  "8,4",
+                  "3,5",
+                  "4,5",
+                  "5,5",
+                  "6,5",
+                  "7,5",
+                  "8,5"
+                ]
+              }
+            },
+            "required": [
+              "tileId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agriculture/buy-seeds"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "quantity": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 1000000,
+                "multipleOf": 5
+              }
+            },
+            "required": [
+              "quantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agriculture/sell-wheat"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "quantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}
