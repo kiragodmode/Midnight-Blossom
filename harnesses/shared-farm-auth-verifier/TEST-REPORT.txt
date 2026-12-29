@@ -1,0 +1,9 @@
+PASS strict bearer syntax, no combined credentials
+PASS verified session identity, no raw token returned
+PASS same owner distinct verified sessions
+PASS wrong issuer, role, owner, anonymous, audience, session, expired/future claims denied before lookup
+PASS missing, revoked, wrong-owner or wrong-session authoritative result denied
+PASS network/429/5xx not interpreted as valid session or destructive logout
+PASS token expiry during lookup denied
+PASS absent authoritative session checker prevents boot
+TOTAL 8 mock groups. No real JWT, Auth or DB session proof.

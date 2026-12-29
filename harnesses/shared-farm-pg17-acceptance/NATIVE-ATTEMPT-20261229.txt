@@ -1,0 +1,6 @@
+29 Dec 2026 22:27 WIB. Native PostgreSQL 17.12 (Debian 17.12-0+deb13u1) binaries acquired from official Debian HTTPS mirror as cloud-only temporary files, no package global installation, exact official package size/SHA-256 verified.
+postgresql-17: 16760112 bytes, SHA256 72443dcedfa0bdfa79dafdf414c18498b89929eeee1555e987c87154f3082fea
+postgresql-client-17: 2066524 bytes, SHA256 53466b127f3f6e95c7a30352db7fcdd7b83d2143a03efbdcd005032b5047aa83
+https://packages.debian.org/trixie/amd64/postgresql-17/download
+https://packages.debian.org/trixie/amd64/postgresql-client-17/download
+postgres/initdb/pg_ctl/psql all report 17.12; ldd found no missing dependencies. 6/6 pinned proposal inputs verified. initdb succeeded, private Unix socket start failed with Operation not permitted; no TCP listener configured. Normal and explicitly reviewed escalated attempt both PG_START_FAILED. Disposable cluster stopped, no production connection or DB schema execution. ZERO native database cases executed. Native fixture hold remains, requires approved environment that supports private Unix socket.

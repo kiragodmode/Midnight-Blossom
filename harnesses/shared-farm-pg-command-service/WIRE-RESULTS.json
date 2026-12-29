@@ -1,0 +1,294 @@
+[
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "INVALID_PAYLOAD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "INVALID_PAYLOAD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "committed",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "cmd1",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 1
+    },
+    "eventSequence": 1,
+    "storageRevision": 1
+  },
+  {
+    "kind": "duplicate",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "cmd1",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 1
+    },
+    "eventSequence": 1,
+    "storageRevision": 1
+  },
+  {
+    "kind": "duplicate",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "cmd1",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 1
+    },
+    "eventSequence": 1,
+    "storageRevision": 1
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "COMMAND_ID_REUSE"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "STALE_CLIENT_SEQUENCE"
+  },
+  {
+    "kind": "committed",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "rejected",
+      "status": "rejected",
+      "appliedTick": 246,
+      "commandRevision": 1,
+      "errorCode": "STALE_REVISION"
+    },
+    "eventSequence": 2,
+    "storageRevision": 2
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TRANSACTION_ABORTED"
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "duplicate",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "buy",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 2
+    },
+    "eventSequence": 3,
+    "storageRevision": 3
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "AUTHORITY_BUSY"
+  },
+  {
+    "kind": "committed",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "late",
+      "status": "accepted",
+      "appliedTick": 347,
+      "commandRevision": 3
+    },
+    "eventSequence": 4,
+    "storageRevision": 5
+  },
+  {
+    "kind": "retryable",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "TEMPORARY_UNAVAILABLE"
+  },
+  {
+    "kind": "duplicate",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "cmd1",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 1
+    },
+    "eventSequence": 1,
+    "storageRevision": 1
+  },
+  {
+    "kind": "duplicate",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "cmd1",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 1
+    },
+    "eventSequence": 1,
+    "storageRevision": 1
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "STALE_WORLD_GENERATION"
+  },
+  {
+    "kind": "conflict",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "STALE_LEASE"
+  },
+  {
+    "kind": "duplicate",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "receipt": {
+      "commandId": "cmd1",
+      "status": "accepted",
+      "appliedTick": 246,
+      "commandRevision": 1
+    },
+    "eventSequence": 1,
+    "storageRevision": 1
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "UNAUTHORIZED"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  }
+]

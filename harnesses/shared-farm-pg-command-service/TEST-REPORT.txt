@@ -1,0 +1,21 @@
+PASS production facade holds unqualified kernel before auth or DB
+PASS trusted verifier availability versus unauthorized and owner allowlist
+PASS strict inbound schema, proof format and no caller owner
+PASS wrong proof denied before historical receipt lookup
+PASS actual kernel accepted command; exact parameterized lock order, atomic event+state+receipt
+PASS same exact retry and read-only receipt
+PASS changed payload and foreign auth/play cannot read historical receipt
+PASS actor derived from slot and fence/sequence checks pre-admission
+PASS actual kernel rejection code preserved, sequence advances once, gameplay unchanged
+PASS transaction rollback at each write and CAS rowCount=0
+PASS ambiguous commit discards connection and exact retry does not duplicate gameplay
+PASS bounded 100 tick catchup commits only snapshot, no admission before settled
+PASS regressing server clock fail closed
+PASS historical authenticated exact receipt after generation change; new mutation denied
+PASS exact expiry fence, expired lease historical read only, expired JWT denied
+PASS durable state hash fails closed
+PASS deterministic integrity, missing schema, permission and payload SQLSTATE errors fatal; transaction unchanged
+PASS raw proof never enters DB arguments
+PASS separate test bypass rejects non-mock pool
+19/19 isolated mock PG service groups; actual portable kernel pinned but qualification remains HOLD; NO real database/auth/SQL engine.
+PASS 38/38 command-result wire envelopes validate pinned REV7 schema
