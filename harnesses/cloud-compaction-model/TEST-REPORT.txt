@@ -1,0 +1,13 @@
+PASS: staged v2 requires owner, source digest, exact backup and migration; no write authority until verified v1 barrier
+PASS: stale v1 write between staging and activation rejects old source revision/digest
+PASS: activation atomically rechecks v1 and freezes old writes only when model barrier verified; legacy bytes/revision untouched
+PASS: outbox atomic before send, bounded all-unacknowledged checkpoint, gaps/backlog and competing batch IDs fail closed
+PASS: server owner/version, exact synthetic replay and operation fingerprints, CAS rollback and durable exact batch retry
+PASS: unverified/wrong/gapped/hash-invalid ack rejected; crash during ack-watermark and proof writes leaves outbox intact
+PASS: verified prefix ack stores proof, advances per-stream watermark/storageRev, keeps later local dirty state and selects acked ticks only
+PASS: every compaction crash boundary preserves original pending rows and exact hot tick receipts
+PASS: atomic compact/retry retains exact receipts and IDs, removes only two acknowledged tick ops, retains migration/command and unacked ticks
+PASS: missing/corrupt packed segment or index refuses replay/new ID, not unseen-ID success
+PASS: cross-device stale CAS and reused operation ID refused; lost/duplicate ack after newer remote commit holds conflict
+PASS: later verified ack can compact exactly acknowledged ticks during conflict hold; missing marker/proof blocks removal, command receipt unchanged
+All 12 source-only protocol model groups passed. No IDB, SQL, server/RLS, auth, or live deployment tested.
