@@ -1,6 +1,6 @@
 // MiniVerse async-persistence acceptance (Testing lane, Sable).
 // Run from an integrated tree: node tests/test-async-persistence-acceptance.mjs
-// Pins first exercised 2026-12-29: Core 547a5c5eb572e73f3d207d8e3978ef33e3d48316 (parent b3e70357 async fix)
+// Pins first exercised 2026-12-29: Core 1944c6fbb87f6a1420c7970508f9c6f005dd435a (opaque operationIds, exact command)
 // (async fix for Son250 P0), Cloud 0ad4578fa97a051509e147bf87b05bd5d479572e
 // (adapter API inspected; hook payloads asserted here, native IDB not claimed).
 // Normative: no receipt before its command commit is durable; per-command
@@ -49,7 +49,7 @@ await check('delayed commitCommand: receipt + tick held until durable, tick comm
   await core.flush();
   assert.equal(receipt.status, 'accepted');
   assert.equal(receipt.appliedTick, 0);
-  assert.deepEqual(order, ['cmd:miniverse-local:command:d1', 'tick:miniverse-local:tick:1']);
+  assert.equal(order.length, 2); assert.match(order[0], /^cmd:[A-Za-z0-9_-]{1,64}$/); assert.match(order[1], /^tick:[A-Za-z0-9_-]{1,64}$/);
   assert.equal(core.getSnapshot().tick, 1);
 });
 
@@ -97,11 +97,11 @@ await check('ambiguous throw: receipt pending, flush retries SAME operationId, a
   core.update(1);
   await tick(); await tick();
   assert.equal(resolved, false);
-  assert.equal(core.getPersistencePending()?.operationId, 'miniverse-local:command:a1');
+  assert.match(core.getPersistencePending()?.operationId ?? '', /^[A-Za-z0-9_-]{1,64}$/);
   await core.flush();
   const receipt = await p;
   assert.equal(receipt.status, 'accepted');
-  assert.deepEqual(seen, ['miniverse-local:command:a1', 'miniverse-local:command:a1']);
+  assert.equal(seen.length, 2); assert.equal(seen[1], seen[0]); assert.match(seen[0], /^[A-Za-z0-9_-]{1,64}$/);
   assert.equal(core.getSnapshot().commandRevision, 1);
 });
 
@@ -117,7 +117,7 @@ await check('commitTick false once: tick invisible until retry with same operati
   assert.equal(core.getSnapshot().tick, 0, 'tick visible before durable commitTick');
   await core.flush();
   assert.equal(core.getSnapshot().tick, 1);
-  assert.deepEqual(seen, ['miniverse-local:tick:1', 'miniverse-local:tick:1']);
+  assert.equal(seen.length, 2); assert.equal(seen[1], seen[0]); assert.match(seen[0], /^[A-Za-z0-9_-]{1,64}$/);
 });
 
 await check('duplicate dispatch while gated: one commit, identical receipt', async () => {
@@ -149,7 +149,7 @@ await check('concurrent update() calls serialize: hooks never overlap, ticks 1 t
   core.update(1); core.update(1);
   await p; await core.flush();
   assert.equal(maxActive, 1);
-  assert.deepEqual(tickOps, ['miniverse-local:tick:1', 'miniverse-local:tick:2']);
+  assert.equal(tickOps.length, 2); assert.notEqual(tickOps[1], tickOps[0]); for (const id of tickOps) assert.match(id, /^[A-Za-z0-9_-]{1,64}$/);
   assert.equal(core.getSnapshot().tick, 2);
 });
 

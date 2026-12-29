@@ -1,5 +1,5 @@
 // MiniVerse Core<->Cloud exact seam acceptance (Testing lane, Sable).
-// Pins: Core 547a5c5eb572e73f3d207d8e3978ef33e3d48316,
+// Pins: Core 1944c6fbb87f6a1420c7970508f9c6f005dd435a (was 2/5 at 547a5c5e),
 // Cloud 0ad4578fa97a051509e147bf87b05bd5d479572e (adapter API inspected;
 // native IndexedDB not claimed). Normative adapter contract:
 // commitCommand({command,receipt,snapshot,expectedLocalRevision}) with the

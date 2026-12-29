@@ -3,7 +3,8 @@
 //   node tests/test-actual-cross-module.mjs
 // Contract basis: v0.2 commit 8a91552328f6fa1735d5f31133b998bcceea21c1.
 // Pinned actual sources first exercised 2026-12-29:
-//   Core 547a5c5eb572e73f3d207d8e3978ef33e3d48316 (src/core/core.js, economy 240/8)
+//   Core 1944c6fbb87f6a1420c7970508f9c6f005dd435a (economy 240/8 + seam fix)
+//   Interface a2471a5a562b68df7f9744d04864ad422234a934, Visuals dbd0f68095ae6b6d81b1bcc72cdcc47e9c5c7be1
 //   Agriculture runtime 918b81072f31ba1eec6f35528635079790c5ef75 (unchanged)
 //   Visuals b4ae03a7d70cadd6abd4d43eb995e460da74847f (src/visuals/visuals.mjs)
 //   Agriculture c030b250 (src/agriculture/index.mjs)
@@ -201,7 +202,7 @@ await check('malformed / future-schema hydration fails closed at boot', async ()
 await check('Interface COMMAND_TYPES use normative slash command names', () => {
   assert.deepEqual({ ...COMMAND_TYPES }, {
     move: 'core/move',
-    switchCharacter: 'core/select-character',
+    selectCharacter: 'core/select-character',
     plant: 'agriculture/plant',
     water: 'agriculture/water',
     harvest: 'agriculture/harvest',
