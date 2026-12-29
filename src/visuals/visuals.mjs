@@ -113,7 +113,7 @@ export function lerpPosition(prev, curr, alpha) {
 }
 // Day display: 08:00 tick0, 1 world minute / 5 ticks (contract §2).
 export function dayClock(tick) {
-  const mins = 8 * 60 + Math.floor(Math.max(0, tick) / 5);
+  const mins = 8 * 60 + Math.floor(Math.max(0, Number.isFinite(tick) ? tick : 0) / 5);
   const h = Math.floor(mins / 60) % 24, m = mins % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
@@ -128,6 +128,21 @@ const BUILDINGS = Object.freeze([
   { id: "building.barn", x: 9800, z: 1400, w: 2000, d: 1500 },
 ]);
 
+
+// Normalize once (Son261 seam fix): draw() accepts either a bare world
+// snapshot {tick, modules} or a SyncReport {kind, slots, clock, snapshot}.
+// Unwrapping only in characterRenderModel left draw() reading tick/modules
+// off the report envelope -> NaN tick HUD and missing crops while avatars
+// rendered. Every draw path now consumes this single normalized shape, and
+// the report's fresh SlotViews win over any stale opts.slots.
+export function normalizeSnapshot(input) {
+  if (!input || typeof input !== "object") return null;
+  const world = (input.snapshot && typeof input.snapshot === "object") ? input.snapshot : input;
+  const clock = input.clock ?? world.clock ?? null;
+  const tick = [world.tick, input.tick, clock?.anchorTick].find(Number.isFinite) ?? 0;
+  return Object.freeze({ tick, modules: world.modules ?? {},
+    slots: input.slots ?? world.slots ?? null, clock, world });
+}
 export function createRenderer(canvas, opts = {}) {
   const ctx = canvas.getContext("2d");
   let cam = makeCamera({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 600,
@@ -197,13 +212,15 @@ export function createRenderer(canvas, opts = {}) {
     ctx.fillRect(a.x + w * .71, a.y + h * .5, w * .15, h * .18);
   }
   function draw(prev, current, alpha) {
-    if (!current) return;
+    const cur = normalizeSnapshot(current);
+    if (!cur) return;
+    const pre = normalizeSnapshot(prev);
     ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
-    const phase = animationPhase(current.tick, alpha, reducedMotion);
+    const phase = animationPhase(cur.tick, alpha, reducedMotion);
     const grad = ctx.createLinearGradient(0, 0, 0, cam.height);
     grad.addColorStop(0, "#aee2ff"); grad.addColorStop(.35, "#d9f2c2"); grad.addColorStop(1, "#7ec850");
     ctx.fillStyle = grad; ctx.fillRect(0, 0, cam.width, cam.height);
-    const plots = current.modules?.agriculture?.data?.plots ?? {};
+    const plots = cur.modules?.agriculture?.data?.plots ?? {};
     for (let tz = 0; tz < MAP_TILES; tz++) for (let tx = 0; tx < MAP_TILES; tx++) {
       const d = tileDiamond(tx, tz), plot = plots[`${tx},${tz}`];
       const soil = plot && plot.cropId;
@@ -225,18 +242,17 @@ export function createRenderer(canvas, opts = {}) {
       ...Object.entries(plots).filter(([, p]) => p.cropId)
         .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
           return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
-      ...characterRenderModel(current, opts.localCharacter ?? null, opts.localSessionId ?? null, opts.slots ?? null)
+      ...characterRenderModel(cur, opts.localCharacter ?? null, opts.localSessionId ?? null, cur.slots ?? opts.slots ?? null)
         .filter(model => model.position)
         .map(model => {
-          const pre = prev?.snapshot?.modules?.core?.data?.positions?.[model.id]
-            ?? prev?.modules?.core?.data?.positions?.[model.id]
-            ?? prev?.modules?.core?.data?.positions?.[model.name];
+          const prevPos = pre?.modules?.core?.data?.positions?.[model.id]
+            ?? pre?.modules?.core?.data?.positions?.[model.name];
           // Confirmed-target interpolation (v0.2.1): alpha is the fractional
           // tick since the confirmed snapshot; movement is capped at the
           // authoritative 135 subunits/tick and never overshoots the target.
           const pos = model.movementTarget
             ? interpolateConfirmed(model.position, model.movementTarget, clampAlpha(alpha))
-            : lerpPosition(pre, model.position, alpha);
+            : lerpPosition(prevPos, model.position, alpha);
           return { id: `character:${model.id}`, kind: "character", name: model.name,
             label: model.label, isLocal: model.isLocal, isRemote: model.isRemote, ...pos };
         }),
@@ -251,7 +267,7 @@ export function createRenderer(canvas, opts = {}) {
     ctx.fillStyle = "rgba(17,24,39,.72)"; ctx.beginPath();
     ctx.roundRect(12, 12, 168, 40, 12); ctx.fill();
     ctx.fillStyle = "#fff"; ctx.font = "600 15px system-ui"; ctx.textAlign = "left";
-    ctx.fillText(`☀ ${dayClock(current.tick)}  ·  tick ${current.tick}`, 24, 37);
+    ctx.fillText(`☀ ${dayClock(cur.tick)}  ·  tick ${cur.tick}`, 24, 37);
   }
   return { draw, resize, pick: (px, py) => pickTile(cam, px, py),
     setReducedMotion: v => { reducedMotion = !!v; },
@@ -303,7 +319,7 @@ export function characterRenderModel(snapshot, localCharacter = null, localSessi
   const core = world?.modules?.core?.data ?? {};
   const positions = core.positions ?? {}, targets = core.movementTargets ?? {};
   const claims = core.characterClaims ?? core.sessions ?? {};
-  const slots = slotsOverride ?? snapshot?.slots ?? world?.slots ?? core.slots ?? null;
+  const slots = snapshot?.slots ?? world?.slots ?? slotsOverride ?? core.slots ?? null; // fresh report SlotViews beat stale override (Son261)
   const localId = localCharacter ? String(localCharacter).toLowerCase() : null;
   return Object.freeze(CHARACTERS.map(({ slot, id, name }) => {
     const view = Array.isArray(slots)
