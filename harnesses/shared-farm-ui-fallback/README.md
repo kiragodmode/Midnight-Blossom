@@ -1,0 +1,3 @@
+# Shared farm UI / renderer fallback proposal
+Exact Orin and Vesper source pins in PINS.json, deterministic independently reviewed patches. This is a separate integration fallback in Son's branch, NOT changes to agent-owned lanes or evidence of adoption. Pending commands are retained on malformed, ambiguous, fatal and conflict outcomes until authoritative reconciliation. Shared SyncReport rendering unwraps current and prior snapshots, uses fresh character slots and does not attempt to draw unresolved event-only reports.
+Run the two scripts in tests; synthetic reference model, no live database, auth, browser, physical device or production qualification. Existing contract source untouched.

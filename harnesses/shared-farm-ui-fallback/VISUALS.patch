@@ -1,0 +1,48 @@
+--- miniverse-shared-ui-slice9/src/visuals/visuals.mjs	2026-12-29 21:45:22.455953671 +0700
++++ miniverse-shared-ui-fallback/src/visuals/visuals.mjs	2026-12-29 22:52:36.835389446 +0700
+@@ -197,13 +197,17 @@
+     ctx.fillRect(a.x + w * .71, a.y + h * .5, w * .15, h * .18);
+   }
+   function draw(prev, current, alpha) {
+-    if (!current) return;
++    const world = current?.snapshot ?? current;
++    const prior = prev?.snapshot ?? prev;
++    // EventsReport is not a world. Shell must replay/resolve it first.
++    if (!world || !Number.isSafeInteger(world.tick) || !world.modules?.core?.data ||
++        !world.modules?.agriculture?.data) return false;
+     ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+-    const phase = animationPhase(current.tick, alpha, reducedMotion);
++    const phase = animationPhase(world.tick, alpha, reducedMotion);
+     const grad = ctx.createLinearGradient(0, 0, 0, cam.height);
+     grad.addColorStop(0, "#aee2ff"); grad.addColorStop(.35, "#d9f2c2"); grad.addColorStop(1, "#7ec850");
+     ctx.fillStyle = grad; ctx.fillRect(0, 0, cam.width, cam.height);
+-    const plots = current.modules?.agriculture?.data?.plots ?? {};
++    const plots = world.modules.agriculture.data.plots ?? {};
+     for (let tz = 0; tz < MAP_TILES; tz++) for (let tx = 0; tx < MAP_TILES; tx++) {
+       const d = tileDiamond(tx, tz), plot = plots[`${tx},${tz}`];
+       const soil = plot && plot.cropId;
+@@ -225,12 +229,11 @@
+       ...Object.entries(plots).filter(([, p]) => p.cropId)
+         .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
+           return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
+-      ...characterRenderModel(current, opts.localCharacter ?? null, opts.localSessionId ?? null, opts.slots ?? null)
++      ...characterRenderModel(current, opts.localCharacter ?? null, opts.localSessionId ?? null, current?.slots ?? opts.slots ?? null)
+         .filter(model => model.position)
+         .map(model => {
+-          const pre = prev?.snapshot?.modules?.core?.data?.positions?.[model.id]
+-            ?? prev?.modules?.core?.data?.positions?.[model.id]
+-            ?? prev?.modules?.core?.data?.positions?.[model.name];
++          const pre = prior?.modules?.core?.data?.positions?.[model.id]
++            ?? prior?.modules?.core?.data?.positions?.[model.name];
+           // Confirmed-target interpolation (v0.2.1): alpha is the fractional
+           // tick since the confirmed snapshot; movement is capped at the
+           // authoritative 135 subunits/tick and never overshoots the target.
+@@ -251,7 +254,7 @@
+     ctx.fillStyle = "rgba(17,24,39,.72)"; ctx.beginPath();
+     ctx.roundRect(12, 12, 168, 40, 12); ctx.fill();
+     ctx.fillStyle = "#fff"; ctx.font = "600 15px system-ui"; ctx.textAlign = "left";
+-    ctx.fillText(`☀ ${dayClock(current.tick)}  ·  tick ${current.tick}`, 24, 37);
++    ctx.fillText(`☀ ${dayClock(world.tick)}  ·  tick ${world.tick}`, 24, 37);
+   }
+   return { draw, resize, pick: (px, py) => pickTile(cam, px, py),
+     setReducedMotion: v => { reducedMotion = !!v; },

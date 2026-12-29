@@ -1,0 +1,49 @@
+--- miniverse-shared-ui-slice9/src/interface/interface.js	2026-12-29 22:18:32.105388970 +0700
++++ miniverse-shared-ui-fallback/src/interface/interface.js	2026-12-29 22:52:36.835389446 +0700
+@@ -152,6 +152,32 @@
+       else { for (const x of readIndex()) store?.removeItem(keyFor(x)); writeIndex([]); } } catch {} },
+   });
+ }
++// Shared protocol1 result validation (REV7). Legacy receipt mode is separate.
++const resultWhole = n => Number.isSafeInteger(n) && n >= 0;
++const resultKeys = (x, keys) => x && typeof x === "object" && !Array.isArray(x) &&
++  Object.keys(x).length === keys.length && keys.every(k => Object.hasOwn(x,k));
++const sharedResultCodes = Object.freeze({
++  conflict: ["CHARACTER_BUSY","SESSION_ALREADY_CLAIMED","STALE_LEASE","STALE_WORLD_GENERATION","COMMAND_ID_REUSE","STALE_CLIENT_SEQUENCE","REQUEST_ID_REUSE","STALE_REVISION"],
++  retryable: ["TEMPORARY_UNAVAILABLE","TRANSACTION_ABORTED","TIMEOUT","AUTHORITY_BUSY"],
++  fatal: ["UNAUTHORIZED","INCOMPATIBLE_VERSION","INVALID_PAYLOAD","WORLD_HELD"],
++});
++export function validateSharedCommandResult(result,envelope) {
++  if (!result || result.protocolVersion !== 1 ||
++      !isDecimal(result.worldGeneration) || result.worldGeneration !== envelope.worldGeneration) return false;
++  if (result.kind === "committed" || result.kind === "duplicate") {
++    if (!resultKeys(result,["kind","protocolVersion","worldGeneration","receipt","eventSequence","storageRevision"]) ||
++        !resultWhole(result.eventSequence) || !resultWhole(result.storageRevision)) return false;
++    const r=result.receipt, base=["commandId","status","appliedTick","commandRevision"];
++    return !!r && r.commandId===envelope.command?.id &&
++      /^[A-Za-z0-9_-]{1,64}$/.test(r.commandId) &&
++      resultWhole(r.appliedTick) && resultWhole(r.commandRevision) &&
++      ((r.status==="accepted" && resultKeys(r,base)) ||
++       (r.status==="rejected" && resultKeys(r,[...base,"errorCode"]) && Object.hasOwn(ERROR_MESSAGES,r.errorCode)));
++  }
++  return Object.hasOwn(sharedResultCodes,result.kind) &&
++      resultKeys(result,["kind","protocolVersion","worldGeneration","code"]) &&
++      sharedResultCodes[result.kind].includes(result.code);
++}
+ export async function dispatchWithReceipt(ctx, command, onState = () => {}, pendingStore = null) {
+   const isEnvelope = command?.op === "world/command";
+   const inner = isEnvelope ? command.command : command;
+@@ -178,6 +204,13 @@
+     if (!result || typeof result !== "object" || Array.isArray(result))
+       return unknown(result, "Outcome unknown — action kept, safe to retry.");
+     const kind = result.kind; // v0.2.1: committed|duplicate|conflict|retryable|fatal
++    if (isEnvelope && !validateSharedCommandResult(result,command))
++      return unknown(result,"Invalid server result — exact action kept for receipt recovery.");
++    if (isEnvelope && (kind==="conflict" || kind==="fatal")) {
++      const state={phase:"held",commandId,result,errorCode:result.code,
++        message:"Server held action — reconcile receipt and sync before another action."};
++      onState(state);return state;
++    }
+     if (kind !== undefined &&
+         !["committed","duplicate","conflict","retryable","fatal"].includes(kind))
+       return unknown(result, "Outcome unknown — action kept, safe to retry.");

@@ -1,0 +1,15 @@
+b208a597364d1252bcb1d2d35bafc5e49fc16e6ab21e90f16ece480acd607a01  ./INTERFACE.patch
+3320e874550420e8fb1492c59c27d3eef1089d541cc702addf0919a2f2188f58  ./PINS.json
+5f1925ec08d999cd07eed60daff69f62ef5bf226198fc5d8fd84fe6d0d880022  ./README.md
+ed8b5826a7515590727bc6c778b72ba190b5d60fea9ffd81b54e753b62fda849  ./TEST-REPORT.txt
+6d92086e86ee61be450bc1759501a69a183d0802aab73696982458b5a4218f85  ./VISUALS.patch
+ad3c69b60fa89827a2501a02f2fafc40ee211a273e5e6ab618a145640cea4831  ./harnesses/shared-farm-protocol1/fixtures/expected-migrated-v2.json
+a90bcbcc225279607a58d73baf144bb7591cad7eb5bf260f94022d39a88a1645  ./harnesses/shared-farm-protocol1/fixtures/legacy-populated-v1.json
+59b70187aab0976b115277e67ffe2e9d4ea30e405b44522b49c8e5378190b112  ./harnesses/shared-farm-protocol1/fixtures/v021/expected-core2.json
+7ba3bbc16613cbdfaa597f51d1b5e51c32322b229346a5b0d769dc6545218ff6  ./harnesses/shared-farm-protocol1/src/contract-validation.mjs
+f36001ed31757ea5dbd003ceff5796adba5a47ea37b775a6e99ca3a38212447c  ./harnesses/shared-farm-protocol1/src/shared-farm-server-model.mjs
+1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae  ./package.json
+fb0015c5e847b628377e9e65ecc995338b7cab8f3273401c0e12e52cdea572cc  ./src/interface/interface.js
+e44eed7349d1b5ce17507c5fc1ef236e545c1ad6780c7f96393dcfad821f1e3c  ./src/visuals/visuals.mjs
+8624e743bc950f94ed49d6bde4a91e9860b61618a395346cb81aee48c7083ab6  ./tests/strict-receipts-rendering.mjs
+5253691ad1b7501c2f2595840dd78daca7d4466cd42f3e164889892822d7498d  ./tests/ui-visuals-shared-seam.mjs

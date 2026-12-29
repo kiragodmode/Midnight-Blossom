@@ -1,0 +1,23 @@
+PASS committed rejected not accepted
+PASS exact wrapper retained
+PASS missing protocolVersion/worldGeneration and receipt metadata
+PASS legacy bare receipt used for shared envelope
+PASS missing eventSequence/storageRevision
+PASS renderer SyncReport preserves correct HUD
+PASS accepted
+PASS exact duplicate
+PASS committed rejection
+PASS legacy bare
+PASS protocol absent
+PASS wrong generation
+PASS foreign id
+PASS missing event
+PASS negative storage
+PASS extra metadata
+PASS missing applied tick
+PASS rejected no code
+PASS accepted with code
+PASS valid conflict
+PASS valid fatal
+PASS valid retryable
+PASS renderer full canvas trace equivalence, fresh slots override, no draw on raw events
