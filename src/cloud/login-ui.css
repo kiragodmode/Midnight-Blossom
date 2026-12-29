@@ -1,0 +1,7 @@
+.mv-overlay{position:fixed;inset:0;z-index:10000;background:#101c16;display:grid;place-items:center;padding:18px;overflow:auto;color:#eff7e8}
+.mv-overlay[hidden]{display:none}
+.mv-card{width:min(100%,420px);border:1px solid #ffffff20;border-radius:22px;padding:26px;background:#1c2b21;box-shadow:0 14px 70px #0005}
+.mv-card small{color:#b8df81;letter-spacing:2px;font-size:10px}.mv-card h2{font-size:28px;margin:10px 0}.mv-card p{color:#c0cfbd;margin:12px 0;font-size:13px}.mv-card label{display:block;margin:13px 0 5px;font-weight:600}
+.mv-card input:not([type=checkbox]){display:block;width:100%;border:1px solid #ffffff35;background:#101c16;color:#f5f8f4;border-radius:9px;padding:12px;margin:0;font:inherit}
+.mv-card button{width:100%;margin:10px 0 0;padding:9px 12px;background:#b8df8125;border-color:#b8df8170;color:#dcefb9}.mv-card .mv-check{font-size:12px;display:flex;gap:8px;align-items:center;font-weight:400}.mv-card .mv-check[hidden]{display:none}.mv-card #mvError,.mv-card #mvConflictError{color:#ffd3a3;min-height:16px}.mv-card .mv-note{font-size:11px;color:#a3afa3}
+.mv-account{border-top:1px solid #fff2;margin-top:10px;padding-top:9px}.mv-account p{font-size:11px;color:var(--muted);margin:4px 0}.mv-account button{width:100%;min-height:32px;margin:2px 0;padding:5px;font-size:11px}
