@@ -71,3 +71,26 @@ Rerun same day against Core `2f669673` + Visuals `ebebf55d` (Agriculture
 `c030b250`, Interface `df2fa89c` unchanged): 12 passed, 2 failed —
 Core `initialWorld` agriculture economy 0 coins / 0 seeds vs Agriculture
 normative 240 / 8, and Interface dot-style `COMMAND_TYPES`.
+Re-pin rerun 2026-12-29 (Son252) against Core `b3e70357` (Atlas async
+fix), Visuals `ebebf55d`, Agriculture `c030b250`, Interface `ff4955be`:
+still 12 passed, 2 failed — initial economy 0/0 vs 240/8 remains, and
+Interface slash names fixed except `switchCharacter` is
+`core/switch-character`, not normative `core/select-character`
+(contract `command.schema.json`), so a switch dispatch would be rejected.
+
+## Async persistence acceptance
+
+`tests/test-async-persistence-acceptance.mjs` (7 cases, all passing
+2026-12-29 vs Core `b3e70357`): delayed `commitCommand` holds receipt +
+tick until durable; multi-command FIFO commits rev1 then rev2 at tick T
+before `commitTick` T+1; definite `false` rolls back only that command
+(CONFLICT, earlier durable commands stand); ambiguous throw keeps the
+receipt pending and `flush()` retries the same `operationId`; failed
+`commitTick` keeps the tick invisible until same-`operationId` retry
+succeeds; duplicate dispatch while gated commits once; concurrent
+`update()` calls serialize (hooks never overlap). Cloud adapter
+`0ad4578f` API (`commitCommand({command,receipt,snapshot,
+expectedLocalRevision})`, `commitTick({operationId,snapshot,
+expectedLocalRevision})`) does not take the Core hook payload verbatim —
+integration glue must map payloads and track `expectedLocalRevision`;
+native IndexedDB durability is not claimed by these mock-hook tests.
