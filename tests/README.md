@@ -54,3 +54,16 @@ Still required before major integration (contract §5 P0): the same cases
 against the actual Core/Agriculture/Cloud implementation, real IndexedDB
 interrupted/quota behaviour in a browser, owner-only RLS verification, and
 old/new build coexistence with a real v1 save. Unknown results are not green.
+
+## Actual cross-module pack
+
+`tests/test-actual-cross-module.mjs` exercises the actual lane modules
+(`src/core`, `src/visuals`, `src/agriculture`, `src/interface`) in an
+integrated tree. Assertions are normative contract behaviour, not
+characterisation: exit code 1 while any P0 seam fails. First run
+2026-12-29 against Core `fdd08183`, Visuals `b4ae03a7`, Agriculture
+`c030b250`, Interface `df2fa89c`: 3 passed, 11 failed (Son247/248 P0:
+`core/move` name, extra-payload schema enforcement, owned-namespace
+handler/system isolation, renderer invocation + `visuals.main` boot
+CONFLICT, contract-valid initial agriculture state, fail-closed
+hydration, Interface slash command names).
