@@ -14,14 +14,14 @@
 </style></head>
 <body>
 <canvas id="world" aria-label="Interactive isometric farm"></canvas>
-<div id="top"><div class="brand panel"><div class="brandicon">M</div><div><b>MiniVerse</b><small>AGRICULTURE 0.0.2 · EXPERIMENTAL</small></div></div><div class="stats panel"><div class="stat"><small>BALANCE</small><strong class="gold" id="cash">$240</strong></div><div class="stat"><small>DAY <span id="day">1</span></small><strong id="clock">08:00</strong></div><div class="stat weather"><small>WEATHER</small><strong id="weather">☀ Clear</strong></div></div></div>
+<div id="top"><div class="brand panel"><div class="brandicon">M</div><div><b>MiniVerse</b><small>AGRICULTURE 0.0.3 · EXPERIMENTAL</small></div></div><div class="stats panel"><div class="stat"><small>BALANCE</small><strong class="gold" id="cash">$240</strong></div><div class="stat"><small>DAY <span id="day">1</span></small><strong id="clock">08:00</strong></div><div class="stat weather"><small>WEATHER</small><strong id="weather">☀ Clear</strong></div></div></div>
 <div class="help"><strong>Willow Creek</strong><span id="hint">Choose a tool and tap a soil plot.</span></div>
 <button id="toggle" class="mobiletoggle" aria-label="Farm panel">☷</button>
 <aside id="side" class="panel"><div class="heading"><strong>Your farm</strong><span class="tiny" id="saveText">Local save</span></div><div class="person"><button data-character="Ren" class="active"><span class="avatar">R</span>Ren</button><button data-character="Calla"><span class="avatar calla">C</span>Calla</button></div><div class="divider"></div><small>OBJECTIVE</small><div class="mission">First harvest</div><div class="progress"><i id="missionBar" style="width:0"></i></div><div class="tiny" id="missionCount">Harvest 0 of 5 crops</div><div class="divider"></div><small>INVENTORY</small><div class="item"><span>🌱 Wheat seeds</span><b id="seeds">8</b></div><div class="item"><span>🌾 Wheat</span><b id="wheat">0</b></div><div class="market"><button id="buy">Buy 5 seeds · $15</button><button id="sell">Sell wheat · $12 each</button></div><div class="divider"></div><button id="info" style="width:100%">Build notes & help</button><div class="mv-account"><strong>Private cloud account</strong><p id="mvStatus" role="status">Sign in required</p><button id="mvSync">Sync now</button><button id="mvExport">Export backup</button><button id="mvLogout">Sign out</button></div></aside>
 <div class="camera panel"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="rotate" aria-label="Rotate camera">⟳</button><button id="resetView" aria-label="Reset camera">⌂</button></div>
 <div class="dock panel" id="dock"><button data-tool="move" class="active"><span class="symbol">👣</span>Move</button><button data-tool="plant"><span class="symbol">🌱</span>Plant</button><button data-tool="water"><span class="symbol">💧</span>Water</button><button data-tool="harvest"><span class="symbol">🌾</span>Harvest</button><button data-tool="market"><span class="symbol">🛒</span>Market</button></div>
-<div class="toast" id="toast"></div><div class="foot">MINIVERSE / 0.0.2 <span>· Experimental / private login</span></div>
-<div class="modal" id="modal" hidden><section class="modalcontent panel"><h2>MiniVerse Agriculture 0.0.2</h2><p>Experimental · Private login and save sync · 29 December 2026</p><p>Tap a plot with Plant, then Water. Watered wheat matures after roughly 12 seconds of active play. Harvest it and sell your crops at the market. Rotate and zoom the farm at any time.</p><p>Your account stores progress locally and syncs it to your private cloud save. Changes: owner login, revision-checked cloud sync, offline recovery and backup export. Same-tab reload can remember the active account when enabled. Multiplayer, livestock and machinery are not implemented. Ren and Calla remain temporary stylised stand-ins. Reload this page to receive new releases.</p><button id="closeModal">Back to farm</button></section></div>
+<div class="toast" id="toast"></div><div class="foot">MINIVERSE / 0.0.3 <span>· Experimental / private login</span></div>
+<div class="modal" id="modal" hidden><section class="modalcontent panel"><h2>MiniVerse Agriculture 0.0.3</h2><p>Experimental · Private login and save sync · 29 December 2026</p><p>Tap a plot with Plant, then Water. Watered wheat matures after roughly 12 seconds of active play. Harvest it and sell your crops at the market. Rotate and zoom the farm at any time.</p><p>Your account stores progress locally and syncs it to your private cloud save. Changes: browser login transport compatibility, clearer connection errors, owner login, revision-checked cloud sync, offline recovery and backup export. Same-tab reload can remember the active account when enabled. Multiplayer, livestock and machinery are not implemented. Ren and Calla remain temporary stylised stand-ins. Reload this page to receive new releases.</p><button id="closeModal">Back to farm</button></section></div>
 <div class="modal" id="marketModal" hidden><section class="modalcontent panel"><h2>Willow Market</h2><p>Balance: <b id="marketCash">$240</b></p><div class="item"><span>🌱 Wheat seeds × 5</span><button id="buyMobile">Buy $15</button></div><div class="item"><span>🌾 Sell all wheat</span><button id="sellMobile">Sell $12 each</button></div><button id="closeMarket">Back to farm</button></section></div>
 <script>window.MINIVERSE_PUBLIC_CONFIG={"url":"https://feitlovwrmxrmccvyeax.supabase.co","key":"sb_publishable_Kx_5RxY7tl1YHGXedtWCLg_MfPEgrLy"};
 /* MiniVerse owner-only save lane. No external SDK, secrets or permanent tokens. */
@@ -41,16 +41,21 @@ function migrateV1(s,{id=worldId,revision=0}={}){
  // Legacy uses elapsed seconds. One simulation tick = 1/1000 second; keep original exact fractional elapsed value for reversibility.
  return {schemaVersion:2,worldId:id,revision,tick:Math.floor(s.tick*1000),seed:0,activeCharacter:s.character,positions:Object.fromEntries(["Ren","Calla"].map(c=>[c,{x:s.positions[c].x,z:s.positions[c].y}])),plots:Object.fromEntries(Object.entries(s.plots).map(([id,p])=>{let [x,z]=id.split(",").map(Number);return[id,{x,z,cropId:p.crop,watered:p.water,growth:p.growth}]})),inventory:{wheatSeed:s.seeds,wheat:s.wheat},economy:{coins:s.cash},statistics:{harvests:s.harvests},entities:{},settings:{legacyElapsedSeconds:s.tick}};
 }
-class CloudError extends Error{constructor(message,status=0){super(message);this.status=status}}
+class CloudError extends Error{constructor(message,status=0,code="cloud"){super(message);this.status=status;this.code=code}}
 class Api{
- constructor(config,fetcher=fetch,sessionStorage=null){if(!config||!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Cloud configuration unavailable.");this.url=config.url;this.key=config.key;this.fetcher=fetcher;this.session=null;this.sessionStorage=sessionStorage;this.sessionKey="miniverse.auth.tab:"+this.url;this.remember=false;}
+ constructor(config,fetcher=globalThis.fetch,sessionStorage=null){if(!config||!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Cloud configuration unavailable.");this.url=config.url;this.key=config.key;if(typeof fetcher!=="function")throw Error("Browser network API unavailable.");this.fetcher=fetcher.bind(globalThis);this.session=null;this.sessionStorage=sessionStorage;this.sessionKey="miniverse.auth.tab:"+this.url;this.remember=false;}
  async request(path,{method="GET",body,auth=false,prefer}={}){
   const headers={apikey:this.key,Accept:"application/json"};if(body!==undefined)headers["Content-Type"]="application/json";
   if(auth){await this.ensure();headers.Authorization="Bearer "+this.session.access_token}
   if(prefer)headers.Prefer=prefer;
   let response;const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
   try{response=await this.fetcher(this.url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal:abort.signal});}
-  catch{throw new CloudError("Network unavailable; local progress kept.");}finally{clearTimeout(timeout);}
+  catch(err){
+   const signingIn=path.startsWith("/auth/v1/token?grant_type=password"), timedOut=abort.signal.aborted||err?.name==="AbortError";
+   if(timedOut)throw new CloudError(signingIn?"Login timed out. Please retry.":"Cloud request timed out; local progress kept.",0,"timeout");
+   if(err?.name==="TypeError")throw new CloudError(signingIn?"Cannot reach the login service (browser/network). Check connection and retry.":"Cloud connection failed (browser/network); local progress kept.",0,"browser_network");
+   throw new CloudError(signingIn?"Login service unavailable. Please retry.":"Cloud connection unavailable; local progress kept.",0,"network");
+  }finally{clearTimeout(timeout);}
   if(!response.ok)throw new CloudError(response.status===401?"Session expired. Sign in again.":response.status===403?"This account has no save access.":response.status===409?"Cloud save conflict.":response.status===429?"Cloud rate limit; retry later.":"Cloud request failed ("+response.status+").",response.status);
   if(response.status===204)return null;try{return await response.json()}catch{throw new CloudError("Cloud returned an unexpected response.");}
  }
@@ -213,7 +218,7 @@ const mvForm=document.getElementById("mvForm");
 try {
  const cfg=window.MINIVERSE_PUBLIC_CONFIG;
  mvController=new MiniVerseCloud.Controller({
-  api:new MiniVerseCloud.Api(cfg,fetch,sessionStorage),storage:localStorage,fresh,onState:mvApply,onStatus:mvStatus,
+  api:new MiniVerseCloud.Api(cfg,globalThis.fetch,sessionStorage),storage:localStorage,fresh,onState:mvApply,onStatus:mvStatus,
   onConflict:()=>{mvDialogs.conflict.hidden=false;}
  });
  const legacyAvailable=!!localStorage.getItem(MiniVerseCloud.legacyKey);
