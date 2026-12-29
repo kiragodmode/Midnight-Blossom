@@ -20,6 +20,7 @@ export const TILE_W = 64;
 export const TILE_H = 32;
 export const TICK_MS = 50; // 20 ticks/sec
 export const MAX_TICKS_PER_FRAME = 5; // excess real-time backlog discarded
+export const MAX_PENDING_TICKS = 25; // bound on scheduled-but-undurable ticks
 export const SUBUNITS = 1000; // integer subunits per tile
 export const MAP_SUBUNITS = GRID_SIZE * SUBUNITS; // 12000
 export const MOVE_PER_TICK = 135;
@@ -51,6 +52,27 @@ export function canonical(x) {
   if (x && typeof x === "object" && Object.getPrototypeOf(x) === Object.prototype)
     return "{" + Object.keys(x).sort().map((k) => JSON.stringify(k) + ":" + canonical(x[k])).join(",") + "}";
   throw new Error("INVALID_PAYLOAD");
+}
+
+// Stable, bounded, opaque operation IDs (Son255): Cloud requires
+// /^[A-Za-z0-9_-]{1,64}$/; colon-joined IDs were rejected. Deterministic
+// double cyrb53 hash scoped by world+kind+key, so an idempotent retry
+// replays the exact same ID and distinct worlds/commands/ticks differ.
+export function operationId(kind, worldId, key) {
+  const str = `${worldId}\0${kind}\0${key}`;
+  const hash = (seed) => {
+    let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+  };
+  const tag = kind === "tick" ? `mv-tick${key}-` : "mv-cmd-";
+  return (tag + hash(0) + hash(1)).slice(0, 64);
 }
 
 // Isometric transforms (float allowed for camera/interpolation only).
@@ -294,6 +316,7 @@ function movementSystem(d) {
 
 export function createCore(options = {}) {
   let state = initialWorld(options.initialState);
+  let published = clone(state); // durable-only view when persistence hooks exist
   let initialized = false, paused = false, visible = true;
   let accumulatorMs = 0, eventSeq = 0, queueSeq = 0;
   const commands = new Map(); // type -> handler(ownedWorld, payload, snapshot)
@@ -439,6 +462,7 @@ export function createCore(options = {}) {
     const commit = deepFreeze({
       appliedTick, commandRevision: state.commandRevision,
       snapshot: clone(state),
+      commands: done.map(({ entry }) => clone(entry.command)),
       receipts: done.map(({ receipt }) => ({ ...receipt })),
     });
     let committed = true;
@@ -470,6 +494,7 @@ export function createCore(options = {}) {
         commitOwned(sys.namespace, next);
     }
     state = { ...state, tick: state.tick + 1 };
+    published = clone(state);
     emit("state:changed", {}); // one state event after commit
   }
 
@@ -481,7 +506,7 @@ export function createCore(options = {}) {
   // post-system snapshot at T+1 before the tick becomes visible. No
   // concurrent ticks; update()/advanceTime() return immediately so render
   // stays responsive, flush() awaits the chain. operationIds are stable
-  // (`<worldId>:command:<id>`, `<worldId>:tick:<T+1>`) so a retry after an
+  // bounded opaque IDs (operationId()) so a retry after an
   // ambiguous throw/reject replays the exact same commit for Cloud dedupe:
   // the receipt/tick stays pending (save:status "pending") until a retry
   // triggered by flush()/update() succeeds. commitCommand returning false
@@ -518,8 +543,8 @@ export function createCore(options = {}) {
       const preState = state, preReceipts = new Map(receipts);
       const receipt = applyCommand(entry);
       const commit = deepFreeze({
-        operationId: `${state.worldId}:command:${entry.command.id}`,
-        kind: "command", appliedTick,
+        operationId: operationId("command", state.worldId, entry.command.id),
+        kind: "command", appliedTick, command: clone(entry.command),
         commandRevision: state.commandRevision,
         snapshot: clone(state), receipt: { ...receipt },
         receipts: [{ ...receipt }], fingerprint: entry.fingerprint,
@@ -537,6 +562,9 @@ export function createCore(options = {}) {
         resolveEntry(entry, rejected);
       } else {
         lastCommit = commit;
+        // Publish only once this command is durable; with no command hook
+        // the tick commit is the durability boundary, so hold preview.
+        if (typeof commandHook === "function") published = clone(state);
         resolveEntry(entry, receipt);
       }
     }
@@ -551,7 +579,7 @@ export function createCore(options = {}) {
     }
     if (typeof options.commitTick === "function") {
       const tickCommit = deepFreeze({
-        operationId: `${state.worldId}:tick:${appliedTick + 1}`,
+        operationId: operationId("tick", state.worldId, appliedTick + 1),
         kind: "tick", appliedTick, tick: appliedTick + 1,
         commandRevision: state.commandRevision,
         snapshot: { ...clone(state), tick: appliedTick + 1 },
@@ -560,12 +588,21 @@ export function createCore(options = {}) {
       lastTickCommit = tickCommit;
     }
     state = { ...state, tick: appliedTick + 1 };
+    published = clone(state); // tick durable (or no tick hook): now visible
     emit("state:changed", {});
   }
+  let pendingTicks = 0; // scheduled-but-not-yet-durable ticks (bounded)
   function scheduleTicks(steps, prev, alpha) {
     triggerRetry();
+    // Bound the backlog: excess scheduled ticks are discarded, never
+    // queued unboundedly behind a blocked/ambiguous commit (Son255).
+    steps = Math.min(steps, Math.max(0, MAX_PENDING_TICKS - pendingTicks));
+    if (steps === 0) return tickChain;
+    pendingTicks += steps;
     tickChain = tickChain.then(async () => {
-      for (let i = 0; i < steps; i++) await runTickAsync();
+      for (let i = 0; i < steps; i++) {
+        try { await runTickAsync(); } finally { pendingTicks--; }
+      }
       render(prev, alpha);
     }).catch(() => { /* hook failures held inside; never break chain */ });
     return tickChain;
@@ -574,7 +611,7 @@ export function createCore(options = {}) {
   // Render callbacks: previous/current immutable snapshots + alpha, in
   // registration order; renderer errors never mutate authoritative state.
   function render(prev, alpha) {
-    const current = deepFreeze(clone(state));
+    const current = deepFreeze(clone(hasPersistence ? published : state));
     for (const draw of renderers.values()) {
       try { draw(prev, current, alpha); } catch { /* renderer-owned failure */ }
     }
@@ -619,7 +656,7 @@ export function createCore(options = {}) {
         content: Object.freeze({}),
       });
     },
-    getSnapshot() { return deepFreeze(clone(state)); },
+    getSnapshot() { return deepFreeze(clone(hasPersistence ? published : state)); },
     getState() { return api.getSnapshot(); },
     getReceipts() { return clone([...receipts.values()]); },
     // Last explicit appliedTick commit snapshot (pre-system), or null.
@@ -627,13 +664,14 @@ export function createCore(options = {}) {
     getTickCommit() { return lastTickCommit; },
     // Ambiguous persistence write awaiting idempotent retry, or null.
     getPersistencePending() { return persistencePending; },
+    getPendingTickBacklog() { return pendingTicks; },
     // Trigger any pending-commit retry and await all scheduled ticks.
     async flush() { triggerRetry(); await tickChain; return api.getSnapshot(); },
     whenIdle() { return api.flush(); },
     render(alpha = 0) {
       if (!initialized) return;
       const a = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
-      render(deepFreeze(clone(state)), a);
+      render(deepFreeze(clone(hasPersistence ? published : state)), a);
     },
     subscribe(event, fn) {
       if (!listeners.has(event) || typeof fn !== "function") return () => {};
@@ -688,7 +726,7 @@ export function createCore(options = {}) {
     update(dtTicks) {
       if (!initialized || paused || !visible || !isInt(dtTicks) || dtTicks <= 0)
         return api.getSnapshot();
-      const prev = deepFreeze(clone(state));
+      const prev = deepFreeze(clone(hasPersistence ? published : state));
       const steps = Math.min(dtTicks, MAX_TICKS_PER_FRAME);
       if (hasPersistence) { scheduleTicks(steps, prev, 0); render(prev, 0); }
       else { for (let i = 0; i < steps; i++) runTick(); render(prev, 0); }
@@ -698,7 +736,7 @@ export function createCore(options = {}) {
     advanceTime(elapsedMs) {
       if (!initialized || paused || !visible || !Number.isFinite(elapsedMs) || elapsedMs < 0)
         return api.getSnapshot();
-      const prev = deepFreeze(clone(state));
+      const prev = deepFreeze(clone(hasPersistence ? published : state));
       accumulatorMs += elapsedMs;
       const steps = Math.min(Math.floor(accumulatorMs / TICK_MS), MAX_TICKS_PER_FRAME);
       accumulatorMs = steps === MAX_TICKS_PER_FRAME ? 0 : accumulatorMs - steps * TICK_MS;

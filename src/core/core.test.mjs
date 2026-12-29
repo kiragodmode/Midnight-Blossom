@@ -393,11 +393,11 @@ test("P0 async: ambiguous reject holds pending, flush retries same operationId",
   c.update(1);
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(resolved, false);
-  assert.equal(c.getPersistencePending().operationId, "miniverse-local:command:x");
+  assert.match(c.getPersistencePending().operationId, /^[A-Za-z0-9_-]{1,64}$/);
   assert.equal(c.getSnapshot().tick, 0);
   await c.flush(); // idempotent retry, exact same operationId
   assert.equal((await p).status, "accepted");
-  assert.deepEqual(seen, ["miniverse-local:command:x", "miniverse-local:command:x", "tick"]);
+  assert.equal(seen[0], seen[1]); assert.match(seen[0], /^[A-Za-z0-9_-]{1,64}$/); assert.equal(seen[2], "tick");
   assert.equal(c.getPersistencePending(), null);
   assert.equal(c.getSnapshot().tick, 1);
 });
@@ -435,4 +435,46 @@ test("P0 async: commitTick delay keeps tick invisible until durable", async () =
   release();
   await c.flush();
   assert.equal(c.getSnapshot().tick, 1);
+});
+
+test("Son255: opaque operationIds, exact command envelope, durable-only publish", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const commits = [];
+  const c = createCore({
+    commitCommand: async (commit) => { commits.push(commit); await gate; },
+    commitTick: async (commit) => { commits.push(commit); },
+  });
+  await c.init();
+  const command = cmd("sel-1", "core/select-character", { character: "Calla" });
+  const p = c.dispatch(command);
+  c.update(1);
+  await new Promise((r) => setTimeout(r, 20));
+  // Command applied internally but NOT durable: published view still Ren.
+  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Ren");
+  assert.equal(commits.length, 1);
+  assert.match(commits[0].operationId, /^[A-Za-z0-9_-]{1,64}$/);
+  assert.deepEqual(commits[0].command, command); // exact command in envelope
+  release();
+  assert.equal((await p).status, "accepted");
+  await c.flush();
+  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Calla");
+  const tick = commits.find((x) => x.kind === "tick");
+  assert.match(tick.operationId, /^[A-Za-z0-9_-]{1,64}$/);
+  assert.ok(tick.operationId.includes("tick1"));
+  assert.notEqual(tick.operationId, commits[0].operationId);
+});
+
+test("Son255: pending tick backlog bounded behind blocked commit", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  let first = true;
+  const c = createCore({ commitTick: async () => { if (first) { first = false; await gate; } } });
+  await c.init();
+  for (let i = 0; i < 20; i++) c.update(5); // would queue 100 unbounded
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(c.getPendingTickBacklog() <= 25, `backlog ${c.getPendingTickBacklog()}`);
+  assert.equal(c.getSnapshot().tick, 0); // nothing durable yet
+  release();
+  await c.flush();
+  assert.equal(c.getSnapshot().tick, 25); // capped total, excess discarded
+  assert.equal(c.getPendingTickBacklog(), 0);
 });
