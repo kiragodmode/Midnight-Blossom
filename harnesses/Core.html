@@ -13,8 +13,8 @@
 </head>
 <body>
 <h1>MiniVerse Core harness</h1>
-<p>Atlas lane, contract v0.2. Click a tile to dispatch <code>core/move</code> (integer subunits) for the active
-character. Duplicate/stale fixtures are exercised by the self-test. No network, no save writes:
+<p>Atlas lane, contract v0.2.1 (Core namespace2). Click a tile to dispatch <code>core/move</code> (integer subunits)
+for the locally selected slot (ren/calla; selection is a local preference, never world authority). Duplicate/stale fixtures are exercised by the self-test. No network, no save writes:
 the legacy key <code>miniverse.agriculture.save.v1</code> is never touched here.</p>
 <canvas id="view" width="800" height="420"></canvas>
 <div>
@@ -33,9 +33,10 @@ const camera = { x: 400, y: 30 };
 const out = document.getElementById("out");
 const ctx = document.getElementById("view").getContext("2d");
 let cmdSeq = 0;
+let localSlot = "ren"; // device-local preference only (v0.2.1)
 const dispatch = (type, payload) => {
   const p = core.dispatch({ id: `harness-${++cmdSeq}`, worldId: core.getState().worldId,
-    actorId: "harness", type, payload,
+    actorId: localSlot, type, payload,
     expectedCommandRevision: core.getState().commandRevision });
   core.update(1); // commands apply FIFO at tick start
   return p;
@@ -56,12 +57,12 @@ function render() {
   for (const [name, pos] of Object.entries(d.positions)) {
     const p = tileToScreen(pos.x / 1000, pos.z / 1000, camera);
     ctx.beginPath(); ctx.arc(p.x, p.y - 10, 10, 0, Math.PI * 2);
-    ctx.fillStyle = name === d.activeCharacter ? "#14b8a6" : "#94a3b8"; ctx.fill();
+    ctx.fillStyle = name === localSlot ? "#14b8a6" : "#94a3b8"; ctx.fill();
     ctx.fillStyle = "#e8eef2"; ctx.fillText(name, p.x - 12, p.y - 26);
   }
   out.textContent = JSON.stringify(
     { tick: s.tick, commandRevision: s.commandRevision, storageRevision: s.storageRevision,
-      activeCharacter: s.modules.core.data.activeCharacter, positions: s.modules.core.data.positions },
+      localSlot, positions: s.modules.core.data.positions },
     null, 2);
 }
 core.subscribe("state:changed", render);
@@ -73,9 +74,9 @@ document.getElementById("view").addEventListener("click", (ev) => {
                          (ev.clientY - r.top) * (420 / r.height), camera);
   dispatch("core/move", { x: Math.floor(t.x) * 1000 + 500, z: Math.floor(t.z) * 1000 + 500 });
 });
-document.getElementById("select").onclick = () =>
-  dispatch("core/select-character",
-    { character: core.getState().modules.core.data.activeCharacter === "Ren" ? "Calla" : "Ren" });
+document.getElementById("select").onclick = () => {
+  localSlot = localSlot === "ren" ? "calla" : "ren"; render();
+};
 document.getElementById("tick").onclick = () => core.update(5);
 document.getElementById("pause").onclick = () => core.setPaused(!core.isPaused());
 document.getElementById("selftest").onclick = async () => {
@@ -83,7 +84,7 @@ document.getElementById("selftest").onclick = async () => {
   const checks = [];
   const check = (name, ok) => checks.push(`${ok ? "PASS" : "FAIL"} ${name}`);
   const cmd = (id, type, payload, extra = {}) =>
-    ({ id, worldId: "miniverse-local", actorId: "harness", type, payload, ...extra });
+    ({ id, worldId: "miniverse-local", actorId: "ren", type, payload, ...extra });
   const p = c.dispatch(cmd("s1", "core/move", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }));
   c.update(1);
   check("core-move accepted", (await p).status === "accepted");

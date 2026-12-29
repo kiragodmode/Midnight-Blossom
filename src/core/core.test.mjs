@@ -6,13 +6,13 @@ import {
 } from "./core.js";
 
 const cmd = (id, type, payload, extra = {}) =>
-  ({ id, worldId: "miniverse-local", actorId: "local", type, payload, ...extra });
+  ({ id, worldId: "miniverse-local", actorId: "ren", type, payload, ...extra });
 // dispatch queues FIFO; applied at next tick start
 const apply = async (c, command) => { const p = c.dispatch(command); c.update(1); return p; };
 
-test("manifest matches contract v0.2", () => {
+test("manifest matches contract v0.2.1", () => {
   assert.deepEqual({ ...manifest, dependencies: { ...manifest.dependencies } },
-    { id: "core", version: "0.2.0", apiVersion: "0.2", dependencies: {}, stateNamespace: "core" });
+    { id: "core", version: "0.2.1", apiVersion: "0.2", dependencies: {}, stateNamespace: "core" });
   assert.equal(TICK_MS, 50);
   assert.equal(MAX_TICKS_PER_FRAME, 5);
 });
@@ -30,8 +30,8 @@ test("world shape: split tick/command/storage revisions, integer positions", asy
   const s = c.getSnapshot();
   assert.equal(s.schemaVersion, 2);
   assert.deepEqual([s.tick, s.commandRevision, s.storageRevision], [0, 0, 0]);
-  assert.deepEqual(s.modules.core.data.positions.Ren, { x: 5000, z: 5000 });
-  const r = await apply(c, cmd("a", "core/select-character", { character: "Calla" },
+  assert.deepEqual(s.modules.core.data.positions.ren, { x: 5000, z: 5000 });
+  const r = await apply(c, cmd("a", "core/move", { x: 6000, z: 5000 },
     { expectedCommandRevision: 0 }));
   assert.deepEqual({ ...r }, { commandId: "a", status: "accepted", appliedTick: 0, commandRevision: 1 });
   assert.equal(c.getSnapshot().tick, 1); // tick advanced independently
@@ -42,9 +42,9 @@ test("core-move: integer movement 135/tick, snap and clear target", async () => 
   const c = createCore(); await c.init();
   await apply(c, cmd("m", "core/move", { x: 5270, z: 5000 }));
   // applied at tick0 start, movement system same tick: 5000->5135
-  assert.deepEqual(c.getSnapshot().modules.core.data.positions.Ren, { x: 5135, z: 5000 });
+  assert.deepEqual(c.getSnapshot().modules.core.data.positions.ren, { x: 5135, z: 5000 });
   c.update(1);
-  assert.deepEqual(c.getSnapshot().modules.core.data.positions.Ren, { x: 5270, z: 5000 });
+  assert.deepEqual(c.getSnapshot().modules.core.data.positions.ren, { x: 5270, z: 5000 });
   assert.deepEqual(c.getSnapshot().modules.core.data.movementTargets, {});
   assert.deepEqual(moveStep({ x: 0, z: 0 }, { x: 300, z: 400 }), { x: 81, z: 108 });
   assert.deepEqual(moveStep({ x: 11900, z: 0 }, { x: 12000, z: 0 }), { x: 12000, z: 0 });
@@ -52,9 +52,9 @@ test("core-move: integer movement 135/tick, snap and clear target", async () => 
 
 test("duplicate id+same fingerprint returns exact receipt even when stale", async () => {
   const c = createCore(); await c.init();
-  const first = await apply(c, cmd("dup", "core/select-character", { character: "Calla" },
+  const first = await apply(c, cmd("dup", "core/move", { x: 6000, z: 5000 },
     { expectedCommandRevision: 0 }));
-  const again = await c.dispatch(cmd("dup", "core/select-character", { character: "Calla" },
+  const again = await c.dispatch(cmd("dup", "core/move", { x: 6000, z: 5000 },
     { expectedCommandRevision: 0 }));
   assert.equal(again, first);
   assert.equal(c.getSnapshot().commandRevision, 1);
@@ -62,44 +62,43 @@ test("duplicate id+same fingerprint returns exact receipt even when stale", asyn
 
 test("same id differing fingerprint rejects COMMAND_ID_REUSE, original kept", async () => {
   const c = createCore(); await c.init();
-  const first = await apply(c, cmd("dup", "core/select-character", { character: "Calla" }));
-  const reuse = await c.dispatch(cmd("dup", "core/select-character", { character: "Ren" }));
+  const first = await apply(c, cmd("dup", "core/move", { x: 6000, z: 5000 }));
+  const reuse = await c.dispatch(cmd("dup", "core/move", { x: 7000, z: 5000 }));
   assert.equal(reuse.status, "rejected");
   assert.equal(reuse.errorCode, "COMMAND_ID_REUSE");
-  assert.equal(await c.dispatch(cmd("dup", "core/select-character", { character: "Calla" })), first);
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Calla");
+  assert.equal(await c.dispatch(cmd("dup", "core/move", { x: 6000, z: 5000 })), first);
+  assert.equal(c.getSnapshot().commandRevision, 1);
 });
 
 test("receipts survive restart via export/restore (durable lookup)", async () => {
   const a = createCore(); await a.init();
-  const first = await apply(a, cmd("x", "core/select-character", { character: "Calla" }));
+  const first = await apply(a, cmd("x", "core/move", { x: 6000, z: 5000 }));
   const b = createCore({ receipts: a.getReceipts() }); await b.init();
-  const again = await b.dispatch(cmd("x", "core/select-character", { character: "Calla" }));
+  const again = await b.dispatch(cmd("x", "core/move", { x: 6000, z: 5000 }));
   assert.deepEqual({ ...again }, { ...first });
   assert.equal(b.getSnapshot().commandRevision, 0); // not re-applied
 });
 
 test("stale expectedCommandRevision rejects STALE_REVISION, no state change", async () => {
   const c = createCore(); await c.init();
-  await apply(c, cmd("a", "core/select-character", { character: "Calla" }));
-  const r = await apply(c, cmd("b", "core/select-character", { character: "Ren" },
+  await apply(c, cmd("a", "core/move", { x: 6000, z: 5000 }));
+  const r = await apply(c, cmd("b", "core/move", { x: 7000, z: 5000 },
     { expectedCommandRevision: 0 }));
   assert.equal(r.errorCode, "STALE_REVISION");
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Calla");
   assert.equal(c.getSnapshot().commandRevision, 1);
 });
 
 test("invalid payloads, unknown command, wrong world, non-integer target", async () => {
   const c = createCore(); await c.init();
   assert.equal((await apply(c, cmd("u", "agriculture/plant", {}))).errorCode, "INVALID_PAYLOAD");
-  assert.equal((await apply(c, cmd("v", "core/select-character", { character: "Nobody" }))).errorCode,
-    "INVALID_PAYLOAD");
+  assert.equal((await apply(c, cmd("v", "core/select-character", { character: "calla" }))).errorCode,
+    "UNAUTHORIZED"); // legacy-only, forbidden for shared gameplay
   assert.equal((await apply(c, cmd("w", "core/move", { x: 12001, z: 0 }))).errorCode,
     "INVALID_PAYLOAD");
   assert.equal((await apply(c, cmd("x", "core/move", { x: 1.5, z: 0 }))).errorCode,
     "INVALID_PAYLOAD");
   assert.equal((await c.dispatch({ type: "core/move", payload: {} })).errorCode, "INVALID_PAYLOAD");
-  assert.equal((await apply(c, { ...cmd("y", "core/select-character", { character: "Ren" }),
+  assert.equal((await apply(c, { ...cmd("y", "core/move", { x: 1, z: 1 }),
     worldId: "other" })).errorCode, "INVALID_PAYLOAD");
   assert.equal(c.getSnapshot().commandRevision, 0);
 });
@@ -107,22 +106,23 @@ test("invalid payloads, unknown command, wrong world, non-integer target", async
 test("FIFO queue order at tick start; promise resolves on apply not queue", async () => {
   const c = createCore(); await c.init();
   let resolved = 0;
-  const p1 = c.dispatch(cmd("1", "core/select-character", { character: "Calla" })).then((r) => (resolved++, r));
+  const p1 = c.dispatch({ ...cmd("1", "core/move", { x: 6000, z: 6000 }), actorId: "calla" }).then((r) => (resolved++, r));
   const p2 = c.dispatch(cmd("2", "core/move", { x: 6000, z: 6000 })).then((r) => (resolved++, r));
   await Promise.resolve();
   assert.equal(resolved, 0); // merely queued
   c.update(1);
   const [r1, r2] = await Promise.all([p1, p2]);
   assert.deepEqual([r1.commandRevision, r2.commandRevision], [1, 2]);
-  // core-move applied to Calla (selected first in FIFO order)
-  assert.ok(c.getSnapshot().modules.core.data.movementTargets.Calla);
+  // each core/move applied to its verified actor only
+  assert.ok(c.getSnapshot().modules.core.data.movementTargets.calla);
+  assert.ok(c.getSnapshot().modules.core.data.movementTargets.ren);
 });
 
 test("registry: namespace ownership, duplicates, freeze after boot", async () => {
   const c = createCore();
   c.registerModule({
     manifest: { id: "agriculture", version: "0.2.0", apiVersion: "0.2",
-      dependencies: { core: "0.2.0" }, stateNamespace: "agriculture" },
+      dependencies: { core: "0.2.1" }, stateNamespace: "agriculture" },
     register(registry) {
       registry.registerCommand("agriculture/plant", {}, (owned, payload) =>
         payload.tileId
@@ -170,9 +170,9 @@ test("systems run priority asc then ID; one state event per tick", async () => {
   c.registerModule({
     manifest: { id: "zzz", version: "1", apiVersion: "0.2", dependencies: {} },
     register(r) {
-      r.registerSystem("zzz/b", 10, (w) => { order.push("b"); return w; });
-      r.registerSystem("zzz/a", 10, (w) => { order.push("a"); return w; });
-      r.registerSystem("zzz/first", 1, (w) => { order.push("first"); return w; });
+      r.registerSystem("zzz/b", 10, () => { order.push("b"); });
+      r.registerSystem("zzz/a", 10, () => { order.push("a"); });
+      r.registerSystem("zzz/first", 1, () => { order.push("first"); });
     },
     async init() {}, async dispose() {},
   });
@@ -199,7 +199,7 @@ test("storageRevision only after confirmed write CAS", async () => {
   const c = createCore(); await c.init();
   assert.deepEqual(c.confirmStorageWrite(9), { ok: false, errorCode: "STALE_REVISION" });
   assert.deepEqual(c.confirmStorageWrite(0), { ok: true, storageRevision: 1 });
-  await apply(c, cmd("a", "core/select-character", { character: "Calla" }));
+  await apply(c, cmd("a", "core/move", { x: 6000, z: 5000 }));
   assert.equal(c.getSnapshot().storageRevision, 1);
 });
 
@@ -231,7 +231,7 @@ test("isometric transforms round-trip; snapshot frozen", async () => {
 test("command replay deterministic at equal tick", async () => {
   const run = async () => {
     const c = createCore(); await c.init();
-    const p1 = c.dispatch(cmd("1", "core/select-character", { character: "Calla" }));
+    const p1 = c.dispatch({ ...cmd("1", "core/move", { x: 8000, z: 8000 }), actorId: "calla" });
     const p2 = c.dispatch(cmd("2", "core/move", { x: 8000, z: 8000 }));
     c.update(5); await Promise.all([p1, p2]);
     return JSON.stringify(c.getSnapshot());
@@ -270,17 +270,17 @@ test("P0 core/move normative; move-target and extra payload rejected", async () 
   assert.equal((await apply(c, cmd("b", "core/move-target", { x: 1, z: 1 }))).errorCode,
     "INVALID_PAYLOAD");
   assert.equal((await apply(c, cmd("c", "core/select-character",
-    { character: "Calla", extra: true }))).errorCode, "INVALID_PAYLOAD");
+    { character: "calla", extra: true }))).errorCode, "INVALID_PAYLOAD");
   assert.equal((await apply(c, cmd("d", "core/move", { x: 1, z: 1, extra: 1 }))).errorCode,
     "INVALID_PAYLOAD");
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Ren");
+  assert.equal("activeCharacter" in c.getSnapshot().modules.core.data, false);
 });
 
 test("P0 handler gets owned data only; full-world/cross-namespace return rejected", async () => {
   const c = createCore(); let seen;
   c.registerModule({
     manifest: { id: "agriculture", version: "0.2.0", apiVersion: "0.2",
-      dependencies: { core: "0.2.0" }, stateNamespace: "agriculture" },
+      dependencies: { core: "0.2.1" }, stateNamespace: "agriculture" },
     register(r) {
       r.registerCommand("agriculture/plant",
         { type: "object", properties: { tileId: { type: "string" } },
@@ -290,8 +290,8 @@ test("P0 handler gets owned data only; full-world/cross-namespace return rejecte
           if (payload.tileId === "evil")
             return { ok: true, state: { ...snapshot,
               modules: { ...snapshot.modules,
-                core: { version: 1, data: { ...snapshot.modules.core.data,
-                  activeCharacter: "Calla" } } } } };
+                core: { version: 2, data: { ...snapshot.modules.core.data,
+                  positions: { ren: { x: 0, z: 0 }, calla: { x: 0, z: 0 } } } } } } };
           return { ok: true, data: { ...owned, harvests: owned.harvests + 1 } };
         });
     },
@@ -307,7 +307,7 @@ test("P0 handler gets owned data only; full-world/cross-namespace return rejecte
     { tileId: "3,3", extra: true }))).errorCode, "INVALID_PAYLOAD"); // schema enforced
   assert.equal((await apply(c, cmd("p3", "agriculture/plant", { tileId: "evil" }))).errorCode,
     "CONFLICT");
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Ren"); // untouched
+  assert.deepEqual(c.getSnapshot().modules.core.data.positions.ren, { x: 5000, z: 5000 }); // untouched
 });
 
 test("P0 renderer invoked prev/current/alpha on update and advanceTime", async () => {
@@ -334,15 +334,15 @@ test("P0 commit snapshot pre-system; hook false rolls back; re-entrant next tick
   assert.equal(commits.length, 1);
   assert.equal(commits[0].appliedTick, 0);
   // snapshot taken before movement system: target set, position not yet moved
-  assert.deepEqual(commits[0].snapshot.modules.core.data.positions.Ren, { x: 5000, z: 5000 });
+  assert.deepEqual(commits[0].snapshot.modules.core.data.positions.ren, { x: 5000, z: 5000 });
   assert.deepEqual(c.getCommitSnapshot().receipts[0].status, "accepted");
 
   const blocked = createCore({ commitSnapshot: () => false });
   await blocked.init();
-  const q = blocked.dispatch(cmd("s", "core/select-character", { character: "Calla" }));
+  const q = blocked.dispatch(cmd("s", "core/move", { x: 9000, z: 5000 }));
   blocked.update(1);
   assert.equal((await q).errorCode, "CONFLICT");
-  assert.equal(blocked.getSnapshot().modules.core.data.activeCharacter, "Ren");
+  assert.deepEqual(blocked.getSnapshot().modules.core.data.movementTargets, {});
   assert.equal(blocked.getSnapshot().commandRevision, 0);
 });
 
@@ -359,7 +359,7 @@ test("P0 async: per-command await at T then commitTick T+1, serialized", async (
   });
   await c.init();
   let resolved = 0;
-  const p1 = c.dispatch(cmd("a", "core/select-character", { character: "Calla" }))
+  const p1 = c.dispatch({ ...cmd("a", "core/move", { x: 6000, z: 6000 }), actorId: "calla" })
     .then((r) => (resolved++, r));
   const p2 = c.dispatch(cmd("b", "core/move", { x: 6000, z: 5000 }));
   c.update(1); c.update(1); // concurrent update must not interleave ticks
@@ -388,7 +388,7 @@ test("P0 async: ambiguous reject holds pending, flush retries same operationId",
   });
   await c.init();
   let resolved = false;
-  const p = c.dispatch(cmd("x", "core/select-character", { character: "Calla" }))
+  const p = c.dispatch(cmd("x", "core/move", { x: 6000, z: 5000 }))
     .then((r) => (resolved = true, r));
   c.update(1);
   await new Promise((r) => setTimeout(r, 20));
@@ -411,16 +411,16 @@ test("P0 async: duplicate while pending shares receipt, hook once; false rolls b
     },
   });
   await c.init();
-  const p1 = c.dispatch(cmd("ok", "core/select-character", { character: "Calla" }));
-  const dup = c.dispatch(cmd("ok", "core/select-character", { character: "Calla" }));
-  const bad = c.dispatch(cmd("bad", "core/select-character", { character: "Ren" }));
+  const p1 = c.dispatch({ ...cmd("ok", "core/move", { x: 6000, z: 6000 }), actorId: "calla" });
+  const dup = c.dispatch({ ...cmd("ok", "core/move", { x: 6000, z: 6000 }), actorId: "calla" });
+  const bad = c.dispatch(cmd("bad", "core/move", { x: 7000, z: 5000 }));
   c.update(1);
   assert.equal((await p1).status, "accepted");
   assert.equal(await dup, await p1);
   assert.equal((await bad).errorCode, "CONFLICT");
   await c.flush();
   assert.deepEqual(commits, ["ok", "bad"]); // duplicate never re-committed
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Calla"); // ok stands
+  assert.ok(c.getSnapshot().modules.core.data.movementTargets.calla); // ok stands
   assert.equal(c.getSnapshot().commandRevision, 1);
 });
 
@@ -445,19 +445,19 @@ test("Son255: opaque operationIds, exact command envelope, durable-only publish"
     commitTick: async (commit) => { commits.push(commit); },
   });
   await c.init();
-  const command = cmd("sel-1", "core/select-character", { character: "Calla" });
+  const command = { ...cmd("sel-1", "core/move", { x: 6000, z: 6000 }), actorId: "calla" };
   const p = c.dispatch(command);
   c.update(1);
   await new Promise((r) => setTimeout(r, 20));
-  // Command applied internally but NOT durable: published view still Ren.
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Ren");
+  // Command applied internally but NOT durable: published view has no target.
+  assert.deepEqual(c.getSnapshot().modules.core.data.movementTargets, {});
   assert.equal(commits.length, 1);
   assert.match(commits[0].operationId, /^[A-Za-z0-9_-]{1,64}$/);
   assert.deepEqual(commits[0].command, command); // exact command in envelope
   release();
   assert.equal((await p).status, "accepted");
   await c.flush();
-  assert.equal(c.getSnapshot().modules.core.data.activeCharacter, "Calla");
+  assert.ok(c.getSnapshot().modules.core.data.movementTargets.calla);
   const tick = commits.find((x) => x.kind === "tick");
   assert.match(tick.operationId, /^[A-Za-z0-9_-]{1,64}$/);
   assert.ok(tick.operationId.includes("tick1"));
@@ -477,4 +477,91 @@ test("Son255: pending tick backlog bounded behind blocked commit", async () => {
   await c.flush();
   assert.equal(c.getSnapshot().tick, 25); // capped total, excess discarded
   assert.equal(c.getPendingTickBacklog(), 0);
+});
+
+// --- Contract v0.2.1 pin f7f83fea (plan REV7): Core namespace2 ---
+import { migrateCore1To2, validateCoreData, CHARACTER_IDS } from "./core.js";
+
+test("v0.2.1 namespace2: ren/calla slots, no activeCharacter, Core1 rejected", () => {
+  const w = initialWorld();
+  assert.equal(w.modules.core.version, 2);
+  assert.deepEqual(Object.keys(w.modules.core.data.positions), ["ren", "calla"]);
+  assert.equal("activeCharacter" in w.modules.core.data, false);
+  assert.ok(validateCoreData(w.modules.core.data));
+  assert.deepEqual([...CHARACTER_IDS], ["ren", "calla"]);
+  const core1 = initialWorld();
+  core1.modules.core = { version: 1, data: { activeCharacter: "Ren",
+    positions: { Ren: { x: 1, z: 2 }, Calla: { x: 3, z: 4 } }, movementTargets: {} } };
+  assert.equal(validateWorld(core1), false); // older readers/writers rejected
+});
+
+test("v0.2.1 migrateCore1To2: exact remap, preference local only", () => {
+  const { data, localPreference } = migrateCore1To2({
+    activeCharacter: "Calla",
+    positions: { Ren: { x: 111, z: 222 }, Calla: { x: 333, z: 444 } },
+    movementTargets: { Ren: { x: 500, z: 600 } } });
+  assert.deepEqual(data, { positions: { ren: { x: 111, z: 222 },
+    calla: { x: 333, z: 444 } }, movementTargets: { ren: { x: 500, z: 600 } } });
+  assert.equal(localPreference, "calla");
+  assert.ok(validateCoreData(data));
+  assert.throws(() => migrateCore1To2({ activeCharacter: "Ren" }), /INVALID_PAYLOAD/);
+});
+
+test("v0.2.1 actor-aware move: verified actor only, spoof/select rejected", async () => {
+  const c = createCore(); await c.init();
+  // Unverified actor cannot move anyone.
+  assert.equal((await apply(c, { ...cmd("a", "core/move", { x: 9000, z: 5000 }),
+    actorId: "local" })).errorCode, "UNAUTHORIZED");
+  // Payload cannot name a character.
+  assert.equal((await apply(c, cmd("b", "core/move",
+    { x: 9000, z: 5000, character: "calla" }))).errorCode, "INVALID_PAYLOAD");
+  // Both slots move concurrently in one tick, independently.
+  const p1 = c.dispatch(cmd("c", "core/move", { x: 5270, z: 5000 }));
+  const p2 = c.dispatch({ ...cmd("d", "core/move", { x: 5730, z: 5000 }), actorId: "calla" });
+  c.update(1);
+  assert.equal((await p1).status, "accepted");
+  assert.equal((await p2).status, "accepted");
+  const d = c.getSnapshot().modules.core.data;
+  assert.deepEqual(d.positions.ren, { x: 5135, z: 5000 });
+  assert.deepEqual(d.positions.calla, { x: 5865, z: 5000 });
+});
+
+test("v0.2.1 critical system throw aborts candidate, tick halts, surfaced", async () => {
+  const c = createCore();
+  c.registerModule({
+    manifest: { id: "agriculture", version: "0.2.1", apiVersion: "0.2",
+      dependencies: { core: "0.2.1" }, stateNamespace: "agriculture" },
+    register(r) { r.registerSystem("agriculture/boom", 10,
+      () => { throw new Error("growth exploded"); }); },
+    async init() {}, async dispose() {},
+  });
+  await c.init();
+  const events = [];
+  c.subscribe("save:status", (e) => events.push(e));
+  // Command at tick0 stands (durable seam), systems abort: no tick advance,
+  // movement from that tick rolled back with the candidate.
+  const r = await apply(c, cmd("m", "core/move", { x: 9000, z: 5000 }));
+  assert.equal(r.status, "accepted");
+  assert.equal(c.getSnapshot().tick, 0);
+  assert.deepEqual(c.getSnapshot().modules.core.data.positions.ren, { x: 5000, z: 5000 });
+  assert.deepEqual(c.getSystemError(),
+    { systemId: "agriculture/boom", tick: 0, message: "growth exploded" });
+  assert.equal(events.at(-1).status, "system-error");
+  c.update(5); // halted, never silently skips past the failure
+  assert.equal(c.getSnapshot().tick, 0);
+});
+
+test("v0.2.1 invalid system return aborts candidate (no silent skip)", async () => {
+  const c = createCore();
+  c.registerModule({
+    manifest: { id: "agriculture", version: "0.2.1", apiVersion: "0.2",
+      dependencies: { core: "0.2.1" }, stateNamespace: "agriculture" },
+    register(r) { r.registerSystem("agriculture/bad", 10, () => ({ nope: true })); },
+    async init() {}, async dispose() {},
+  });
+  await c.init();
+  c.update(1);
+  assert.equal(c.getSnapshot().tick, 0);
+  assert.equal(c.getSystemError().message, "INVALID_NAMESPACE_DATA");
+  assert.equal(c.getSnapshot().modules.agriculture.data.economy.coins, 240);
 });

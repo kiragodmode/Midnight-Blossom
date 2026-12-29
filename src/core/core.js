@@ -1,7 +1,11 @@
-// MiniVerse Core — module contract v0.2 (Atlas lane: src/core).
+// MiniVerse Core — module contract v0.2.1 (Atlas lane: src/core).
 // Exact contract: kiragodmode/Midnight-Blossom commit
-// 8a91552328f6fa1735d5f31133b998bcceea21c1 contracts/v0.2/ (README, types.d.ts,
-// schema.mjs). Deterministic: 20Hz tick, integer subunit movement, xorshift32,
+// f7f83fea0b81af23217c3999a51cad3c11b957a5 contracts/v0.2.1/ (plan
+// miniverse-operation-genesis-20261229 REV7), extending immutable base v0.2
+// 8a91552328f6fa1735d5f31133b998bcceea21c1. Core namespace version 2:
+// positions/targets indexed by stable slot IDs ren/calla, no global
+// activeCharacter; core/move acts only for the verified actor context.
+// Deterministic: 20Hz tick, integer subunit movement, xorshift32,
 // FIFO command queue applied at tick start, durable-receipt semantics
 // (in-memory store here; IndexedDB transaction is the Cloud lane boundary),
 // split tick/commandRevision/storageRevision, standard error codes.
@@ -9,7 +13,7 @@
 
 export const manifest = Object.freeze({
   id: "core",
-  version: "0.2.0",
+  version: "0.2.1",
   apiVersion: "0.2",
   dependencies: Object.freeze({}),
   stateNamespace: "core",
@@ -148,7 +152,26 @@ const PLOT_KEYS = [];
 for (let z = 3; z <= 5; z++) for (let x = 3; x <= 8; x++) PLOT_KEYS.push(`${x},${z}`);
 export const PLOT_TILE_IDS = Object.freeze([...PLOT_KEYS]);
 
+export const CHARACTER_IDS = Object.freeze(["ren", "calla"]); // slot 0, slot 1
+
 export function validateCoreData(d) {
+  // Core namespace v2 (contract v0.2.1): no activeCharacter; both slots
+  // always present, indexed by stable IDs.
+  if (!exactKeys(d, ["positions", "movementTargets"])) return false;
+  if (!exactKeys(d.positions, [...CHARACTER_IDS])) return false;
+  for (const c of CHARACTER_IDS)
+    if (!exactKeys(d.positions[c], ["x", "z"]) ||
+        !inBoundsSubunits(d.positions[c].x, d.positions[c].z)) return false;
+  if (!isObj(d.movementTargets) ||
+      !Object.keys(d.movementTargets).every((k) => CHARACTER_IDS.includes(k)))
+    return false;
+  for (const t of Object.values(d.movementTargets))
+    if (!exactKeys(t, ["x", "z"]) || !inBoundsSubunits(t.x, t.z)) return false;
+  return true;
+}
+
+// Legacy Core namespace v1 shape, accepted only as migration input.
+export function validateCore1Data(d) {
   if (!exactKeys(d, ["activeCharacter", "positions", "movementTargets"])) return false;
   if (d.activeCharacter !== "Ren" && d.activeCharacter !== "Calla") return false;
   if (!exactKeys(d.positions, ["Ren", "Calla"])) return false;
@@ -161,6 +184,19 @@ export function validateCoreData(d) {
   for (const t of Object.values(d.movementTargets))
     if (!exactKeys(t, ["x", "z"]) || !inBoundsSubunits(t.x, t.z)) return false;
   return true;
+}
+
+// Core1 -> Core2 migration (contract v0.2.1): Ren->ren, Calla->calla for
+// positions/targets exactly; activeCharacter becomes a device-local
+// preference only, never world data. Throws on invalid input.
+export function migrateCore1To2(d) {
+  if (!validateCore1Data(d)) throw new Error("INVALID_PAYLOAD");
+  const remap = (obj) => Object.fromEntries(
+    Object.entries(obj).map(([k, v]) => [k.toLowerCase(), clone(v)]));
+  return {
+    data: { positions: remap(d.positions), movementTargets: remap(d.movementTargets) },
+    localPreference: d.activeCharacter.toLowerCase(),
+  };
 }
 
 export function validateAgricultureData(d) {
@@ -190,9 +226,12 @@ export function validateWorld(w) {
   if (!whole(w.tick) || !whole(w.commandRevision) || !whole(w.storageRevision)) return false;
   if (!Number.isInteger(w.seed) || w.seed < 1 || w.seed > 4294967295) return false;
   if (!exactKeys(w.modules, ["core", "agriculture"])) return false;
-  for (const ns of ["core", "agriculture"])
-    if (!exactKeys(w.modules[ns], ["version", "data"]) || w.modules[ns].version !== 1)
-      return false;
+  // Core namespace 2, Agriculture namespace 1 (contract v0.2.1).
+  if (!exactKeys(w.modules.core, ["version", "data"]) || w.modules.core.version !== 2)
+    return false;
+  if (!exactKeys(w.modules.agriculture, ["version", "data"]) ||
+      w.modules.agriculture.version !== 1)
+    return false;
   return validateCoreData(w.modules.core.data) &&
     validateAgricultureData(w.modules.agriculture.data);
 }
@@ -258,9 +297,8 @@ export function initialWorld(overrides = {}) {
     storageRevision: 0,
     seed: 1,
     modules: {
-      core: { version: 1, data: {
-        activeCharacter: "Ren",
-        positions: { Ren: { x: 5000, z: 5000 }, Calla: { x: 6000, z: 5000 } },
+      core: { version: 2, data: {
+        positions: { ren: { x: 5000, z: 5000 }, calla: { x: 6000, z: 5000 } },
         movementTargets: {},
       } },
       agriculture: { version: 1, data: {
@@ -286,19 +324,27 @@ export function initialWorld(overrides = {}) {
 // {ok:true, data} for that namespace (ReducerResult); full-world returns and
 // cross-namespace writes are rejected by Core.
 const builtinCommands = {
+  // Legacy-only (contract v0.2.1): forbidden for shared gameplay; selection
+  // is a local preference, never world authority. Kept registered so the
+  // rejection is explicit UNAUTHORIZED, not an unknown-command ambiguity.
   "core/select-character": {
-    schema: { type: "object", properties: { character: { enum: ["Ren", "Calla"] } },
+    schema: { type: "object", properties: { character: { enum: ["ren", "calla"] } },
       required: ["character"], additionalProperties: false },
-    handler: (data, payload) => ({ ok: true, data: { ...data, activeCharacter: payload.character } }),
+    handler: () => ({ ok: false, errorCode: "UNAUTHORIZED" }),
   },
+  // Actor context is server-derived (trusted handler sets actorId to the
+  // verified slot ID ren/calla); payload cannot name another character.
   "core/move": {
     schema: { type: "object",
       properties: { x: { type: "integer", minimum: 0, maximum: MAP_SUBUNITS },
         z: { type: "integer", minimum: 0, maximum: MAP_SUBUNITS } },
       required: ["x", "z"], additionalProperties: false },
-    handler: (data, payload) => ({ ok: true, data: { ...data,
-      movementTargets: { ...data.movementTargets,
-        [data.activeCharacter]: { x: payload.x, z: payload.z } } } }),
+    handler: (data, payload, _snapshot, context) =>
+      CHARACTER_IDS.includes(context?.actorId)
+        ? { ok: true, data: { ...data,
+            movementTargets: { ...data.movementTargets,
+              [context.actorId]: { x: payload.x, z: payload.z } } } }
+        : { ok: false, errorCode: "UNAUTHORIZED" },
   },
 };
 
@@ -339,6 +385,7 @@ export function createCore(options = {}) {
   systems.set("core/movement", { priority: 0, namespace: "core",
     step: (data) => movementSystem(data) });
   let lastCommit = null; // last per-command commit
+  let systemError = null; // critical system abort {systemId, tick, message}
   let lastTickCommit = null; // last commitTick payload
 
   const emit = (event, detail) => {
@@ -433,7 +480,9 @@ export function createCore(options = {}) {
     let result;
     try {
       result = def.handler(ownedData(def.namespace),
-        deepFreeze(clone(command.payload)), deepFreeze(clone(state)));
+        deepFreeze(clone(command.payload)), deepFreeze(clone(state)),
+        deepFreeze({ actorId: command.actorId, appliedTick: state.tick,
+          commandId: command.id }));
     } catch { return reject("CONFLICT"); }
     if (!result || result.ok !== true) {
       const code = ERRORS.includes(result?.errorCode) ? result.errorCode : "CONFLICT";
@@ -448,7 +497,43 @@ export function createCore(options = {}) {
     return receipt;
   }
 
+  // Critical system failure (contract v0.2.1): a system throw or an
+  // invalid owned-namespace return aborts the candidate tick — state
+  // rolls back to the pre-system snapshot, the tick does not advance,
+  // and the error is surfaced (getSystemError + save:status), never
+  // silently skipped. Returning null/undefined means "no change".
+  // Further tick advancement halts while systemError is set; commands
+  // already durably committed at this tick stand (their receipts were
+  // resolved before systems, per the commit seam).
+  function runSystems() {
+    const preSystem = state;
+    const ordered = [...systems.entries()]
+      .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
+    for (const [id, sys] of ordered) {
+      let next;
+      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state))); }
+      catch (e) {
+        state = preSystem;
+        systemError = { systemId: id, tick: state.tick,
+          message: String(e?.message ?? e) };
+        emit("save:status", { status: "system-error", ...systemError });
+        return false;
+      }
+      if (next === undefined || next === null) continue;
+      if (!validOwnedData(sys.namespace, next)) {
+        state = preSystem;
+        systemError = { systemId: id, tick: state.tick,
+          message: "INVALID_NAMESPACE_DATA" };
+        emit("save:status", { status: "system-error", ...systemError });
+        return false;
+      }
+      commitOwned(sys.namespace, next);
+    }
+    return true;
+  }
+
   function runTick() {
+    if (systemError) return;
     // Fixed FIFO snapshot at tick start: re-entrant dispatch during apply
     // joins the NEXT tick, never this one. Then an explicit commit snapshot
     // {appliedTick, commandRevision, snapshot, receipts} is handed to the
@@ -484,15 +569,7 @@ export function createCore(options = {}) {
       if (batch.length) lastCommit = commit;
       for (const { entry, receipt } of done) resolveEntry(entry, receipt);
     }
-    const ordered = [...systems.entries()]
-      .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
-    for (const [, sys] of ordered) {
-      let next;
-      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state))); }
-      catch { next = undefined; }
-      if (next !== undefined && next !== null && validOwnedData(sys.namespace, next))
-        commitOwned(sys.namespace, next);
-    }
+    if (!runSystems()) { published = clone(state); return; }
     state = { ...state, tick: state.tick + 1 };
     published = clone(state);
     emit("state:changed", {}); // one state event after commit
@@ -536,6 +613,7 @@ export function createCore(options = {}) {
     }
   }
   async function runTickAsync() {
+    if (systemError) return;
     const batch = queue.splice(0, queue.length);
     const appliedTick = state.tick;
     const commandHook = options.commitCommand ?? options.commitSnapshot;
@@ -568,15 +646,7 @@ export function createCore(options = {}) {
         resolveEntry(entry, receipt);
       }
     }
-    const ordered = [...systems.entries()]
-      .sort((a, b) => a[1].priority - b[1].priority || (a[0] < b[0] ? -1 : 1));
-    for (const [, sys] of ordered) {
-      let next;
-      try { next = sys.step(ownedData(sys.namespace), deepFreeze(clone(state))); }
-      catch { next = undefined; }
-      if (next !== undefined && next !== null && validOwnedData(sys.namespace, next))
-        commitOwned(sys.namespace, next);
-    }
+    if (!runSystems()) { published = clone(state); return; }
     if (typeof options.commitTick === "function") {
       const tickCommit = deepFreeze({
         operationId: operationId("tick", state.worldId, appliedTick + 1),
@@ -664,6 +734,8 @@ export function createCore(options = {}) {
     getTickCommit() { return lastTickCommit; },
     // Ambiguous persistence write awaiting idempotent retry, or null.
     getPersistencePending() { return persistencePending; },
+    // Critical system abort that halted tick advancement, or null.
+    getSystemError() { return systemError; },
     getPendingTickBacklog() { return pendingTicks; },
     // Trigger any pending-commit retry and await all scheduled ticks.
     async flush() { triggerRetry(); await tickChain; return api.getSnapshot(); },
@@ -724,7 +796,7 @@ export function createCore(options = {}) {
     },
     // Advance integer ticks, capped per frame; hidden/paused progression off.
     update(dtTicks) {
-      if (!initialized || paused || !visible || !isInt(dtTicks) || dtTicks <= 0)
+      if (!initialized || paused || !visible || systemError || !isInt(dtTicks) || dtTicks <= 0)
         return api.getSnapshot();
       const prev = deepFreeze(clone(hasPersistence ? published : state));
       const steps = Math.min(dtTicks, MAX_TICKS_PER_FRAME);
@@ -734,7 +806,7 @@ export function createCore(options = {}) {
     },
     // Real-time accumulator: at most 5 ticks/frame, excess backlog discarded.
     advanceTime(elapsedMs) {
-      if (!initialized || paused || !visible || !Number.isFinite(elapsedMs) || elapsedMs < 0)
+      if (!initialized || paused || !visible || systemError || !Number.isFinite(elapsedMs) || elapsedMs < 0)
         return api.getSnapshot();
       const prev = deepFreeze(clone(hasPersistence ? published : state));
       accumulatorMs += elapsedMs;
