@@ -4,7 +4,7 @@
 // Assumptions where contract is silent are documented in README.md.
 export const CONTRACT_COMMIT = "8a91552328f6fa1735d5f31133b998bcceea21c1";
 export const manifest = Object.freeze({
-  id: "interface", version: "0.1.0", apiVersion: "0.2",
+  id: "interface", version: "0.2.0", apiVersion: "0.2",
   dependencies: Object.freeze({}), // Core version pin pending Son integration pin
 });
 
@@ -65,9 +65,9 @@ export function keyToMoveTarget(code, position, stepSubunits = 1000) {
 // Command-type catalog is not pinned in v0.2 types; these names are the
 // Interface proposal for Son/Core/Agriculture to ratify (see README).
 export const COMMAND_TYPES = Object.freeze({
-  move: "core.move", switchCharacter: "core.switchCharacter",
-  plant: "agriculture.plant", water: "agriculture.water",
-  harvest: "agriculture.harvest", buySeeds: "agriculture.buySeeds", sellWheat: "agriculture.sellWheat",
+  move: "core/move", switchCharacter: "core/switch-character",
+  plant: "agriculture/plant", water: "agriculture/water",
+  harvest: "agriculture/harvest", buySeeds: "agriculture/buy-seeds", sellWheat: "agriculture/sell-wheat",
 });
 
 // --- Accessibility / settings (contract silent; defensive defaults) -------
@@ -119,6 +119,35 @@ export function versionGate(snapshot) { // fail-visible, never silently proceed
   return { ok:true, message:"" };
 }
 
+
+// --- Picking: renderer-owned projection pin (Vesper144 @ebebf55d) ----------
+// Interface must NOT re-derive projection math. It delegates to the Visuals
+// exports (PROJECTION, makeCamera, worldToScreen, screenToWorld, pickTile)
+// injected at integration; missing/invalid projection fails visibly.
+export const PROJECTION_PIN = Object.freeze({
+  owner: "visuals", commit: "ebebf55dad9685b38fd2e5a23ca12d283702617f",
+  kind: "isometric-2:1", exports: Object.freeze(["PROJECTION","makeCamera","worldToScreen","screenToWorld","pickTile"]),
+});
+export function createPicker(projection) {
+  const missing = PROJECTION_PIN.exports.filter(k =>
+    k === "PROJECTION" ? !projection?.[k] : typeof projection?.[k] !== "function");
+  if (missing.length) throw new Error(`Visuals projection pin unavailable (missing ${missing.join(", ")}); picking disabled, not approximated.`);
+  return Object.freeze({
+    pin: PROJECTION_PIN,
+    makeCamera: (...a) => projection.makeCamera(...a),
+    worldToScreen: (...a) => projection.worldToScreen(...a),
+    screenToWorld: (...a) => projection.screenToWorld(...a),
+    pickTile: (...a) => projection.pickTile(...a),
+    // Tap -> tile -> move command payload (subunits), or null outside bounds.
+    tapToMovePayload(screen, camera, bounds) {
+      const tile = projection.pickTile(screen, camera);
+      if (!tile || !Number.isFinite(tile.x) || !Number.isFinite(tile.z)) return null;
+      if (bounds && (tile.x < bounds.minX || tile.x > bounds.maxX || tile.z < bounds.minZ || tile.z > bounds.maxZ)) return null;
+      return Object.freeze({ x: Math.round(tile.x * 1000), z: Math.round(tile.z * 1000), tile: Object.freeze({ x: tile.x, z: tile.z }) });
+    },
+  });
+}
+
 // --- Module lifecycle --------------------------------------------------------
 let ctx = null, unsubscribe = null;
 export function register(_registry) { /* stateless: owns no commands/systems/namespaces */ }
@@ -126,7 +155,7 @@ export async function init(context) {
   ctx = context;
   const gate = versionGate(ctx.getSnapshot());
   if (!gate.ok) throw new Error(gate.message); // fail boot visibly, no mutation
-  try { unsubscribe = ctx.subscribe("state", () => {}); } catch { unsubscribe = null; }
+  try { unsubscribe = ctx.subscribe("state:changed", () => {}); } catch { unsubscribe = null; }
 }
 export async function dispose() { unsubscribe?.(); unsubscribe = null; ctx = null; }
 export default { manifest, register, init, dispose };

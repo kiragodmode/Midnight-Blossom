@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slice 1
+# Interface lane (Orin) — slices 1-2
 Contract: v0.2 @ `8a91552328f6fa1735d5f31133b998bcceea21c1` (`contracts/v0.2/`).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -8,10 +8,15 @@ retry reuses the same command ID+payload, save/sync is never green while
 held/conflict/pending/dirty/error, version mismatch fails visibly.
 
 ## Assumptions (contract silent — for Son to ratify)
-- Command-type catalog proposed in `COMMAND_TYPES` (core.move,
-  core.switchCharacter, agriculture.plant/water/harvest/buySeeds/sellWheat);
-  payload schemas owned by Core/Agriculture.
-- Subscribe event name assumed `"state"` (one event after commit).
+- Command types slash-namespaced per Atlas76 (`core/move` normative;
+  `core/switch-character`, `agriculture/plant|water|harvest|buy-seeds|sell-wheat`
+  proposed in same form for Son/Agriculture ratify); payload schemas owned
+  by Core/Agriculture.
+- Subscribe event `"state:changed"` per Vesper144/Core EVENTS.
+- Picking delegates to renderer-owned Visuals projection pin @`ebebf55d`
+  (`PROJECTION/makeCamera/worldToScreen/screenToWorld/pickTile` injected at
+  integration via `createPicker`); Interface re-derives no projection math
+  and fails visibly if the pin is missing. Tap→tile→move payload in subunits.
 - Gesture thresholds: tap ≤250ms/≤10px, drag ≥24px, pinch scale Δ>0.05.
 - Accessibility/settings schema: reducedMotion, highContrast, textScale
   0.8–1.6, touchTargetPx 40–72 (default 48), sound.
@@ -19,7 +24,8 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 17/17 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 21/21 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
-gate, init/dispose unsubscribe). Harness: open `harnesses/Interface.html`
+gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
+state:changed). Harness: open `harnesses/Interface.html`
 (mock ctx; no live save, no network).

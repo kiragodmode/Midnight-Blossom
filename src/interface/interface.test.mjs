@@ -5,7 +5,7 @@ const world={schemaVersion:2,worldId:"w1",tick:300,modules:{core:{version:1,data
 t("manifest apiVersion 0.2",()=>{assert.equal(I.manifest.apiVersion,"0.2");assert.equal(I.manifest.id,"interface")});
 t("all 8 errorCodes mapped",()=>{assert.equal(Object.keys(I.ERROR_MESSAGES).length,8);assert.match(I.errorMessage("INSUFFICIENT_FUNDS"),/coins/)});
 t("unknown error fallback",()=>assert.equal(I.errorMessage("X"),"Action rejected."));
-t("buildCommand shape+freeze",()=>{const c=I.buildCommand({worldId:"w1",actorId:"Ren",type:"core.move",payload:{x:1,z:2}});assert.ok(c.id);assert.ok(Object.isFrozen(c))});
+t("buildCommand shape+freeze",()=>{const c=I.buildCommand({worldId:"w1",actorId:"Ren",type:"core/move",payload:{x:1,z:2}});assert.ok(c.id);assert.ok(Object.isFrozen(c))});
 t("buildCommand rejects bad input",()=>assert.throws(()=>I.buildCommand({type:"x"})));
 t("gesture tap/drag/pinch/press",()=>{assert.equal(I.classifyGesture({durationMs:100,distancePx:3}),"tap");assert.equal(I.classifyGesture({durationMs:400,distancePx:60}),"drag");assert.equal(I.classifyGesture({durationMs:100,distancePx:0,pointers:2,scaleDelta:.2}),"pinch");assert.equal(I.classifyGesture({durationMs:600,distancePx:5}),"press")});
 t("key move + clamp",()=>{assert.deepEqual(I.keyToMoveTarget("KeyW",{x:1000,z:1000}),{x:1000,z:0});assert.deepEqual(I.keyToMoveTarget("ArrowLeft",{x:0,z:0}),{x:0,z:0});assert.equal(I.keyToMoveTarget("KeyQ",{x:0,z:0}),null)});
@@ -15,7 +15,7 @@ t("clock tick0=08:00",()=>assert.equal(I.clockLabel(0),"08:00"));
 t("save never green when held/conflict/pending/dirty/error",()=>{for(const s of [{held:true},{conflict:true},{pending:true},{dirty:true},{lastError:"quota"}])assert.notEqual(I.saveSyncModel(s).tone,"green");assert.equal(I.saveSyncModel({}).tone,"green")});
 t("version gate fail-visible",()=>{assert.equal(I.versionGate(world).ok,true);assert.equal(I.versionGate({...world,schemaVersion:3}).ok,false);assert.equal(I.versionGate(null).ok,false)});
 // async receipt machine
-const cmd=I.buildCommand({worldId:"w1",actorId:"Ren",type:"agriculture.buySeeds",payload:{packs:1}});
+const cmd=I.buildCommand({worldId:"w1",actorId:"Ren",type:"agriculture/buy-seeds",payload:{packs:1}});
 let phases=[];let st=await I.dispatchWithReceipt({dispatch:async()=>({commandId:cmd.id,status:"accepted",appliedTick:1,commandRevision:1})},cmd,s=>phases.push(s.phase));
 assert.deepEqual(phases,["pending","accepted"]);n++;console.log("ok pending->accepted");
 st=await I.dispatchWithReceipt({dispatch:async()=>({commandId:cmd.id,status:"rejected",appliedTick:1,commandRevision:0,errorCode:"INSUFFICIENT_FUNDS"})},cmd);
@@ -25,4 +25,8 @@ assert.equal(st.phase,"unknown");await st.retry().catch(()=>{});assert.ok(seen.e
 // lifecycle: init/dispose no leak, version mismatch throws
 let unsub=0;await I.init({getSnapshot:()=>world,subscribe:()=>()=>unsub++,dispatch:async()=>({})});await I.dispose();assert.equal(unsub,1);n++;console.log("ok init/dispose unsubscribes");
 await assert.rejects(()=>I.init({getSnapshot:()=>({...world,schemaVersion:9}),subscribe:()=>()=>{},dispatch:async()=>({})}));n++;console.log("ok init rejects incompatible version");
+t("command types slash-namespaced (Atlas76 core/move)",()=>{assert.equal(I.COMMAND_TYPES.move,"core/move");assert.ok(Object.values(I.COMMAND_TYPES).every(v=>v.includes("/")))});
+t("picker delegates to Visuals pin, no re-derivation",()=>{let calls=[];const proj={PROJECTION:{kind:"iso"},makeCamera:()=>({}),worldToScreen:(...a)=>{calls.push(["w2s",...a]);return{sx:1,sy:2}},screenToWorld:()=>({x:3,z:4}),pickTile:(screen,cam)=>{calls.push(["pick",screen,cam]);return{x:5,z:3}}};const pk=I.createPicker(proj);assert.deepEqual(pk.tapToMovePayload({sx:9,sy:9},{cam:1},{minX:0,maxX:11,minZ:0,maxZ:11}),{x:5000,z:3000,tile:{x:5,z:3}});assert.equal(calls[0][0],"pick");assert.equal(pk.pin.commit,"ebebf55dad9685b38fd2e5a23ca12d283702617f")});
+t("picker out-of-bounds null + missing pin fails visibly",()=>{const proj={PROJECTION:{},makeCamera:()=>{},worldToScreen:()=>{},screenToWorld:()=>{},pickTile:()=>({x:99,z:0})};assert.equal(I.createPicker(proj).tapToMovePayload({},{},{minX:0,maxX:11,minZ:0,maxZ:11}),null);assert.throws(()=>I.createPicker(null),/picking disabled/);assert.throws(()=>I.createPicker({PROJECTION:{}}),/missing/)});
+let subEvent=null;await I.init({getSnapshot:()=>world,subscribe:(e)=>{subEvent=e;return()=>{}},dispatch:async()=>({})});await I.dispose();assert.equal(subEvent,"state:changed");n++;console.log("ok state:changed event");
 console.log(`PASS ${n}/${n}`);
