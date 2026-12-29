@@ -1,0 +1,8 @@
+{
+  "op": "character/claim",
+  "protocolVersion": 1,
+  "playSessionId": "deviceA",
+  "worldGeneration": "1",
+  "slot": 0,
+  "requestId": "claim1"
+}

@@ -1,0 +1,4 @@
+PASS exact proposal v2 + REV7 fixture hashes (6/6)
+BLOCKED_NATIVE_PG17_UNAVAILABLE: required local postgres/initdb/pg_ctl/psql version 17 not found. ZERO native tests executed.
+runner exit=2
+PASS Python syntax (AST parse). No native PG binaries present. No network, install or production access.

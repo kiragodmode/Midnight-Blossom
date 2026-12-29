@@ -1,0 +1,57 @@
+{
+  "kind": "events",
+  "protocolVersion": 1,
+  "playSessionId": "deviceA",
+  "worldGeneration": "1",
+  "serverTimeMs": 1050,
+  "slots": [
+    {
+      "slot": 0,
+      "characterId": "ren",
+      "available": false,
+      "ownedByThisSession": true
+    },
+    {
+      "slot": 1,
+      "characterId": "calla",
+      "available": true,
+      "ownedByThisSession": false
+    }
+  ],
+  "eventSequence": 1,
+  "storageRevision": 1,
+  "clock": {
+    "anchorTick": 246,
+    "anchorServerTimeMs": 1000,
+    "running": true,
+    "activeUntilMs": 31000,
+    "simulationVersion": 1
+  },
+  "afterEventSequence": 0,
+  "currentTick": 247,
+  "events": [
+    {
+      "worldGeneration": "1",
+      "eventSequence": 1,
+      "appliedTick": 246,
+      "actorId": "ren",
+      "command": {
+        "id": "cmd1",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2400,
+          "z": 7375
+        },
+        "expectedCommandRevision": 0
+      },
+      "receipt": {
+        "commandId": "cmd1",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 1
+      }
+    }
+  ]
+}

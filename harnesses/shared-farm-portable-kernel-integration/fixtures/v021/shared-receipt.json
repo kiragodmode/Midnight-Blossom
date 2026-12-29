@@ -1,0 +1,13 @@
+{
+  "kind": "committed",
+  "protocolVersion": 1,
+  "worldGeneration": "1",
+  "receipt": {
+    "commandId": "cmd1",
+    "status": "accepted",
+    "appliedTick": 246,
+    "commandRevision": 1
+  },
+  "eventSequence": 1,
+  "storageRevision": 1
+}

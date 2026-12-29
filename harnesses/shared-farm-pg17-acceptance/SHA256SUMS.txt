@@ -1,0 +1,9 @@
+a02f64b61ab80144d72b21cee6924d3296e4829782f636eb0720076358218308  ./README.md
+2e5826a2fafe71e1932371470c1c4389b7208b3fe8373087b8eccaa361c5de75  ./TEST-REPORT.txt
+de589fd03d40b184263b4561ace22694057d1f6f00ae8f3ae68e9c355f124300  ./pinned/disposable-acceptance.sql
+59b70187aab0976b115277e67ffe2e9d4ea30e405b44522b49c8e5378190b112  ./pinned/expected-core2.json
+5af5a5f43c84f87b6925f4397b868dc400549654b0279389231a587ff4d78ad7  ./pinned/schema-proposal.sql
+c78ddb7524796caf0c9e4c76a974d31ce7518d8c9f61a9522c0e7bc6dd80c212  ./pinned/shared-command.json
+dd21e8fae2efd42784ce25eaf7c3ef6b8eb1dce107d03f139dfd07ee9019345c  ./pinned/shared-receipt.json
+04cba75fad6ca50ba185df4775fa77ff7e4e83bbd6a1e4d7ca8d902a5dbf642e  ./pinned/transaction-handler.md
+5c1038473dbc085e8aa84dc6ee56af7e1a93a94110001fce0d86755a710a928f  ./run_pg17_acceptance.py

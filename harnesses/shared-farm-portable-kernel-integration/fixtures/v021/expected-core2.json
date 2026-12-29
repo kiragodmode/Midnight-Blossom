@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "worldId": "agriculture",
+  "simulationVersion": 1,
+  "contentVersion": "0.1.0",
+  "tick": 246,
+  "commandRevision": 0,
+  "storageRevision": 0,
+  "seed": 1,
+  "modules": {
+    "core": {
+      "version": 2,
+      "data": {
+        "positions": {
+          "ren": {
+            "x": 2125,
+            "z": 7375
+          },
+          "calla": {
+            "x": 4235,
+            "z": 8100
+          }
+        },
+        "movementTargets": {
+          "ren": {
+            "x": 2400,
+            "z": 7375
+          },
+          "calla": {
+            "x": 4505,
+            "z": 8100
+          }
+        }
+      }
+    },
+    "agriculture": {
+      "version": 1,
+      "data": {
+        "inventory": {
+          "wheat_seed": 6,
+          "wheat": 9
+        },
+        "economy": {
+          "coins": 517
+        },
+        "plots": {
+          "3,3": {
+            "cropId": "wheat",
+            "watered": true,
+            "growthTicks": 142
+          },
+          "4,3": {
+            "cropId": "wheat",
+            "watered": true,
+            "growthTicks": 240
+          },
+          "5,3": {
+            "cropId": "wheat",
+            "watered": false,
+            "growthTicks": 0
+          },
+          "6,3": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "7,3": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "8,3": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "3,4": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "4,4": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "5,4": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "6,4": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "7,4": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "8,4": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "3,5": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "4,5": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "5,5": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "6,5": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "7,5": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          },
+          "8,5": {
+            "cropId": null,
+            "watered": false,
+            "growthTicks": 0
+          }
+        },
+        "harvests": 4
+      }
+    }
+  }
+}
