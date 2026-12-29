@@ -19,7 +19,7 @@ const mvForm=document.getElementById("mvForm");
 try {
  const cfg=window.MINIVERSE_PUBLIC_CONFIG;
  mvController=new MiniVerseCloud.Controller({
-  api:new MiniVerseCloud.Api(cfg,fetch,sessionStorage),storage:localStorage,fresh,onState:mvApply,onStatus:mvStatus,
+  api:new MiniVerseCloud.Api(cfg,globalThis.fetch,sessionStorage),storage:localStorage,fresh,onState:mvApply,onStatus:mvStatus,
   onConflict:()=>{mvDialogs.conflict.hidden=false;}
  });
  const legacyAvailable=!!localStorage.getItem(MiniVerseCloud.legacyKey);
