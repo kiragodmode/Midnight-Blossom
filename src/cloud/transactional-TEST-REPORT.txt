@@ -1,0 +1,18 @@
+PASS: exact populated normative v1→v2 fixture
+PASS: same account/world second tab fail-closed
+PASS: migration quota failure rolls back raw backup, snapshot, marker and pending
+PASS: migration transaction interrupted after all writes rolls back
+PASS: invalid and future v1 rejected without initializing world
+PASS: successful migration raw bytes/SHA, source CAS metadata, pending marker visible read-only
+PASS: quota rollback after world and receipt writes
+PASS: command interrupted pre-commit rollback
+PASS: same fingerprint exactly once before stale revision; differing payload cannot replace receipt
+PASS: concurrent same-writer transactions serialized; one stale local revision refused
+PASS: invalid command rejection receipt persisted with unchanged world
+PASS: pending operation reads are scoped, bounded and ordered by local revision
+PASS: rejection cannot mutate snapshot
+PASS: local command commit cannot reset or advance cloud storage revision
+PASS: stale closed handle refused; reload migration idempotency preserves newer world
+PASS: no reliable lock or lock error is explicit read-only, no lease fallback
+PASS: account namespaces isolated
+All adapter fixtures passed. Native browser IndexedDB/Web Locks NOT exercised.
