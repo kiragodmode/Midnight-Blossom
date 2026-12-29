@@ -1,0 +1,2 @@
+PASS JavaScript/Python syntax; exact synthetic guard function body SHA256 b5b20a63c8322fd608f832c19a0c919b6ce11caf647eec64d85021e2d283f8c2
+ZERO combined native cases executed locally. Prior platform socket denial not retried. Separate parent CI evidence only, combined runner not yet tested.

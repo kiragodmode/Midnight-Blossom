@@ -1,0 +1,26 @@
+--- miniverse-cloud-pg-unified-fixture-guarded/src/portable-kernel.mjs	2026-12-29 22:24:37.786005573 +0700
++++ miniverse-cloud-pg-kernel-fallback/src/portable-kernel.mjs	2026-12-29 23:08:55.232875675 +0700
+@@ -1,12 +1,12 @@
+ // Source-only, synthetic integration adapter. No live authority or production activation.
+ // Exact peer module bytes are checked before import, and required module registration
+ // is not optional. A production readiness probe is deliberately separate and fails
+-// for known Atlas d168031 context omission; never expose synthetic bypass to clients.
++// for isolated Atlas context fallback; production authorization always false.
+ import {readFileSync} from 'node:fs';
+ import {createHash} from 'node:crypto';
+ import {canonical} from './contract-validation.mjs';
+ const pins = [
+- {url:new URL('./core/core.js',import.meta.url),sha:'30a4316fc0389bfd0c5c694fa0b1624d9b55f18b6637499e34938d25afb1c503'},
++ {url:new URL('./core/core.js',import.meta.url),sha:'a8eee1adee71e3fff67af5900bb589b60b985e921b3cffac66804d2e5660f428'},
+  {url:new URL('./agriculture/index.mjs',import.meta.url),sha:'5c1929c6d24b2b4523adddc11f48a054e0c1432ecce7fac0bc1ab8812c509354'}
+ ];
+ for(const p of pins) if(createHash('sha256').update(readFileSync(p.url)).digest('hex')!==p.sha)throw Error('PIN_MISMATCH');
+@@ -47,7 +47,7 @@
+  return result.snapshot;
+ }
+ // MUST pass before any real deployment could be considered. Tests prove
+-// the known context omission rather than authorize actual state writes.
++// independent context and registration changes without authorizing state writes.
+ export function checkKernelReadiness(snapshot){
+  const probe={manifest:{id:'probe',version:'0.2.0',apiVersion:'0.2',dependencies:{}},
+  register(r){r.registerCommand('probe/context',{},(_o,_p,_s,ctx)=>{

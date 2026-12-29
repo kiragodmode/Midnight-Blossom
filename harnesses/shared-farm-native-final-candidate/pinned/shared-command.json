@@ -1,0 +1,19 @@
+{
+  "op": "world/command",
+  "protocolVersion": 1,
+  "playSessionId": "deviceA",
+  "worldGeneration": "1",
+  "leaseEpoch": "2",
+  "clientSequence": 1,
+  "command": {
+    "id": "cmd1",
+    "worldId": "agriculture",
+    "actorId": "ren",
+    "type": "core/move",
+    "payload": {
+      "x": 2400,
+      "z": 7375
+    },
+    "expectedCommandRevision": 0
+  }
+}
