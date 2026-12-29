@@ -1,0 +1,237 @@
+// MiniVerse Visuals — contract v0.2 (8a915523). Rendering only: reads immutable
+// snapshots, never mutates authoritative state, never consumes PRNG/wall clock
+// for simulation. All pure helpers are deterministic and fixture-testable.
+export const manifest = Object.freeze({
+  id: "visuals", version: "0.2.0", apiVersion: "0.2",
+  dependencies: Object.freeze({}),
+});
+export const TILE_SUBUNITS = 1000, MAP_TILES = 12, MAP_SUBUNITS = 12000;
+export const WHEAT_READY_TICKS = 240;
+export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+export const clampAlpha = (a) => Number.isFinite(a) ? clamp(a, 0, 1) : 0;
+
+// Plant stage is a pure function of agriculture plot state (contract §2:
+// wheat grows only planted+watered, clamp 240, ready >=240).
+export function plantStage(plot) {
+  if (!plot || plot.cropId !== "wheat") return "empty";
+  const g = clamp(Math.floor(Number.isFinite(plot.growthTicks) ? plot.growthTicks : 0), 0, WHEAT_READY_TICKS);
+  if (g >= WHEAT_READY_TICKS) return "ready";
+  if (!plot.watered && g === 0) return "seed";
+  if (g < 60) return "sprout";
+  if (g < 140) return "growing";
+  return "maturing";
+}
+export const PLANT_STAGES = Object.freeze(["empty", "seed", "sprout", "growing", "maturing", "ready"]);
+
+// Asset manifest: procedural assets only (no private art / cloud refs).
+export const ASSET_MANIFEST = Object.freeze({
+  version: "0.2.0",
+  assets: Object.freeze([
+    { id: "terrain.grass", kind: "procedural", palette: ["#7ec850", "#6ab544", "#8fd95e"] },
+    { id: "terrain.soil", kind: "procedural", palette: ["#8a5a33", "#754a29", "#9c6b3f"] },
+    { id: "terrain.soil.wet", kind: "procedural", palette: ["#5d3d22", "#4c3119", "#6e4a2a"] },
+    { id: "crop.wheat.seed", kind: "procedural", stage: "seed" },
+    { id: "crop.wheat.sprout", kind: "procedural", stage: "sprout" },
+    { id: "crop.wheat.growing", kind: "procedural", stage: "growing" },
+    { id: "crop.wheat.maturing", kind: "procedural", stage: "maturing" },
+    { id: "crop.wheat.ready", kind: "procedural", stage: "ready" },
+    { id: "character.ren", kind: "procedural", accent: "#3b82f6" },
+    { id: "character.calla", kind: "procedural", accent: "#ec4899" },
+    { id: "building.cottage", kind: "procedural", accent: "#b45309" },
+    { id: "building.barn", kind: "procedural", accent: "#991b1b" },
+  ].map(Object.freeze)),
+});
+export function assetById(id) { return ASSET_MANIFEST.assets.find(a => a.id === id) ?? null; }
+
+// Camera / transform: world subunits -> screen px. Float allowed (contract §2).
+export function makeCamera({ centerX = 6000, centerZ = 6000, zoom = 1, width = 800, height = 600, dpr = 1 } = {}) {
+  const z = clamp(Number.isFinite(zoom) ? zoom : 1, 0.25, 4);
+  const d = clamp(Number.isFinite(dpr) ? dpr : 1, 1, 3);
+  const scale = (Math.min(width, height) / MAP_SUBUNITS) * z; // px per subunit, fit map
+  return Object.freeze({ centerX, centerZ, zoom: z, width, height, dpr: d, scale });
+}
+export function worldToScreen(cam, x, z) {
+  return { x: (x - cam.centerX) * cam.scale + cam.width / 2,
+           y: (z - cam.centerZ) * cam.scale + cam.height / 2 };
+}
+export function screenToWorld(cam, px, py) {
+  return { x: (px - cam.width / 2) / cam.scale + cam.centerX,
+           z: (py - cam.height / 2) / cam.scale + cam.centerZ };
+}
+// Picking: screen px -> tile key "x,z" or null outside 12x12.
+export function pickTile(cam, px, py) {
+  const w = screenToWorld(cam, px, py);
+  const tx = Math.floor(w.x / TILE_SUBUNITS), tz = Math.floor(w.z / TILE_SUBUNITS);
+  if (tx < 0 || tz < 0 || tx >= MAP_TILES || tz >= MAP_TILES) return null;
+  return `${tx},${tz}`;
+}
+// Z-sort: painter order by z, then x, then stable id. Pure, no mutation.
+export function zSort(entities) {
+  return [...entities].sort((a, b) =>
+    (a.z - b.z) || (a.x - b.x) || String(a.id).localeCompare(String(b.id)));
+}
+// Animation clock: separate from simulation tick; deterministic from tick+alpha.
+// Reduced motion freezes ambient animation (bob/sway = 0).
+export function animationPhase(tick, alpha, reducedMotion = false) {
+  if (reducedMotion) return 0;
+  const t = (Number.isFinite(tick) ? tick : 0) + clampAlpha(alpha);
+  return ((t % 40) + 40) % 40 / 40; // 2s loop at 20 ticks/sec
+}
+export const bobOffset = (phase, reducedMotion = false) =>
+  reducedMotion ? 0 : Math.sin(phase * Math.PI * 2) * 2;
+// Interpolation between snapshots (positions only; alpha clamped).
+export function lerpPosition(prev, curr, alpha) {
+  const a = clampAlpha(alpha);
+  if (!prev) return { x: curr.x, z: curr.z };
+  return { x: prev.x + (curr.x - prev.x) * a, z: prev.z + (curr.z - prev.z) * a };
+}
+// Day display: 08:00 tick0, 1 world minute / 5 ticks (contract §2).
+export function dayClock(tick) {
+  const mins = 8 * 60 + Math.floor(Math.max(0, tick) / 5);
+  const h = Math.floor(mins / 60) % 24, m = mins % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+// Deterministic per-tile variation (hash, never PRNG consumption).
+export function tileVariant(tx, tz) {
+  let h = (tx * 374761393 + tz * 668265263) >>> 0;
+  h = (h ^ (h >> 13)) >>> 0; return h % 3;
+}
+
+const BUILDINGS = Object.freeze([
+  { id: "building.cottage", x: 1500, z: 1200, w: 1800, d: 1400 },
+  { id: "building.barn", x: 9800, z: 1400, w: 2000, d: 1500 },
+]);
+
+export function createRenderer(canvas, opts = {}) {
+  const ctx = canvas.getContext("2d");
+  let cam = makeCamera({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 600,
+    dpr: opts.dpr ?? (globalThis.devicePixelRatio || 1), zoom: opts.zoom ?? 1 });
+  let reducedMotion = !!opts.reducedMotion;
+  function resize() {
+    const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
+    cam = makeCamera({ ...cam, width: w, height: h, dpr: opts.dpr ?? (globalThis.devicePixelRatio || 1) });
+    canvas.width = Math.round(w * cam.dpr); canvas.height = Math.round(h * cam.dpr);
+  }
+  resize();
+  function tileRect(tx, tz) {
+    const a = worldToScreen(cam, tx * 1000, tz * 1000), b = worldToScreen(cam, (tx + 1) * 1000, (tz + 1) * 1000);
+    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+  }
+  function drawCrop(cx, cy, s, stage, phase) {
+    if (stage === "empty") return;
+    const sway = reducedMotion ? 0 : Math.sin(phase * Math.PI * 2 + cx * 0.01) * s * 0.03;
+    const heights = { seed: .08, sprout: .22, growing: .45, maturing: .65, ready: .8 };
+    const colors = { seed: "#d6c48a", sprout: "#57a639", growing: "#4c9a2a", maturing: "#a8b545", ready: "#e3b505" };
+    ctx.strokeStyle = colors[stage]; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineCap = "round";
+    for (const off of [-0.22, 0, 0.22]) {
+      ctx.beginPath(); ctx.moveTo(cx + off * s, cy);
+      ctx.quadraticCurveTo(cx + off * s + sway, cy - s * heights[stage] * .6,
+        cx + off * s + sway * 1.6, cy - s * heights[stage]); ctx.stroke();
+      if (stage === "ready" || stage === "maturing") {
+        ctx.fillStyle = colors[stage];
+        ctx.beginPath(); ctx.ellipse(cx + off * s + sway * 1.6, cy - s * heights[stage], s * .07, s * .13, .4, 0, 7); ctx.fill();
+      }
+    }
+  }
+  function drawCharacter(name, pos, phase, active) {
+    const p = worldToScreen(cam, pos.x, pos.z), s = 1000 * cam.scale;
+    const bob = bobOffset(phase, reducedMotion) * cam.scale * 8;
+    const accent = name === "Ren" ? "#3b82f6" : "#ec4899";
+    ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath();
+    ctx.ellipse(p.x, p.y, s * .22, s * .09, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = accent; // body
+    ctx.beginPath(); ctx.roundRect(p.x - s * .17, p.y - s * .52 + bob, s * .34, s * .44, s * .14); ctx.fill();
+    ctx.fillStyle = "#f2c9a0"; ctx.beginPath(); // head
+    ctx.arc(p.x, p.y - s * .66 + bob, s * .17, 0, 7); ctx.fill();
+    ctx.fillStyle = name === "Ren" ? "#1f2937" : "#7c2d12"; // hair
+    ctx.beginPath(); ctx.arc(p.x, p.y - s * .72 + bob, s * .175, Math.PI, 0); ctx.fill();
+    if (active) { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, s * .3, s * .13, 0, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = "#111827"; ctx.font = `600 ${Math.max(11, s * .2)}px system-ui`;
+    ctx.textAlign = "center"; ctx.fillText(name, p.x, p.y - s * .92 + bob);
+  }
+  function drawBuilding(b) {
+    const a = worldToScreen(cam, b.x - b.w / 2, b.z - b.d / 2);
+    const w = b.w * cam.scale, h = b.d * cam.scale, roof = h * .55;
+    ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(a.x + 4, a.y + h - 4, w, 8);
+    ctx.fillStyle = "#f5e6c8"; ctx.fillRect(a.x, a.y + roof * .5, w, h - roof * .5);
+    ctx.fillStyle = assetById(b.id).accent; ctx.beginPath();
+    ctx.moveTo(a.x - w * .06, a.y + roof * .55); ctx.lineTo(a.x + w / 2, a.y - roof * .45);
+    ctx.lineTo(a.x + w * 1.06, a.y + roof * .55); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#78350f"; ctx.fillRect(a.x + w * .42, a.y + h * .55, w * .16, h * .45);
+    ctx.fillStyle = "#fde68a"; ctx.fillRect(a.x + w * .14, a.y + h * .5, w * .15, h * .18);
+    ctx.fillRect(a.x + w * .71, a.y + h * .5, w * .15, h * .18);
+  }
+  function draw(prev, current, alpha) {
+    if (!current) return;
+    ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+    const phase = animationPhase(current.tick, alpha, reducedMotion);
+    const grad = ctx.createLinearGradient(0, 0, 0, cam.height);
+    grad.addColorStop(0, "#aee2ff"); grad.addColorStop(.35, "#d9f2c2"); grad.addColorStop(1, "#7ec850");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, cam.width, cam.height);
+    const plots = current.modules?.agriculture?.data?.plots ?? {};
+    for (let tz = 0; tz < MAP_TILES; tz++) for (let tx = 0; tx < MAP_TILES; tx++) {
+      const r = tileRect(tx, tz), plot = plots[`${tx},${tz}`];
+      const soil = plot && plot.cropId;
+      const pal = assetById(soil ? (plot.watered ? "terrain.soil.wet" : "terrain.soil") : "terrain.grass").palette;
+      ctx.fillStyle = pal[tileVariant(tx, tz)];
+      ctx.beginPath(); ctx.roundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, Math.min(8, r.w * .12)); ctx.fill();
+      if (soil) { ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) { ctx.beginPath();
+          ctx.moveTo(r.x + 3, r.y + r.h * i / 4); ctx.lineTo(r.x + r.w - 3, r.y + r.h * i / 4); ctx.stroke(); } }
+    }
+    const entities = [
+      ...BUILDINGS.map(b => ({ ...b, kind: "building" })),
+      ...Object.entries(plots).filter(([, p]) => p.cropId)
+        .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
+          return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
+      ...["Ren", "Calla"].map(name => {
+        const cur = current.modules.core.data.positions[name];
+        const pre = prev?.modules?.core?.data?.positions?.[name];
+        const pos = lerpPosition(pre, cur, alpha);
+        return { id: `character:${name}`, kind: "character", name, ...pos };
+      }),
+    ];
+    for (const e of zSort(entities)) {
+      if (e.kind === "building") drawBuilding(e);
+      else if (e.kind === "crop") { const p = worldToScreen(cam, e.x, e.z);
+        drawCrop(p.x, p.y, 1000 * cam.scale, plantStage(e.plot), phase); }
+      else drawCharacter(e.name, e, phase, current.modules.core.data.activeCharacter === e.name);
+    }
+    // HUD: day clock + tick (display only)
+    ctx.fillStyle = "rgba(17,24,39,.72)"; ctx.beginPath();
+    ctx.roundRect(12, 12, 168, 40, 12); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "600 15px system-ui"; ctx.textAlign = "left";
+    ctx.fillText(`☀ ${dayClock(current.tick)}  ·  tick ${current.tick}`, 24, 37);
+  }
+  return { draw, resize, pick: (px, py) => pickTile(cam, px, py),
+    setReducedMotion: v => { reducedMotion = !!v; },
+    setZoom: z => { cam = makeCamera({ ...cam, zoom: z }); },
+    get camera() { return cam; } };
+}
+
+// Module lifecycle (contract §1): register renderer only, own namespace.
+export function createVisualsModule(canvas, opts = {}) {
+  let renderer = null, unsubscribe = null, onResize = null;
+  return {
+    manifest,
+    register(registry) {
+      registry.registerRenderer("visuals.main", (prev, current, alpha) =>
+        renderer?.draw(prev, current, clampAlpha(alpha)));
+    },
+    async init(context) {
+      renderer = createRenderer(canvas, opts);
+      onResize = () => renderer.resize();
+      globalThis.addEventListener?.("resize", onResize);
+      unsubscribe = context?.subscribe?.("state", () => {}) ?? null;
+      renderer.draw(null, context.getSnapshot(), 1);
+    },
+    async dispose() {
+      unsubscribe?.(); unsubscribe = null;
+      if (onResize) globalThis.removeEventListener?.("resize", onResize);
+      onResize = null; renderer = null;
+    },
+    get renderer() { return renderer; },
+  };
+}
+export default createVisualsModule;

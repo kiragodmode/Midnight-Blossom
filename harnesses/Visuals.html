@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniVerse Visuals Harness</title>
+<style>
+ body{margin:0;font-family:system-ui;background:#0f172a;color:#e5e7eb}
+ header{display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+ h1{font-size:16px;margin:0} button,label{font-size:13px}
+ button{background:#1e293b;color:#e5e7eb;border:1px solid #475569;border-radius:8px;padding:6px 10px;cursor:pointer}
+ #wrap{height:calc(100vh - 52px)} canvas{width:100%;height:100%;display:block;touch-action:none}
+ #status{opacity:.85}
+</style></head><body>
+<header><h1>🟣 MiniVerse Visuals harness</h1>
+<button id="play">Pause</button><button id="step">Step tick</button>
+<label>Zoom <input id="zoom" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+<label><input id="rm" type="checkbox"> Reduced motion</label>
+<span id="status">deterministic fixture · click a tile to pick</span></header>
+<div id="wrap"><canvas id="c"></canvas></div>
+<script type="module">
+import { createRenderer, plantStage } from "../src/visuals/visuals.mjs";
+// Deterministic fixture world (contract v0.2 shape); harness-only, no authority.
+function fixture(tick){
+  const plots={};
+  const stages=[0,30,90,180,240,240];
+  stages.forEach((g,i)=>{ plots[`${2+i},${4+(i%2)}`]={cropId:"wheat",watered:g>0,growthTicks:Math.min(240,g+tick)}; });
+  plots["8,8"]={cropId:"wheat",watered:false,growthTicks:0};
+  const move=Math.min(3000,tick*135);
+  return {schemaVersion:2,worldId:"harness",simulationVersion:1,contentVersion:"0.1.0",
+    tick,commandRevision:0,storageRevision:0,seed:1,
+    modules:{core:{version:1,data:{activeCharacter:"Ren",
+      positions:{Ren:{x:2500+move,z:6500},Calla:{x:8500-move/2,z:7000}},movementTargets:{}}},
+      agriculture:{version:1,data:{inventory:{wheat_seed:5,wheat:0},economy:{coins:100},plots,harvests:0}}}};
+}
+const canvas=document.getElementById("c");
+const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.getElementById("rm").checked=rm;
+const renderer=createRenderer(canvas,{reducedMotion:rm});
+let tick=0,playing=true,last=performance.now(),acc=0,prev=fixture(0),curr=fixture(0);
+function frame(now){
+  const dt=Math.min(250,now-last); last=now;
+  if(playing){ acc+=dt; let n=0;
+    while(acc>=50&&n<5){ prev=curr; tick++; curr=fixture(tick); acc-=50; n++; }
+    if(n===5) acc=0; // discard excess backlog (contract §2)
+  }
+  renderer.draw(prev,curr,playing?acc/50:1);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+addEventListener("resize",()=>renderer.resize());
+document.getElementById("play").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";};
+document.getElementById("step").onclick=()=>{prev=curr;tick++;curr=fixture(tick);renderer.draw(prev,curr,1);};
+document.getElementById("zoom").oninput=e=>renderer.setZoom(+e.target.value);
+document.getElementById("rm").onchange=e=>renderer.setReducedMotion(e.target.checked);
+canvas.addEventListener("pointerdown",e=>{
+  const r=canvas.getBoundingClientRect();
+  const tile=renderer.pick(e.clientX-r.left,e.clientY-r.top);
+  const plot=tile?curr.modules.agriculture.data.plots[tile]:null;
+  document.getElementById("status").textContent=tile
+    ?`picked tile ${tile} · stage ${plantStage(plot)}`:"outside map";
+});
+window.__visualsHarness={renderer,fixture,plantStage,get tick(){return tick}};
+</script></body></html>
