@@ -94,3 +94,31 @@ expectedLocalRevision})`, `commitTick({operationId,snapshot,
 expectedLocalRevision})`) does not take the Core hook payload verbatim —
 integration glue must map payloads and track `expectedLocalRevision`;
 native IndexedDB durability is not claimed by these mock-hook tests.
+
+## v0.2.1 shared-authority acceptance
+
+Contract pin `f7f83fea0b81af23217c3999a51cad3c11b957a5`
+(`contracts/v0.2.1/`), Kira-approved 2026-12-29 21:37 WIB, scope
+`tests/**` + `harnesses/Testing.html` only, no merge/live/DDL.
+
+```sh
+node tests/test-v021-acceptance.mjs
+# actual Atlas Core cases in an integrated tree:
+MINIVERSE_CORE_PATH=$PWD/src/core/core.js node tests/test-v021-acceptance.mjs
+```
+
+`tests/shared-authority-model.mjs` is a deterministic reference model of
+Shared Farm protocol 1 transaction semantics (serialized claim/command
+admission, lease fencing, clock sidecar). Covered: 100 concurrent
+slot-0 claims = one holder, distinct slots, one-slot-per-session, third
+controller denied, claim replay/reuse, actor spoof + `core/select-character`
+forbidden, lease epoch expiry boundary/successor fencing/idempotent
+release, clock 49/50ms + 600-tick grace in <=100 batches + no inactive-gap
+catch-up + clock regression, old-client protocol/generation/Core1
+rejection, concurrent economy races (15 coins, mature plot), exact
+duplicate/reuse/expired-receipt recovery, reload-identity snapshot/restore.
+Actual Atlas Core `8b8f647` namespace-2 cases pass locally (12/12 total).
+
+NOT RUN / not proven: native IndexedDB, real server transaction locks,
+RLS/auth/session binding, private Realtime authorization, Android/Windows
+devices. Reference-model green is not server proof; release HOLD stands.

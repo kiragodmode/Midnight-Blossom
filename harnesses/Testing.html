@@ -17,7 +17,7 @@
 </head>
 <body>
 <h1>🔮 MiniVerse Testing Harness</h1>
-<p class="sub">P0 acceptance checks against the <strong>contract/reference model</strong>
+<p class="sub">P0 + v0.2.1 shared-authority checks against the <strong>contract/reference models</strong>
 (<code>tests/reference-model.mjs</code>, contract v0.2 commit
 <code>8a915523</code>). Passing here proves the acceptance criteria are
 executable and self-consistent; it is <strong>not</strong> proof of the
@@ -34,6 +34,7 @@ import {
   ReferenceEngine, MemoryStore, CasStore, bootModules, createWorld,
   hashState, migrateStore, replayAtFps,
 } from '../tests/reference-model.mjs';
+import { SharedAuthority, targetTick } from '../tests/shared-authority-model.mjs';
 
 const cmd = (id, type, payload, extra = {}) =>
   ({ id, worldId: 'agriculture', actorId: 'owner-local', type, payload, ...extra });
@@ -119,6 +120,34 @@ const checks = [
       nextWorld: createWorld(), clientSchemaVersion: 2 });
     assert(refused.errorCode === 'INCOMPATIBLE_VERSION');
     return 'CONFLICT + INCOMPATIBLE_VERSION';
+  }],
+  ['v0.2.1 dual-claim: 100 concurrent slot-0 claims = one holder', async () => {
+    const a = new SharedAuthority();
+    const sessions = Array.from({length: 100}, (_, i) => a.openSession('auth-' + i).playSessionId);
+    const r = await Promise.all(sessions.map((s, i) => a.claim(s, 0, 'claim-' + i, 1000)));
+    assert(r.filter(x => x.kind === 'claimed').length === 1);
+    assert(r.filter(x => x.code === 'CHARACTER_BUSY').length === 99);
+    return '1 holder, 99 CHARACTER_BUSY';
+  }],
+  ['v0.2.1 actor spoof + lease epoch fencing', async () => {
+    const a = new SharedAuthority();
+    const s1 = a.openSession('a1').playSessionId, s2 = a.openSession('a2').playSessionId;
+    const l1 = await a.claim(s1, 0, 'c1', 0);
+    const spoof = await a.command(s1, 0, l1.leaseEpoch, 1,
+      {id: 'm1', worldId: 'agriculture', actorId: 'calla', type: 'core/move', payload: {x: 1, z: 1}}, 0);
+    assert(spoof.code === 'UNAUTHORIZED');
+    const l2 = await a.claim(s2, 0, 'c2', 30000);
+    assert(l2.kind === 'claimed' && l2.leaseEpoch === '2');
+    assert((await a.release(s1, 0, '1', 'r-old', 30000)).code === 'STALE_LEASE');
+    return 'spoof denied, successor fenced';
+  }],
+  ['v0.2.1 clock grace 49/50ms + 600 bound; old-client refused', () => {
+    const clock = {anchorTick: 246, anchorServerTimeMs: 1000, running: true,
+      activeUntilMs: 31000, simulationVersion: 1};
+    assert(targetTick(clock, 1049) === 246 && targetTick(clock, 1050) === 247);
+    assert(targetTick(clock, 999999) === 846);
+    assert(new SharedAuthority().openSession('old', 0).code === 'INCOMPATIBLE_VERSION');
+    return 'grace capped, old protocol refused';
   }],
   ['Snapshot hash is stable for identical worlds', () => {
     assert(hashState(createWorld()) === hashState(createWorld()));
