@@ -26,7 +26,7 @@ assert.equal(st.phase,"unknown");await st.retry().catch(()=>{});assert.ok(seen.e
 let unsub=0;await I.init({getSnapshot:()=>world,subscribe:()=>()=>unsub++,dispatch:async()=>({})});await I.dispose();assert.equal(unsub,1);n++;console.log("ok init/dispose unsubscribes");
 await assert.rejects(()=>I.init({getSnapshot:()=>({...world,schemaVersion:9}),subscribe:()=>()=>{},dispatch:async()=>({})}));n++;console.log("ok init rejects incompatible version");
 t("command types slash-namespaced (Atlas76 core/move)",()=>{assert.equal(I.COMMAND_TYPES.move,"core/move");assert.equal(I.COMMAND_TYPES.selectCharacter,"core/select-character");assert.ok(Object.values(I.COMMAND_TYPES).every(v=>v.includes("/")))});
-t("picker canonical pickTile(camera,screenX,screenY)->{x,z,key}",()=>{let calls=[];const proj={PROJECTION:{kind:"iso"},makeCamera:()=>({}),worldToScreen:()=>({sx:1,sy:2}),screenToWorld:()=>({x:3,z:4}),pickTile:(cam,sx,sy)=>{calls.push(["pick",cam,sx,sy]);return Object.freeze({x:5,z:3,key:"5,3"})}};const pk=I.createPicker(proj);assert.deepEqual(pk.tapToMovePayload({x:9,y:8},{cam:1},{minX:0,maxX:11,minZ:0,maxZ:11}),{x:5000,z:3000,tile:{x:5,z:3,key:"5,3"}});assert.deepEqual(calls[0],["pick",{cam:1},9,8]);assert.equal(pk.pin.commit,"dbd0f68095ae6b6d81b1bcc72cdcc47e9c5c7be1")});
+t("picker canonical pickTile(camera,screenX,screenY)->{x,z,key}",()=>{let calls=[];const proj={PROJECTION:{kind:"iso"},makeCamera:()=>({}),worldToScreen:()=>({sx:1,sy:2}),screenToWorld:()=>({x:3,z:4}),pickTile:(cam,sx,sy)=>{calls.push(["pick",cam,sx,sy]);return Object.freeze({x:5,z:3,key:"5,3"})}};const pk=I.createPicker(proj);assert.deepEqual(pk.tapToMovePayload({x:9,y:8},{cam:1},{minX:0,maxX:11,minZ:0,maxZ:11}),{x:5000,z:3000});assert.deepEqual(calls[0],["pick",{cam:1},9,8]);assert.equal(pk.pin.commit,"dbd0f68095ae6b6d81b1bcc72cdcc47e9c5c7be1")});
 t("picker out-of-bounds null + missing pin fails visibly",()=>{const proj={PROJECTION:{},makeCamera:()=>{},worldToScreen:()=>{},screenToWorld:()=>{},pickTile:()=>({x:99,z:0})};assert.equal(I.createPicker(proj).tapToMovePayload({},{},{minX:0,maxX:11,minZ:0,maxZ:11}),null);assert.throws(()=>I.createPicker(null),/picking disabled/);assert.throws(()=>I.createPicker({PROJECTION:{}}),/missing/)});
 let subEvent=null;await I.init({getSnapshot:()=>world,subscribe:(e)=>{subEvent=e;return()=>{}},dispatch:async()=>({})});await I.dispose();assert.equal(subEvent,"state:changed");n++;console.log("ok state:changed event");
 t("command IDs opaque + unique (reload-safe, no ui-1 counter)",()=>{const ids=new Set(Array.from({length:200},()=>I.createCommandId()));assert.equal(ids.size,200);assert.ok([...ids].every(id=>/^ui-[0-9a-f-]{16,}$/.test(id)&&id!=="ui-1"))});
@@ -45,8 +45,9 @@ t("buildCommand deep-copies+freezes payload (caller mutation cannot change retry
 }
 t("selector: available-only selectable, busy disabled, mine resumes",()=>{
   const m=I.characterSelectorModel({slots:{ren:{status:"busy"},calla:{status:"available"}}});
-  assert.equal(m.options.length,2);
-  assert.deepEqual(m.options.map(o=>[o.id,o.state,o.selectable]),[["ren","busy",false],["calla","available",true]]);
+  assert.equal(m.options.length,1); // busy slot not shown (pinned v0.2.1)
+  assert.deepEqual(m.options.map(o=>[o.id,o.state,o.selectable]),[["calla","available",true]]);
+  assert.deepEqual(m.allOptions.map(o=>[o.id,o.state]),[["ren","busy"],["calla","available"]]);
   const r=I.characterSelectorModel({slots:{ren:{status:"mine"},calla:{status:"busy"}}});
   assert.equal(r.options[0].state,"resume");assert.equal(r.options[0].selectable,true);assert.equal(r.banner,"");
   const both=I.characterSelectorModel({slots:{ren:{status:"busy"},calla:{status:"busy"}}});
@@ -54,12 +55,13 @@ t("selector: available-only selectable, busy disabled, mine resumes",()=>{
 });
 t("selector: offline read-only + pending receipt blocks, preference is hint only",()=>{
   const off=I.characterSelectorModel({slots:{ren:{status:"available"},calla:{status:"available"}},online:false,preferredId:"ren"});
-  assert.ok(off.options.every(o=>!o.selectable&&o.state==="offline"));assert.equal(off.options[0].preferred,true);
+  assert.equal(off.options.length,0);assert.ok(off.allOptions.every(o=>!o.selectable&&o.state==="offline"));assert.equal(off.allOptions[0].preferred,true);
   const pen=I.characterSelectorModel({slots:{ren:{status:"available"},calla:{status:"available"}},pendingReceipt:true});
-  assert.ok(pen.options.every(o=>!o.selectable&&o.state==="pending"));
+  assert.equal(pen.options.length,0);assert.ok(pen.allOptions.every(o=>!o.selectable&&o.state==="pending"));
   const hint=I.characterSelectorModel({slots:{ren:{status:"busy"},calla:{status:"available"}},preferredId:"ren"});
-  assert.equal(hint.options[0].selectable,false); // preference never overrides busy
-  const unk=I.characterSelectorModel({});assert.ok(unk.options.every(o=>o.state==="unknown"&&!o.selectable));
+  assert.equal(hint.allOptions[0].selectable,false); // preference never overrides busy
+  assert.ok(!hint.options.some(o=>o.id==="ren"));
+  const unk=I.characterSelectorModel({});assert.equal(unk.options.length,0);assert.ok(unk.allOptions.every(o=>o.state==="unknown"&&!o.selectable));
 });
 t("character preference store: device-local hint, validates slot ids",()=>{
   const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
@@ -76,7 +78,7 @@ t("v0.2.1 pin + selector from pinned SlotViews fixture shape",()=>{
   assert.deepEqual(m.options.map(o=>[o.slot,o.id,o.state,o.selectable]),
     [[0,"ren","resume",true],[1,"calla","available",true]]);
   const bad=I.characterSelectorModel({slots:[{slot:0,characterId:"calla",available:true,ownedByThisSession:false}]});
-  assert.ok(bad.options.every(o=>o.state==="unknown"&&!o.selectable)); // fail closed
+  assert.equal(bad.options.length,0);assert.ok(bad.allOptions.every(o=>o.state==="unknown"&&!o.selectable)); // fail closed
 });
 t("claim + world/command envelopes match pinned fixture shape, legacy type forbidden",()=>{
   assert.deepEqual(I.buildClaimRequest({playSessionId:"deviceA",worldGeneration:"1",slot:0,requestId:"claim1"}),
@@ -102,4 +104,19 @@ t("picker null screen/camera fails closed without calling projection",()=>{
   assert.equal(called,0);
   assert.equal(pk.tapToMovePayload({x:1,y:2},{}),null); // renderer null = no tile
 });
+{ // Son259: typed retryable retains pending; per-command store; Core2 HUD
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const store=I.createPendingRetryStore(storage);
+  const a=I.buildCommand({worldId:"w",actorId:"ren",type:"core/move",payload:{x:1,z:2}});
+  const b=I.buildCommand({worldId:"w",actorId:"ren",type:"agriculture/plant",payload:{x:1,z:2}});
+  let st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"retryable",protocolVersion:1,worldGeneration:"1",code:"AUTHORITY_BUSY"})},a,()=>{},store);
+  assert.equal(st.phase,"retryable");assert.equal(store.load(a.id).id,a.id); // retained, not cleared
+  store.save(b);assert.equal(store.load(a.id).id,a.id);assert.equal(store.load(b.id).id,b.id); // no global overwrite
+  st=await I.dispatchWithReceipt({dispatch:async()=>({kind:"committed",protocolVersion:1,worldGeneration:"1",receipt:{commandId:a.id,status:"accepted",appliedTick:1,commandRevision:1},eventSequence:1,storageRevision:1})},a,()=>{},store);
+  assert.equal(st.phase,"accepted");assert.equal(store.load(a.id),null);assert.equal(store.load(b.id).id,b.id);
+  const core2={schemaVersion:2,tick:0,modules:{core:{version:2,data:{positions:{ren:{x:0,z:0},calla:{x:1,z:1}},movementTargets:{}}},agriculture:{version:1,data:{inventory:{},economy:{coins:3}}}}};
+  assert.equal(I.hudModel(core2,"calla").character,"calla");
+  assert.deepEqual(I.hudModel(core2).characters,["ren","calla"]);
+  n++;console.log("ok Son259 retryable-retains + per-command pending + Core2 HUD actor");
+}
 console.log(`PASS ${n}/${n}`);

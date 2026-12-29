@@ -60,29 +60,50 @@ export function buildCommand({ worldId, actorId, type, payload, expectedCommandR
 export const PENDING_RETRY_KEY = "miniverse.interface.pendingRetry.v1";
 export function createPendingRetryStore(storage) {
   const store = storage ?? (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })();
+  const keyFor = id => `${PENDING_RETRY_KEY}:${id}`;
+  const readIndex = () => { try { const v = JSON.parse(store?.getItem(PENDING_RETRY_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; } catch { return []; } };
+  const writeIndex = ids => { try { store?.setItem(PENDING_RETRY_KEY, JSON.stringify(ids)); } catch {} };
+  const parse = raw => { try { const cmd = JSON.parse(raw);
+    if (!cmd?.id || !cmd?.worldId || !cmd?.actorId || !cmd?.type ||
+        typeof cmd?.payload !== "object" || cmd.payload === null) return null;
+    return deepFreeze(cmd); } catch { return null; } };
   return Object.freeze({
-    save(command) { try { store?.setItem(PENDING_RETRY_KEY, JSON.stringify(command)); } catch {} },
-    load() {
-      try {
-        const raw = store?.getItem(PENDING_RETRY_KEY); if (!raw) return null;
-        const cmd = JSON.parse(raw);
-        if (!cmd?.id || !cmd?.worldId || !cmd?.actorId || !cmd?.type || typeof cmd?.payload !== "object" || cmd.payload === null) return null;
-        return deepFreeze(cmd);
-      } catch { return null; }
-    },
-    clear() { try { store?.removeItem(PENDING_RETRY_KEY); } catch {} },
+    // Per-command keys + index: a second pending action never overwrites the first.
+    save(command) { try { store?.setItem(keyFor(command.id), JSON.stringify(command));
+      const ids = readIndex(); if (!ids.includes(command.id)) writeIndex([...ids, command.id]); } catch {} },
+    load(id) { try {
+      if (id) return parse(store?.getItem(keyFor(id)) ?? "null");
+      for (const x of readIndex()) { const c = parse(store?.getItem(keyFor(x)) ?? "null"); if (c) return c; }
+      return null; } catch { return null; } },
+    loadAll() { return readIndex().map(id => this.load(id)).filter(Boolean); },
+    clear(id) { try {
+      if (id) { store?.removeItem(keyFor(id)); writeIndex(readIndex().filter(x => x !== id)); }
+      else { for (const x of readIndex()) store?.removeItem(keyFor(x)); writeIndex([]); } } catch {} },
   });
 }
 export async function dispatchWithReceipt(ctx, command, onState = () => {}, pendingStore = null) {
   pendingStore?.save(command);
   onState({ phase: "pending", commandId: command.id });
   try {
-    const receipt = await ctx.dispatch(command);
-    const state = receipt.status === "accepted"
-      ? { phase: "accepted", commandId: command.id, receipt }
-      : { phase: "rejected", commandId: command.id, receipt,
-          errorCode: receipt.errorCode, message: errorMessage(receipt.errorCode) };
-    pendingStore?.clear(); // resolved receipt: no retry needed after reload
+    const result = await ctx.dispatch(command);
+    const kind = result?.kind; // v0.2.1 CommandResult: committed|duplicate|conflict|retryable|fatal
+    const receipt = result?.receipt ?? result;
+    if (kind === "retryable" || receipt?.status === "retryable") {
+      // Not resolved: retain exact ID/envelope in pending store, retry same command.
+      const state = { phase: "retryable", commandId: command.id, result,
+        retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore),
+        message: "Server busy — action kept, safe to retry." };
+      onState(state); return state;
+    }
+    const accepted = kind ? (kind === "committed" || kind === "duplicate")
+                          : receipt?.status === "accepted";
+    const state = accepted
+      ? { phase: "accepted", commandId: command.id, receipt, result }
+      : { phase: "rejected", commandId: command.id, receipt, result,
+          errorCode: receipt?.errorCode ?? result?.code,
+          message: errorMessage(receipt?.errorCode ?? result?.code) };
+    pendingStore?.clear(command.id); // resolved only: clear this command, keep others
     onState(state); return state;
   } catch (err) { // transport failure: unknown outcome, retry same command (kept in store)
     const state = { phase: "unknown", commandId: command.id, retry: () => dispatchWithReceipt(ctx, command, onState, pendingStore), message: "Connection lost — outcome unknown, safe to retry." };
@@ -135,10 +156,13 @@ export function clockLabel(tick) { // 08:00 at tick 0, 1 world-minute / 5 ticks
   const mins = 8*60 + Math.floor(Math.max(0, tick) / 5);
   return `${String(Math.floor(mins/60)%24).padStart(2,"0")}:${String(mins%60).padStart(2,"0")}`;
 }
-export function hudModel(snapshot) {
+export function hudModel(snapshot, actorId = null) {
   const ag = snapshot?.modules?.agriculture?.data;
+  const core = snapshot?.modules?.core?.data;
   return Object.freeze({
-    character: snapshot?.modules?.core?.data?.activeCharacter ?? null,
+    // Core2 has no activeCharacter/global actor: caller passes its leased slot.
+    character: actorId ?? core?.activeCharacter ?? null,
+    characters: Object.freeze(Object.keys(core?.positions ?? {})),
     coins: ag?.economy?.coins ?? null,
     inventory: Object.freeze(Object.entries(ag?.inventory ?? {}).map(([id, count]) =>
       Object.freeze({ id, count, ...(ITEM_META[id] ?? { label: id, icon: "item" }) }))),
@@ -189,8 +213,8 @@ export function createPicker(projection) {
       const tile = projection.pickTile(camera, sx, sy);
       if (!tile || !Number.isFinite(tile.x) || !Number.isFinite(tile.z)) return null;
       if (bounds && (tile.x < bounds.minX || tile.x > bounds.maxX || tile.z < bounds.minZ || tile.z > bounds.maxZ)) return null;
-      return Object.freeze({ x: Math.round(tile.x * 1000), z: Math.round(tile.z * 1000),
-        tile: Object.freeze({ x: tile.x, z: tile.z, key: tile.key ?? `${tile.x},${tile.z}` }) });
+      // x,z only: extra tile field is invalid if passed through to core/move.
+      return Object.freeze({ x: Math.round(tile.x * 1000), z: Math.round(tile.z * 1000) });
     },
   });
 }
@@ -229,11 +253,16 @@ export function characterSelectorModel({ slots = {}, online = true, pendingRecei
     return Object.freeze({ id, slot, label, status, state, selectable, note,
       preferred: preferredId === id }); // hint only; never overrides status
   });
+  // Pinned v0.2.1: selector shows only available slots (own valid lease is
+  // Resume). Busy/unknown slots are not shown as options; allOptions keeps
+  // full state for banner/diagnostics, never for display as a choice.
+  const shown = options.filter(o => o.selectable);
   return Object.freeze({
-    options: Object.freeze(options),
+    options: Object.freeze(shown),
+    allOptions: Object.freeze(options),
     banner: !online ? "Offline — read-only." : pendingReceipt ? "Confirming last action…"
-      : options.some(o => o.selectable) ? "" : "Both characters are in use right now.",
-    anySelectable: options.some(o => o.selectable),
+      : shown.length ? "" : "Both characters are in use right now.",
+    anySelectable: shown.length > 0,
   });
 }
 export const CHARACTER_PREFERENCE_KEY = "miniverse.interface.preferredCharacter.v1";

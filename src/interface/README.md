@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slices 1-5
+# Interface lane (Orin) — slices 1-6
 Contract: v0.2.1 @ `f7f83fea0b81af23217c3999a51cad3c11b957a5` (`contracts/v0.2.1/`, base v0.2 @`8a915523` preserved).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -25,7 +25,7 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 30/30 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 31/31 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
 gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
 state:changed, opaque collision-resistant command IDs,
@@ -41,3 +41,8 @@ only on resolved receipt).
   only — `core/select-character` is legacy-only and rejected in shared play.
   Picker null screen/camera/tile fails closed. Harness: open `harnesses/Interface.html`
 (mock ctx; no live save, no network).
+- Slice6 (Son259 retest fixes): typed `retryable` result retains exact pending
+  ID/envelope (only committed/duplicate/conflict/fatal resolve); pending-retry
+  store is per-command keyed (no global overwrite); picker move payload is
+  x,z only; HUD takes leased actorId (Core2 has no activeCharacter); selector
+  shows only available/resume options, busy slots not shown (pinned v0.2.1).
