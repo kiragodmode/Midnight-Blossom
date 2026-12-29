@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "cash": 517,
+  "seeds": 6,
+  "wheat": 9,
+  "harvests": 4,
+  "tick": 12.34567,
+  "character": "Calla",
+  "plots": {
+    "3,3": {
+      "crop": "wheat",
+      "water": true,
+      "growth": 7.123
+    },
+    "4,3": {
+      "crop": "wheat",
+      "water": true,
+      "growth": 12
+    },
+    "5,3": {
+      "crop": "wheat",
+      "water": false,
+      "growth": 0
+    },
+    "6,3": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "7,3": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "8,3": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "3,4": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "4,4": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "5,4": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "6,4": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "7,4": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "8,4": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "3,5": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "4,5": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "5,5": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "6,5": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "7,5": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    },
+    "8,5": {
+      "crop": null,
+      "water": false,
+      "growth": 0
+    }
+  },
+  "positions": {
+    "Ren": {
+      "x": 2.125,
+      "y": 7.375
+    },
+    "Calla": {
+      "x": 4.2345,
+      "y": 8.1
+    }
+  }
+}
