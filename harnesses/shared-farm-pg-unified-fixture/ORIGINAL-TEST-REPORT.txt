@@ -1,0 +1,17 @@
+PASS all three production facades hold before auth/DB
+PASS one state, same Auth proof open replay, distinct verified sessions
+PASS exclusive Ren/Calla claims, no third control, exact shared clock
+PASS actual pinned kernel interleaved Ren/Calla movement, one durable state and exact receipts
+PASS command→sync contiguous tail exact receipt, shared snapshot and envelope hash
+PASS duplicate exact recovery and cross-proof/auth denial across all three services
+PASS interleaved actual tick/agriculture race; accepted and rejected exact events, no double mutation
+PASS lost command ack recovered through same immutable request, one event only
+PASS cross-service catchup uses one clock; no duplicate tick, no premature heartbeat
+PASS resume nonrenewing, release other keeps world running, stale command fenced
+PASS expired shared grace settled across both seams exactly 600 ticks; no inactive gap
+PASS successor claims fresh epoch, actor switches legally, old original historical receipt remains exact
+DIAGNOSTIC watermark mismatch {"control":"fatal","sync":"snapshot","command":"committed","expected":"fatal WORLD_HELD on all corrupt nonzero commandRevision>eventSequence"}
+PASS no raw proof across shared transaction SQL or wire outputs
+13/13 positive shared integration groups; diagnostic above is separate and NOT claimed passed. Native PostgreSQL/auth still untested.
+PASS 47/47 wire shapes: command=25, control=14, sync=8; shape validation does not clear semantic diagnostic
+PASS 6/6 seam source byte comparisons against latest independent local sources; no peer changes.

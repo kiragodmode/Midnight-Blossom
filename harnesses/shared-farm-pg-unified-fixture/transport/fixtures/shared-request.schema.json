@@ -1,0 +1,632 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared Farm 1 requests",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "session/open"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "worldId",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "character/available"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "character/claim"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "slot": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "slot",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "character/heartbeat"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "leaseEpoch": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "slot": {
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "leaseEpoch",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "character/release"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "leaseEpoch": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "slot": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "leaseEpoch",
+        "slot",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "character/resume"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "leaseEpoch": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "slot": {
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "leaseEpoch",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "world/command"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "leaseEpoch": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "clientSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "command": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "worldId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "actorId": {
+              "enum": [
+                "ren",
+                "calla"
+              ]
+            },
+            "type": {
+              "enum": [
+                "core/move",
+                "agriculture/plant",
+                "agriculture/water",
+                "agriculture/harvest",
+                "agriculture/buy-seeds",
+                "agriculture/sell-wheat"
+              ]
+            },
+            "payload": {
+              "type": "object"
+            },
+            "expectedCommandRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "id",
+            "worldId",
+            "actorId",
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "core/move"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 12000
+                      },
+                      "z": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 12000
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "z"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "agriculture/plant"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "tileId": {
+                        "type": "string",
+                        "enum": [
+                          "3,3",
+                          "4,3",
+                          "5,3",
+                          "6,3",
+                          "7,3",
+                          "8,3",
+                          "3,4",
+                          "4,4",
+                          "5,4",
+                          "6,4",
+                          "7,4",
+                          "8,4",
+                          "3,5",
+                          "4,5",
+                          "5,5",
+                          "6,5",
+                          "7,5",
+                          "8,5"
+                        ]
+                      },
+                      "cropId": {
+                        "const": "wheat"
+                      }
+                    },
+                    "required": [
+                      "tileId",
+                      "cropId"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "agriculture/water"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "tileId": {
+                        "type": "string",
+                        "enum": [
+                          "3,3",
+                          "4,3",
+                          "5,3",
+                          "6,3",
+                          "7,3",
+                          "8,3",
+                          "3,4",
+                          "4,4",
+                          "5,4",
+                          "6,4",
+                          "7,4",
+                          "8,4",
+                          "3,5",
+                          "4,5",
+                          "5,5",
+                          "6,5",
+                          "7,5",
+                          "8,5"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "tileId"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "agriculture/harvest"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "tileId": {
+                        "type": "string",
+                        "enum": [
+                          "3,3",
+                          "4,3",
+                          "5,3",
+                          "6,3",
+                          "7,3",
+                          "8,3",
+                          "3,4",
+                          "4,4",
+                          "5,4",
+                          "6,4",
+                          "7,4",
+                          "8,4",
+                          "3,5",
+                          "4,5",
+                          "5,5",
+                          "6,5",
+                          "7,5",
+                          "8,5"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "tileId"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "agriculture/buy-seeds"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 1000000,
+                        "multipleOf": 5
+                      }
+                    },
+                    "required": [
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "agriculture/sell-wheat"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      }
+                    },
+                    "required": [
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "leaseEpoch",
+        "clientSequence",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "world/sync"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "afterEventSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "afterEventSequence"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "world/receipt"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "playSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "commandId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "op",
+        "protocolVersion",
+        "playSessionId",
+        "worldGeneration",
+        "commandId"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

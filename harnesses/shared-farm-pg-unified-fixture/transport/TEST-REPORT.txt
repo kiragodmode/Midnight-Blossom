@@ -1,0 +1,12 @@
+PASS unqualified runtime gate blocks all service calls
+PASS exact CORS preflight permits required headers only
+PASS foreign/missing origin and wrong method denied
+PASS oversize body/unknown operation/content type fail before routing
+PASS malformed credentials rejected
+PASS all request lanes, exact proof header and typed response; no cache
+PASS unknown exception returns retryable, no fake committed receipt
+PASS schema rejects malformed commands and extraneous fields before service
+PASS malformed or miscorrelated server response never reaches client as success
+TOTAL 9 in-process HTTP groups; no live server/browser or JWT.
+
+PASS JSON Schema 2020-12 reference differential outcomes: 1224

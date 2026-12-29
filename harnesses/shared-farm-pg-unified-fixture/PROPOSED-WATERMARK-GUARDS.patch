@@ -1,0 +1,21 @@
+--- original/src/command-service-internal.mjs
++++ guarded/src/command-service-internal.mjs
+@@ -99,7 +99,7 @@
+    ensure(holder.actor_id===r.command.actorId,'fatal','UNAUTHORIZED');ensure(gen(holder.lease_epoch)===r.leaseEpoch&&holder.expires_ms!==null&&n(holder.expires_ms)>now,'conflict','STALE_LEASE');
+    const oldClient=n(session.last_client_sequence);ensure(whole(oldClient+1)&&r.clientSequence===oldClient+1,'conflict','STALE_CLIENT_SEQUENCE');
+    const oldStorage=n(row.storage_revision),oldEvent=n(row.event_sequence),oldCommand=n(row.command_revision),oldTick=n(row.current_tick);
+-   ensure(whole(oldStorage+1)&&whole(oldEvent+1)&&whole(oldCommand+1));
++   ensure(whole(oldStorage+1)&&whole(oldEvent+1)&&whole(oldCommand+1)&&oldCommand<=oldEvent);
+    let snapshot=clone(row.state);try{validateSharedWorld(snapshot);}catch{deny('fatal','WORLD_HELD');}
+    ensure(hashEqual(row.state_sha,digest(snapshot))&&snapshot.worldId===world&&snapshot.tick===oldTick&&snapshot.commandRevision===oldCommand&&snapshot.storageRevision===oldStorage);
+    // No client or process clock, and no new authority minted by command service.
+--- original/src/sync-service-internal.mjs
++++ guarded/src/sync-service-internal.mjs
+@@ -44,6 +44,7 @@
+    const t=await db.query('/* authoritative_clock */ SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS now_ms');const now=n(t.rows[0]?.now_ms);
+    require(now<a.expiresAtMs,'fatal','UNAUTHORIZED');require(gate.rows[0].gate_state==='active','fatal','WORLD_HELD');require(String(gate.rows[0].active_generation)===g,'conflict','STALE_WORLD_GENERATION');require(row.protocol_version===1&&row.simulation_version===1,'fatal','INCOMPATIBLE_VERSION');
+    const oldStorage=n(row.storage_revision),oldEvent=n(row.event_sequence),oldCommand=n(row.command_revision),oldTick=n(row.current_tick);
++   require(oldCommand<=oldEvent,'fatal','WORLD_HELD');
+    require(r.afterEventSequence<=oldEvent,'fatal','INVALID_PAYLOAD');
+    let snapshot=clone(row.state);try{validateSharedWorld(snapshot)}catch{throw new Fault('fatal','WORLD_HELD')}
+    require(hashEqual(row.state_sha,sha(snapshot))&&snapshot.worldId===world&&snapshot.tick===oldTick&&snapshot.commandRevision===oldCommand&&snapshot.storageRevision===oldStorage);

@@ -1,0 +1,6 @@
+{
+  "control": "fatal",
+  "sync": "snapshot",
+  "command": "committed",
+  "expected": "fatal WORLD_HELD on all corrupt nonzero commandRevision>eventSequence"
+}

@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared Farm 1 command result",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "committed",
+            "duplicate"
+          ]
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "status": {
+              "enum": [
+                "accepted",
+                "rejected"
+              ]
+            },
+            "appliedTick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "commandRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "errorCode": {
+              "enum": [
+                "INVALID_PAYLOAD",
+                "UNAUTHORIZED",
+                "INSUFFICIENT_FUNDS",
+                "NOT_READY",
+                "STALE_REVISION",
+                "CONFLICT",
+                "INCOMPATIBLE_VERSION",
+                "COMMAND_ID_REUSE"
+              ]
+            }
+          },
+          "required": [
+            "commandId",
+            "status",
+            "appliedTick",
+            "commandRevision"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "rejected"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "errorCode"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "errorCode"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "eventSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "storageRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "kind",
+        "protocolVersion",
+        "worldGeneration",
+        "receipt",
+        "eventSequence",
+        "storageRevision"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "conflict"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "code": {
+          "enum": [
+            "CHARACTER_BUSY",
+            "SESSION_ALREADY_CLAIMED",
+            "STALE_LEASE",
+            "STALE_WORLD_GENERATION",
+            "COMMAND_ID_REUSE",
+            "STALE_CLIENT_SEQUENCE",
+            "REQUEST_ID_REUSE",
+            "STALE_REVISION"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "protocolVersion",
+        "worldGeneration",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "retryable"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "code": {
+          "enum": [
+            "TEMPORARY_UNAVAILABLE",
+            "TRANSACTION_ABORTED",
+            "TIMEOUT",
+            "AUTHORITY_BUSY"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "protocolVersion",
+        "worldGeneration",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fatal"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "worldGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$",
+          "description": "Canonical decimal string; server additionally enforces bigint <=9223372036854775807."
+        },
+        "code": {
+          "enum": [
+            "UNAUTHORIZED",
+            "INCOMPATIBLE_VERSION",
+            "INVALID_PAYLOAD",
+            "WORLD_HELD"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "protocolVersion",
+        "worldGeneration",
+        "code"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

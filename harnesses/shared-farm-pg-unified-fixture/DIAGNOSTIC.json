@@ -1,0 +1,22 @@
+{
+  "control": {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  "sync": {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  "command": {
+    "kind": "fatal",
+    "protocolVersion": 1,
+    "worldGeneration": "1",
+    "code": "WORLD_HELD"
+  },
+  "historical": "duplicate",
+  "expected": "fatal WORLD_HELD on all corrupt nonzero commandRevision>eventSequence, exact historic receipt available"
+}
