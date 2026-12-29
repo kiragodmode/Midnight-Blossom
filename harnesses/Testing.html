@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniVerse Testing Harness — P0 acceptance (reference model)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; background: #101014; color: #eee; }
+  h1 { font-size: 1.4rem; } .sub { color: #b9b9c4; max-width: 60rem; }
+  table { border-collapse: collapse; margin-top: 1rem; min-width: min(60rem, 100%); }
+  td, th { border: 1px solid #333; padding: .45rem .7rem; text-align: left; }
+  .pass { color: #4ade80; font-weight: 700; } .fail { color: #f87171; font-weight: 700; }
+  button { background: #8b5cf6; color: #fff; border: 0; border-radius: .6rem;
+           padding: .7rem 1.2rem; font-size: 1rem; cursor: pointer; }
+  code { color: #c4b5fd; }
+</style>
+</head>
+<body>
+<h1>🔮 MiniVerse Testing Harness</h1>
+<p class="sub">P0 acceptance checks against the <strong>contract/reference model</strong>
+(<code>tests/reference-model.mjs</code>, contract v0.2 commit
+<code>8a915523</code>). Passing here proves the acceptance criteria are
+executable and self-consistent; it is <strong>not</strong> proof of the
+integrated Core/Agriculture/Cloud runtime. Serve the repo over HTTP
+(e.g. <code>python3 -m http.server</code>) — ES modules do not load from
+<code>file://</code> in most browsers.</p>
+<button id="run">Run P0 checks</button>
+<p id="summary"></p>
+<table><thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+<tbody id="rows"></tbody></table>
+
+<script type="module">
+import {
+  ReferenceEngine, MemoryStore, CasStore, bootModules, createWorld,
+  hashState, migrateStore, replayAtFps,
+} from '../tests/reference-model.mjs';
+
+const cmd = (id, type, payload, extra = {}) =>
+  ({ id, worldId: 'agriculture', actorId: 'owner-local', type, payload, ...extra });
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function assert(cond, msg) { if (!cond) throw Error(msg || 'assertion failed'); }
+
+const schedule = [
+  { tick: 0, command: cmd('r-plant', 'agriculture/plant', { tileId: '3,3', cropId: 'wheat' }) },
+  { tick: 0, command: cmd('r-water', 'agriculture/water', { tileId: '3,3' }) },
+  { tick: 1, command: cmd('r-move', 'core/move', { x: 9000, z: 3000 }) },
+  { tick: 250, command: cmd('r-harvest', 'agriculture/harvest', { tileId: '3,3' }) },
+];
+
+const checks = [
+  ['Replay hash equal at 30/60/120 FPS (tick 300)', () => {
+    const hashes = [30, 60, 120].map(fps => replayAtFps(fps, schedule, 300).hash());
+    assert(hashes[0] === hashes[1] && hashes[1] === hashes[2], hashes.join(' '));
+    return 'hash ' + hashes[0];
+  }],
+  ['Duplicate command returns exact receipt, charges once', () => {
+    const e = new ReferenceEngine();
+    const buy = cmd('dup', 'agriculture/buy-seeds', { quantity: 5 });
+    const a = e.applyOne(buy), b = e.applyOne(JSON.parse(JSON.stringify(buy)));
+    assert(eq(a, b) && e.world.modules.agriculture.data.economy.coins === 85);
+    return 'coins 85, revision 1';
+  }],
+  ['Same ID, different payload -> COMMAND_ID_REUSE', () => {
+    const e = new ReferenceEngine();
+    e.applyOne(cmd('reuse', 'agriculture/buy-seeds', { quantity: 5 }));
+    const r = e.applyOne(cmd('reuse', 'agriculture/buy-seeds', { quantity: 10 }));
+    assert(r.errorCode === 'COMMAND_ID_REUSE');
+    return r.errorCode;
+  }],
+  ['Stale revision rejected without state change', () => {
+    const e = new ReferenceEngine(); const before = e.hash();
+    const r = e.applyOne(cmd('stale', 'agriculture/buy-seeds', { quantity: 5 },
+      { expectedCommandRevision: 7 }));
+    assert(r.errorCode === 'STALE_REVISION' && e.hash() === before);
+    return r.errorCode;
+  }],
+  ['Migration interrupted/quota fail-closed, retry idempotent', async () => {
+    const raw = await (await fetch('../tests/fixture-legacy-v1.json')).text();
+    for (const mode of ['interrupted', 'quota']) {
+      const store = new MemoryStore();
+      store.data.set('legacy-save', raw);
+      store.failNextCommit = mode;
+      let threw = false;
+      try { migrateStore(store, 'legacy-save', raw); } catch { threw = true; }
+      assert(threw && store.get('world:agriculture') === null &&
+             store.get('legacy-save') === raw, mode);
+      assert(migrateStore(store, 'legacy-save', raw).status === 'migrated');
+      assert(migrateStore(store, 'legacy-save', raw).status === 'already-migrated');
+    }
+    return 'legacy bytes intact';
+  }],
+  ['Lifecycle: init failure rolls back in reverse order', () => {
+    const events = [];
+    const mod = (id, deps, fail) => ({
+      manifest: { id, version: '1', apiVersion: '0.2', dependencies: deps },
+      register() {},
+      init() { events.push('init:' + id); if (fail) throw Error('boom'); },
+      dispose() { events.push('dispose:' + id); },
+    });
+    let threw = false;
+    try {
+      bootModules([mod('core', {}), mod('agriculture', { core: '1' }),
+                   mod('cloud', { core: '1' }, true)]);
+    } catch { threw = true; }
+    assert(threw && eq(events.slice(-2), ['dispose:agriculture', 'dispose:core']));
+    return events.join(' ');
+  }],
+  ['Coexistence: CAS + fencing + old-client version gate', () => {
+    const store = new CasStore(createWorld());
+    const epochA = store.acquireLease('tab-a');
+    store.acquireLease('tab-b');
+    const stale = store.write({ owner: 'tab-a', epoch: epochA,
+      expectedStorageRevision: 0, nextWorld: createWorld(), clientSchemaVersion: 2 });
+    assert(stale.errorCode === 'CONFLICT');
+    const newer = createWorld(); newer.schemaVersion = 3;
+    const store2 = new CasStore(newer);
+    const epoch = store2.acquireLease('old');
+    const refused = store2.write({ owner: 'old', epoch, expectedStorageRevision: 0,
+      nextWorld: createWorld(), clientSchemaVersion: 2 });
+    assert(refused.errorCode === 'INCOMPATIBLE_VERSION');
+    return 'CONFLICT + INCOMPATIBLE_VERSION';
+  }],
+  ['Snapshot hash is stable for identical worlds', () => {
+    assert(hashState(createWorld()) === hashState(createWorld()));
+    return hashState(createWorld());
+  }],
+];
+
+document.getElementById('run').addEventListener('click', async () => {
+  const rows = document.getElementById('rows');
+  rows.innerHTML = '';
+  let passed = 0;
+  for (const [name, fn] of checks) {
+    const tr = document.createElement('tr');
+    try {
+      const detail = await fn();
+      passed++;
+      tr.innerHTML = `<td>${name}</td><td class="pass">PASS</td><td>${detail ?? ''}</td>`;
+    } catch (e) {
+      tr.innerHTML = `<td>${name}</td><td class="fail">FAIL</td><td>${e.message}</td>`;
+    }
+    rows.appendChild(tr);
+  }
+  document.getElementById('summary').textContent =
+    `${passed}/${checks.length} checks passed (reference model, not integrated runtime).`;
+});
+</script>
+</body>
+</html>
