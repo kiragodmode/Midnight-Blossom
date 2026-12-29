@@ -1,0 +1,2 @@
+PASS: validation/migration, legacy preserved, initial insert, offline cache/reload, CAS filters, uncertain receipt recovery, conflict/backup, unauthorized account isolation, same-tab revalidation, missing remote guard, invalid token clear, no credentials in localStorage.
+PASS: integrated built HTML scripts in VM DOM harness; first sign-in creates one row, Buy action saves, same-tab reload revalidates Auth and restores exact farm, signout gates and password and tokens never persist in localStorage; logout clears tab session, reset absent. Browser rendering NOT tested.
