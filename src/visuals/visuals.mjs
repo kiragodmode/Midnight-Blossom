@@ -163,7 +163,7 @@ export function createRenderer(canvas, opts = {}) {
       }
     }
   }
-  function drawCharacter(name, pos, phase, active) {
+  function drawCharacter(name, pos, phase, active, label = name) {
     const p = worldToScreen(cam, pos.x, pos.z), s = cam.tileW;
     const bob = bobOffset(phase, reducedMotion) * cam.scale * 8;
     const accent = name === "Ren" ? "#3b82f6" : "#ec4899";
@@ -178,7 +178,7 @@ export function createRenderer(canvas, opts = {}) {
     if (active) { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(p.x, p.y, s * .3, s * .13, 0, 0, 7); ctx.stroke(); }
     ctx.fillStyle = "#111827"; ctx.font = `600 ${Math.max(11, s * .2)}px system-ui`;
-    ctx.textAlign = "center"; ctx.fillText(name, p.x, p.y - s * .92 + bob);
+    ctx.textAlign = "center"; ctx.fillText(label, p.x, p.y - s * .92 + bob);
   }
   function drawBuilding(b) {
     // Anchor at the building's ground-center in iso space; footprint spans
@@ -224,18 +224,19 @@ export function createRenderer(canvas, opts = {}) {
       ...Object.entries(plots).filter(([, p]) => p.cropId)
         .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
           return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
-      ...["Ren", "Calla"].map(name => {
+      ...characterRenderModel(current, opts.localCharacter ?? null, opts.localSessionId ?? null).map(model => {
+        const name = model.name;
         const cur = current.modules.core.data.positions[name];
         const pre = prev?.modules?.core?.data?.positions?.[name];
         const pos = lerpPosition(pre, cur, alpha);
-        return { id: `character:${name}`, kind: "character", name, ...pos };
+        return { id: `character:${name}`, kind: "character", name, label: model.label, isLocal: model.isLocal, ...pos };
       }),
     ];
     for (const e of zSort(entities)) {
       if (e.kind === "building") drawBuilding(e);
       else if (e.kind === "crop") { const p = worldToScreen(cam, e.x, e.z);
         drawCrop(p.x, p.y, cam.tileW, plantStage(e.plot), phase); }
-      else drawCharacter(e.name, e, phase, current.modules.core.data.activeCharacter === e.name);
+      else drawCharacter(e.name, e, phase, e.isLocal, e.label);
     }
     // HUD: day clock + tick (display only)
     ctx.fillStyle = "rgba(17,24,39,.72)"; ctx.beginPath();
@@ -252,6 +253,22 @@ export function createRenderer(canvas, opts = {}) {
 // Module lifecycle (contract §1): register renderer only, own namespace.
 // Renderer ID must start with "visuals/" (Core scoped-registry guard);
 // state event is Core's "state:changed" (one event after commit).
+// Dual-character rendering model (Son254 owner requirement): two devices,
+// same account+farm, Ren/Calla exclusive slot claim. Rendering only — claim
+// authority lives in Core/Cloud. Reads optional snapshot claims defensively:
+// modules.core.data.characterClaims {Ren:sessionId|null,...} (or .sessions);
+// absent claims = legacy single-device, activeCharacter is local.
+export function characterRenderModel(snapshot, localCharacter = null, localSessionId = null) {
+  const core = snapshot?.modules?.core?.data ?? {};
+  const claims = core.characterClaims ?? core.sessions ?? {};
+  return Object.freeze(["Ren", "Calla"].map(name => {
+    const claimedBy = claims[name] ?? null;
+    const isLocal = localCharacter ? name === localCharacter
+      : (localSessionId && claimedBy ? claimedBy === localSessionId : name === core.activeCharacter);
+    return Object.freeze({ name, claimedBy, isLocal, isRemote: !!claimedBy && !isLocal,
+      available: !claimedBy, label: isLocal ? `${name} (You)` : claimedBy ? `${name} (Remote)` : name });
+  }));
+}
 export const RENDERER_ID = "visuals/main";
 export const STATE_EVENT = "state:changed";
 export function createVisualsModule(canvas, opts = {}) {
