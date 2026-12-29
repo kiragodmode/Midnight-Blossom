@@ -1,0 +1,35 @@
+PASS private role schema
+PASS no live public DDL
+PASS role no-login no-bypass
+PASS all client grants revoked
+PASS RLS enable force
+PASS no security definer
+PASS gate staged by default
+PASS no runtime gate mutation
+PASS no runtime deletes
+PASS no runtime backup grants
+PASS 2 slots constrained
+PASS session- and auth uniqueness
+PASS identity composite FK
+PASS event and command uniqueness
+PASS client-sequence uniqueness
+PASS control dedupe
+PASS checkpoint pointers
+PASS monotonic server time metadata
+PASS atomic CAS and outcome
+PASS bounded catchup
+PASS receipt archives no runtime deletion
+PASS v1 gate separate
+PASS no billing claim
+PASS owner GUC local
+PASS owner scoped SELECT/UPDATE/INSERT
+PASS owner scoped lock
+PASS no runtime backup RLS
+PASS proof hash stored only
+PASS proof header and denial
+PASS raw backup kinds
+PASS contract pin
+31/31 STATIC text checks; NOT SQL parse/execution or security proof
+PASS synthetic proof: exact retry, same-session new proof denied, missing/malformed denied, owner/auth/world/generation isolation, distinct authenticated sessions, no raw proof in receipts.
+
+Native PG unavailable (same verified environment; no postgres/psql/initdb/pg_ctl). Disposable SQL fixture NOT run. No production changes.
