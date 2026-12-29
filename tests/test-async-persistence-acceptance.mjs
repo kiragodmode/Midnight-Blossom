@@ -1,6 +1,6 @@
 // MiniVerse async-persistence acceptance (Testing lane, Sable).
 // Run from an integrated tree: node tests/test-async-persistence-acceptance.mjs
-// Pins first exercised 2026-12-29: Core b3e703575e6a5ee8bce60dbc244de5c73ae39b25
+// Pins first exercised 2026-12-29: Core 547a5c5eb572e73f3d207d8e3978ef33e3d48316 (parent b3e70357 async fix)
 // (async fix for Son250 P0), Cloud 0ad4578fa97a051509e147bf87b05bd5d479572e
 // (adapter API inspected; hook payloads asserted here, native IDB not claimed).
 // Normative: no receipt before its command commit is durable; per-command

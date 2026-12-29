@@ -3,14 +3,11 @@
 //   node tests/test-actual-cross-module.mjs
 // Contract basis: v0.2 commit 8a91552328f6fa1735d5f31133b998bcceea21c1.
 // Pinned actual sources first exercised 2026-12-29:
-//   Core fdd081835d1cc70a6c5245ad67400e96e6b98cba (src/core/core.js)
+//   Core 547a5c5eb572e73f3d207d8e3978ef33e3d48316 (src/core/core.js, economy 240/8)
+//   Agriculture runtime 918b81072f31ba1eec6f35528635079790c5ef75 (unchanged)
 //   Visuals b4ae03a7d70cadd6abd4d43eb995e460da74847f (src/visuals/visuals.mjs)
 //   Agriculture c030b250 (src/agriculture/index.mjs)
 //   Interface df2fa89c (src/interface/interface.js)
-// Re-pin 2026-12-29 (Son252 sprint): Core b3e703575e6a5ee8bce60dbc244de5c73ae39b25,
-//   Visuals ebebf55d, Agriculture c030b250, Interface ff4955be46f2fbeed5d95804188d0381a4df5a97
-//   -> 12 passed, 2 failed (initial economy 0/0 vs 240/8; Interface
-//   switchCharacter 'core/switch-character' vs normative 'core/select-character').
 // Assertions are normative (contract), not characterisation: a FAIL is a
 // lane defect to fix, not a test to relax. Exit code 1 while any P0 fails.
 import assert from 'node:assert/strict';
