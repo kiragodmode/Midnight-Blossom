@@ -54,9 +54,9 @@ document.getElementById("rm").onchange=e=>renderer.setReducedMotion(e.target.che
 canvas.addEventListener("pointerdown",e=>{
   const r=canvas.getBoundingClientRect();
   const tile=renderer.pick(e.clientX-r.left,e.clientY-r.top);
-  const plot=tile?curr.modules.agriculture.data.plots[tile]:null;
+  const plot=tile?curr.modules.agriculture.data.plots[tile.key]:null;
   document.getElementById("status").textContent=tile
-    ?`picked tile ${tile} · stage ${plantStage(plot)}`:"outside map";
+    ?`picked tile ${tile.key} · stage ${plantStage(plot)}`:"outside map";
 });
 window.__visualsHarness={renderer,fixture,plantStage,get tick(){return tick}};
 </script></body></html>

@@ -74,12 +74,20 @@ export function screenToWorld(cam, px, py) {
   return { x: ((a + b) / 2) * TILE_SUBUNITS + cam.centerX,
            z: ((b - a) / 2) * TILE_SUBUNITS + cam.centerZ };
 }
-// Picking: screen px -> tile key "x,z" or null outside 12x12.
+// Picking (canonical renderer-owned API, Son253): pickTile(camera, screenX,
+// screenY) -> frozen {x, z, key:"x,z"} tile coords, or null outside 12x12.
+// Compatibility adapter: pickTile({x,y} screen, camera) — the Interface
+// ff4955be call form — is accepted and returns the same result, so a valid
+// tap never becomes null from argument order alone. New callers use canonical.
 export function pickTile(cam, px, py) {
+  if (cam && Number.isFinite(cam.x) && Number.isFinite(cam.y) && px && Number.isFinite(px.tileW)) {
+    const screen = cam; cam = px; px = screen.x; py = screen.y;
+  }
+  if (!cam || !Number.isFinite(px) || !Number.isFinite(py)) return null;
   const w = screenToWorld(cam, px, py);
   const tx = Math.floor(w.x / TILE_SUBUNITS), tz = Math.floor(w.z / TILE_SUBUNITS);
   if (tx < 0 || tz < 0 || tx >= MAP_TILES || tz >= MAP_TILES) return null;
-  return `${tx},${tz}`;
+  return Object.freeze({ x: tx, z: tz, key: `${tx},${tz}` });
 }
 // Z-sort: isometric painter order by depth (x+z), then stable id.
 // Pure, no mutation.
