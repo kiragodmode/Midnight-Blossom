@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniVerse Core harness (Atlas)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1rem; background: #101418; color: #e8eef2; }
+  canvas { background: #16202a; border: 1px solid #2c3a46; max-width: 100%; touch-action: manipulation; }
+  button { margin: 0.25rem 0.25rem 0.25rem 0; padding: 0.5rem 0.9rem; }
+  pre { background: #0b0f13; padding: 0.75rem; overflow: auto; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<h1>MiniVerse Core harness</h1>
+<p>Atlas lane, contract v0.2. Click a tile to dispatch <code>core/move-target</code> (integer subunits) for the active
+character. Duplicate/stale fixtures are exercised by the self-test. No network, no save writes:
+the legacy key <code>miniverse.agriculture.save.v1</code> is never touched here.</p>
+<canvas id="view" width="800" height="420"></canvas>
+<div>
+  <button id="select">Select other character</button>
+  <button id="tick">Tick +5 (frame cap)</button>
+  <button id="pause">Pause/resume</button>
+  <button id="selftest">Run self-test</button>
+</div>
+<pre id="out">booting…</pre>
+<script type="module">
+import { createCore, tileToScreen, screenToTile, GRID_SIZE, TILE_W, TILE_H } from "../src/core/core.js";
+
+const core = createCore();
+await core.init();
+const camera = { x: 400, y: 30 };
+const out = document.getElementById("out");
+const ctx = document.getElementById("view").getContext("2d");
+let cmdSeq = 0;
+const dispatch = (type, payload) => {
+  const p = core.dispatch({ id: `harness-${++cmdSeq}`, worldId: core.getState().worldId,
+    actorId: "harness", type, payload,
+    expectedCommandRevision: core.getState().commandRevision });
+  core.update(1); // commands apply FIFO at tick start
+  return p;
+};
+
+function render() {
+  const s = core.getState(); const d = s.modules.core.data;
+  ctx.clearRect(0, 0, 800, 420);
+  for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++) {
+    const p = tileToScreen(x, z, camera);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - TILE_H / 2); ctx.lineTo(p.x + TILE_W / 2, p.y);
+    ctx.lineTo(p.x, p.y + TILE_H / 2); ctx.lineTo(p.x - TILE_W / 2, p.y);
+    ctx.closePath();
+    ctx.fillStyle = (x + z) % 2 ? "#1d2f3d" : "#243a4c";
+    ctx.fill();
+  }
+  for (const [name, pos] of Object.entries(d.positions)) {
+    const p = tileToScreen(pos.x / 1000, pos.z / 1000, camera);
+    ctx.beginPath(); ctx.arc(p.x, p.y - 10, 10, 0, Math.PI * 2);
+    ctx.fillStyle = name === d.activeCharacter ? "#14b8a6" : "#94a3b8"; ctx.fill();
+    ctx.fillStyle = "#e8eef2"; ctx.fillText(name, p.x - 12, p.y - 26);
+  }
+  out.textContent = JSON.stringify(
+    { tick: s.tick, commandRevision: s.commandRevision, storageRevision: s.storageRevision,
+      activeCharacter: s.modules.core.data.activeCharacter, positions: s.modules.core.data.positions },
+    null, 2);
+}
+core.subscribe("state:changed", render);
+core.subscribe("command:rejected", (e) => { out.textContent = `rejected: ${JSON.stringify(e)}`; });
+
+document.getElementById("view").addEventListener("click", (ev) => {
+  const r = ev.target.getBoundingClientRect();
+  const t = screenToTile((ev.clientX - r.left) * (800 / r.width),
+                         (ev.clientY - r.top) * (420 / r.height), camera);
+  dispatch("core/move-target", { x: Math.floor(t.x) * 1000 + 500, z: Math.floor(t.z) * 1000 + 500 });
+});
+document.getElementById("select").onclick = () =>
+  dispatch("core/select-character",
+    { character: core.getState().modules.core.data.activeCharacter === "Ren" ? "Calla" : "Ren" });
+document.getElementById("tick").onclick = () => core.update(5);
+document.getElementById("pause").onclick = () => core.setPaused(!core.isPaused());
+document.getElementById("selftest").onclick = async () => {
+  const c = createCore(); await c.init();
+  const checks = [];
+  const check = (name, ok) => checks.push(`${ok ? "PASS" : "FAIL"} ${name}`);
+  const cmd = (id, type, payload, extra = {}) =>
+    ({ id, worldId: "miniverse-local", actorId: "harness", type, payload, ...extra });
+  const p = c.dispatch(cmd("s1", "core/move-target", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }));
+  c.update(1);
+  check("move-target accepted", (await p).status === "accepted");
+  check("duplicate id+fingerprint exact receipt",
+    (await c.dispatch(cmd("s1", "core/move-target", { x: 2000, z: 2000 }, { expectedCommandRevision: 0 }))).commandRevision === 1);
+  check("differing fingerprint COMMAND_ID_REUSE",
+    (await c.dispatch(cmd("s1", "core/move-target", { x: 9000, z: 9000 }))).errorCode === "COMMAND_ID_REUSE");
+  const q = c.dispatch(cmd("s2", "core/move-target", { x: 3000, z: 3000 }, { expectedCommandRevision: 0 }));
+  c.update(1);
+  check("stale revision STALE_REVISION", (await q).errorCode === "STALE_REVISION");
+  const p2 = tileToScreen(4, 6, camera); const t2 = screenToTile(p2.x, p2.y, camera);
+  check("transform round-trip", Math.abs(t2.x - 4) < 1e-9 && Math.abs(t2.z - 6) < 1e-9);
+  out.textContent = checks.join("
+");
+};
+render();
+</script>
+</body>
+</html>
