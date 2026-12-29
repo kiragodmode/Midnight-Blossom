@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniVerse Interface harness (mock ctx)</title>
+<style>body{font-family:system-ui;margin:16px}button{min-height:48px;min-width:48px;margin:4px}
+#hud{font-size:18px}#status{font-weight:600}.amber{color:#b45309}.green{color:#15803d}.red{color:#b91c1c}</style></head>
+<body><h1>Interface harness — mock ctx, no live save</h1>
+<div id="hud" role="status" aria-live="polite"></div>
+<div id="save"></div><div id="status" aria-live="assertive"></div>
+<button id="buy">Buy seeds (15c)</button><button id="sell">Sell wheat (12c)</button>
+<button id="fail">Simulate insufficient funds</button><button id="held">Toggle save held</button>
+<p>Keys WASD/arrows move Ren (mock). Contract v0.2 @8a915523.</p>
+<script type="module">
+import * as I from "../src/interface/interface.js";
+const world={schemaVersion:2,worldId:"mock",tick:0,modules:{core:{version:1,data:{activeCharacter:"Ren",positions:{Ren:{x:1000,z:1000}},movementTargets:{}}},agriculture:{version:1,data:{inventory:{wheat_seed:5,wheat:1},economy:{coins:30},plots:{},harvests:0}}}};
+let rev=0,held=false;
+const ctx={getSnapshot:()=>world,subscribe:()=>()=>{},
+ dispatch:async c=>{await new Promise(r=>setTimeout(r,300));
+  const ag=world.modules.agriculture.data;
+  if(c.type==="agriculture.buySeeds"){if(ag.economy.coins<15)return{commandId:c.id,status:"rejected",appliedTick:world.tick,commandRevision:rev,errorCode:"INSUFFICIENT_FUNDS"};
+   ag.economy.coins-=15;ag.inventory.wheat_seed+=5;}
+  if(c.type==="agriculture.sellWheat"){if(ag.inventory.wheat<1)return{commandId:c.id,status:"rejected",appliedTick:world.tick,commandRevision:rev,errorCode:"NOT_READY"};
+   ag.inventory.wheat--;ag.economy.coins+=12;}
+  if(c.type==="core.move")world.modules.core.data.positions.Ren=c.payload;
+  return{commandId:c.id,status:"accepted",appliedTick:world.tick,commandRevision:++rev};}};
+const $=id=>document.getElementById(id);
+function render(){const h=I.hudModel(world);$("hud").textContent=`${h.character} · ${h.clock} · Coins ${h.coins} · `+h.inventory.map(i=>`${i.label} ${i.count}`).join(" · ");
+ const s=I.saveSyncModel({held});$("save").innerHTML=`<span class="${s.tone}">${s.label}</span>`;}
+async function act(type,payload={}){const cmd=I.buildCommand({worldId:"mock",actorId:"Ren",type,payload});
+ await I.dispatchWithReceipt(ctx,cmd,s=>{$("status").textContent=s.phase==="pending"?"Pending…":s.phase==="accepted"?"Accepted ✓":s.message;render();});}
+$("buy").onclick=()=>act(I.COMMAND_TYPES.buySeeds,{packs:1});
+$("sell").onclick=()=>act(I.COMMAND_TYPES.sellWheat,{count:1});
+$("fail").onclick=()=>{world.modules.agriculture.data.economy.coins=0;render();act(I.COMMAND_TYPES.buySeeds,{packs:1});};
+$("held").onclick=()=>{held=!held;render();};
+addEventListener("keydown",e=>{const t=I.keyToMoveTarget(e.code,world.modules.core.data.positions.Ren);if(t)act(I.COMMAND_TYPES.move,t);});
+await I.init(ctx);render();
+</script></body></html>

@@ -1,0 +1,132 @@
+// MiniVerse Interface lane — Contract v0.2 @8a91552328f6fa1735d5f31133b998bcceea21c1
+// Interface translates input to commands; it owns no authoritative state,
+// registers no commands/systems, and never mutates another namespace.
+// Assumptions where contract is silent are documented in README.md.
+export const CONTRACT_COMMIT = "8a91552328f6fa1735d5f31133b998bcceea21c1";
+export const manifest = Object.freeze({
+  id: "interface", version: "0.1.0", apiVersion: "0.2",
+  dependencies: Object.freeze({}), // Core version pin pending Son integration pin
+});
+
+export const ERROR_MESSAGES = Object.freeze({
+  INVALID_PAYLOAD: "That action isn't valid here.",
+  UNAUTHORIZED: "You don't have permission for that.",
+  INSUFFICIENT_FUNDS: "Not enough coins.",
+  NOT_READY: "Not ready yet — wait for it to finish growing.",
+  STALE_REVISION: "The world changed — refreshed, please retry.",
+  CONFLICT: "That conflicts with the current state.",
+  INCOMPATIBLE_VERSION: "Version mismatch — update before playing.",
+  COMMAND_ID_REUSE: "Duplicate action blocked; original kept.",
+});
+export const errorMessage = (code) => ERROR_MESSAGES[code] ?? "Action rejected.";
+
+// --- Command construction + receipt state machine -------------------------
+let counter = 0;
+export function createCommandId(prefix = "ui") { return `${prefix}-${++counter}`; }
+export function buildCommand({ worldId, actorId, type, payload, expectedCommandRevision, id }) {
+  if (!worldId || !actorId || !type || typeof payload !== "object" || payload === null)
+    throw new TypeError("command requires worldId, actorId, type, payload object");
+  const cmd = { id: id ?? createCommandId(), worldId, actorId, type, payload };
+  if (expectedCommandRevision !== undefined) cmd.expectedCommandRevision = expectedCommandRevision;
+  return Object.freeze(cmd);
+}
+// Pending until receipt resolves (contract: resolve on applied/rejected, not queued).
+// Retry reuses the SAME command object (same ID + payload), never a new ID.
+export async function dispatchWithReceipt(ctx, command, onState = () => {}) {
+  onState({ phase: "pending", commandId: command.id });
+  try {
+    const receipt = await ctx.dispatch(command);
+    const state = receipt.status === "accepted"
+      ? { phase: "accepted", commandId: command.id, receipt }
+      : { phase: "rejected", commandId: command.id, receipt,
+          errorCode: receipt.errorCode, message: errorMessage(receipt.errorCode) };
+    onState(state); return state;
+  } catch (err) { // transport failure: unknown outcome, retry same command
+    const state = { phase: "unknown", commandId: command.id, retry: () => dispatchWithReceipt(ctx, command, onState), message: "Connection lost — outcome unknown, safe to retry." };
+    onState(state); return state;
+  }
+}
+
+// --- Input translation -----------------------------------------------------
+export const GESTURE = Object.freeze({ tapMaxMs: 250, tapMaxPx: 10, dragMinPx: 24 });
+export function classifyGesture({ durationMs, distancePx, pointers = 1, scaleDelta = 0 }) {
+  if (pointers >= 2) return Math.abs(scaleDelta) > 0.05 ? "pinch" : "two-finger";
+  if (durationMs <= GESTURE.tapMaxMs && distancePx <= GESTURE.tapMaxPx) return "tap";
+  if (distancePx >= GESTURE.dragMinPx) return "drag";
+  return "press";
+}
+const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], ArrowDown:[0,1], KeyS:[0,1],
+               ArrowLeft:[-1,0], KeyA:[-1,0], ArrowRight:[1,0], KeyD:[1,0] };
+export function keyToMoveTarget(code, position, stepSubunits = 1000) {
+  const d = KEYS[code]; if (!d || !position) return null;
+  const clamp = (v) => Math.max(0, Math.min(12000, v));
+  return { x: clamp(position.x + d[0]*stepSubunits), z: clamp(position.z + d[1]*stepSubunits) };
+}
+// Command-type catalog is not pinned in v0.2 types; these names are the
+// Interface proposal for Son/Core/Agriculture to ratify (see README).
+export const COMMAND_TYPES = Object.freeze({
+  move: "core.move", switchCharacter: "core.switchCharacter",
+  plant: "agriculture.plant", water: "agriculture.water",
+  harvest: "agriculture.harvest", buySeeds: "agriculture.buySeeds", sellWheat: "agriculture.sellWheat",
+});
+
+// --- Accessibility / settings (contract silent; defensive defaults) -------
+export const DEFAULT_SETTINGS = Object.freeze({
+  reducedMotion: false, highContrast: false, textScale: 1, touchTargetPx: 48, sound: true,
+});
+export function validateSettings(input = {}) {
+  const s = { ...DEFAULT_SETTINGS };
+  for (const k of ["reducedMotion","highContrast","sound"])
+    if (typeof input[k] === "boolean") s[k] = input[k];
+  if (Number.isFinite(input.textScale)) s.textScale = Math.max(0.8, Math.min(1.6, input.textScale));
+  if (Number.isFinite(input.touchTargetPx)) s.touchTargetPx = Math.max(40, Math.min(72, Math.round(input.touchTargetPx)));
+  return Object.freeze(s);
+}
+
+// --- HUD model (pure; snapshot is ReadonlyDeep World) ----------------------
+export const ITEM_META = Object.freeze({ // HUD display metadata; contract has none
+  wheat_seed: { label: "Wheat seeds", icon: "seed" },
+  wheat: { label: "Wheat", icon: "wheat" }, coins: { label: "Coins", icon: "coin" },
+});
+export function clockLabel(tick) { // 08:00 at tick 0, 1 world-minute / 5 ticks
+  const mins = 8*60 + Math.floor(Math.max(0, tick) / 5);
+  return `${String(Math.floor(mins/60)%24).padStart(2,"0")}:${String(mins%60).padStart(2,"0")}`;
+}
+export function hudModel(snapshot) {
+  const ag = snapshot?.modules?.agriculture?.data;
+  return Object.freeze({
+    character: snapshot?.modules?.core?.data?.activeCharacter ?? null,
+    coins: ag?.economy?.coins ?? null,
+    inventory: Object.freeze(Object.entries(ag?.inventory ?? {}).map(([id, count]) =>
+      Object.freeze({ id, count, ...(ITEM_META[id] ?? { label: id, icon: "item" }) }))),
+    clock: clockLabel(snapshot?.tick ?? 0), tick: snapshot?.tick ?? 0,
+  });
+}
+
+// --- Save/sync + version gates: never green when held ----------------------
+export function saveSyncModel({ dirty=false, pending=false, conflict=false, held=false, lastError=null } = {}) {
+  if (conflict) return { status:"conflict", tone:"red",   label:"Save conflict — held, not overwritten" };
+  if (held)     return { status:"held",     tone:"amber", label:"Save held — not synced" };
+  if (lastError)return { status:"error",    tone:"red",   label:`Save failed: ${lastError}` };
+  if (pending)  return { status:"syncing",  tone:"amber", label:"Syncing…" };
+  if (dirty)    return { status:"dirty",    tone:"amber", label:"Unsaved changes" };
+  return { status:"clean", tone:"green", label:"Saved" };
+}
+export function versionGate(snapshot) { // fail-visible, never silently proceed
+  if (!snapshot) return { ok:false, message:"No world loaded." };
+  if (snapshot.schemaVersion !== 2)
+    return { ok:false, message:`Incompatible save version ${snapshot.schemaVersion} — read-only, update required.` };
+  return { ok:true, message:"" };
+}
+
+// --- Module lifecycle --------------------------------------------------------
+let ctx = null, unsubscribe = null;
+export function register(_registry) { /* stateless: owns no commands/systems/namespaces */ }
+export async function init(context) {
+  ctx = context;
+  const gate = versionGate(ctx.getSnapshot());
+  if (!gate.ok) throw new Error(gate.message); // fail boot visibly, no mutation
+  try { unsubscribe = ctx.subscribe("state", () => {}); } catch { unsubscribe = null; }
+}
+export async function dispose() { unsubscribe?.(); unsubscribe = null; ctx = null; }
+export default { manifest, register, init, dispose };
