@@ -16,3 +16,19 @@ PASS: stale closed handle refused; reload migration idempotency preserves newer 
 PASS: no reliable lock or lock error is explicit read-only, no lease fallback
 PASS: account namespaces isolated
 All adapter fixtures passed. Native browser IndexedDB/Web Locks NOT exercised.
+PASS: exact Core→Cloud reproduction: command appliedTick 246 vs post-systems tick 247 rejected; appliedTick snapshot accepted unchanged
+PASS: quota failure after world and tick op writes rolls back tick marker and world
+PASS: interruption after all tick writes before commit rolls back
+PASS: retry after aborted transaction commits one valid fixed tick; command/storage revisions, command receipt and capped growth preserved
+PASS: same operation ID/fingerprint exact receipt; different payload refuses, no second tick
+PASS: stale local revision, same/regressed/skipped ticks, revision mutations, world mismatch and future schema fail closed
+PASS: receipt-free tick cannot mutate economy, inventory, harvest, character, crop/water, illegal growth, command targets or idle positions
+PASS: fixed-tick movement accepted; premature target removal rejected; arrival clears target without altering command receipt
+PASS: older tick retry resolves original receipt even after intervening command and later ticks
+PASS: bounded chronological pending pages include tick ops but exclude private tick-id markers
+PASS: concurrent local tick contenders serialize; only one local CAS advances
+PASS: concurrent identical tick retry commits once and returns exact durable acknowledgement twice
+PASS: lost local acknowledgement and reload recover exact tick once; stale closed writer refused
+PASS: no locks/other active writer fail closed; different account sees no world, markers or queue
+PASS: writer closed during asynchronous fingerprint digest cannot acquire a late write transaction
+All tick checkpoint fixtures passed. Native browser IndexedDB/Web Locks NOT exercised.
