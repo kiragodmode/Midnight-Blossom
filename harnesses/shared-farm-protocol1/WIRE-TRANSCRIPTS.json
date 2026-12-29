@@ -1,0 +1,7669 @@
+[
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "open-a"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "open-a"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "open-b"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "open-c"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_3",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "outsider"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "UNAUTHORIZED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "spoof",
+      "ownerUserId": "other-owner"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "INVALID_PAYLOAD"
+    },
+    "validRequest": false
+  },
+  {
+    "request": {
+      "op": "character/available",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1"
+    },
+    "response": {
+      "kind": "available",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-ren"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-0"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-1"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-2"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-3"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-4"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-5"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-6"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-7"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-8"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-9"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-10"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-11"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-12"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-13"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-14"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-15"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-16"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-17"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-18"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-19"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-20"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-21"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-22"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-23"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-24"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-25"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-26"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-27"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-28"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-29"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-30"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-31"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-32"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-33"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-34"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-35"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-36"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-37"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-38"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-39"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-40"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-41"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-42"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-43"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-44"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-45"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-46"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-47"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-48"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-49"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-50"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-51"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-52"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-53"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-54"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-55"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-56"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-57"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-58"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-59"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-60"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-61"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-62"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-63"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-64"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-65"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-66"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-67"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-68"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-69"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-70"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-71"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-72"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-73"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-74"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-75"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-76"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-77"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-78"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-79"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-80"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-81"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-82"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-83"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-84"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-85"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-86"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-87"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-88"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-89"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-90"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-91"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-92"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-93"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-94"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-95"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-96"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-97"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "racer-98"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-ren"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 1,
+      "requestId": "same-session-other"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "SESSION_ALREADY_CLAIMED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "open-a2"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_4",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_4",
+      "worldGeneration": "1",
+      "slot": 1,
+      "requestId": "same-auth-other"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_4",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "SESSION_ALREADY_CLAIMED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "slot": 1,
+      "requestId": "claim-calla"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": true
+        }
+      ],
+      "slot": 1,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_3",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "third"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_3",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_3",
+      "worldGeneration": "1",
+      "slot": 1,
+      "requestId": "third2"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_3",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "CHARACTER_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_3",
+      "worldGeneration": "1",
+      "slot": 2,
+      "requestId": "third-slot"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "INVALID_PAYLOAD"
+    },
+    "validRequest": false
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 1,
+      "requestId": "claim-ren"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "REQUEST_ID_REUSE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/available",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "UNAUTHORIZED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/heartbeat",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/heartbeat",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1"
+    },
+    "response": {
+      "kind": "renewed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 41000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/resume",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1"
+    },
+    "response": {
+      "kind": "resumed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 41000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1",
+      "requestId": "release-ren"
+    },
+    "response": {
+      "kind": "released",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1",
+      "requestId": "release-ren"
+    },
+    "response": {
+      "kind": "released",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/heartbeat",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "STALE_LEASE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "reclaim-ren"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "3",
+      "expiresAtServerMs": 41000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1",
+      "requestId": "old-release"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "STALE_LEASE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1",
+      "requestId": "release-ren"
+    },
+    "response": {
+      "kind": "released",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 1,
+      "command": {
+        "id": "move-ren",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "move-ren",
+        "status": "accepted",
+        "appliedTick": 446,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 6
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "move-calla",
+        "worldId": "agriculture",
+        "actorId": "calla",
+        "type": "core/move",
+        "payload": {
+          "x": 4505,
+          "z": 8100
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "move-calla",
+        "status": "accepted",
+        "appliedTick": 446,
+        "commandRevision": 2
+      },
+      "eventSequence": 2,
+      "storageRevision": 7
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 1,
+      "command": {
+        "id": "move-ren",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "UNAUTHORIZED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 2,
+      "command": {
+        "id": "forged",
+        "worldId": "agriculture",
+        "actorId": "calla",
+        "type": "core/move",
+        "payload": {
+          "x": 100,
+          "z": 100
+        }
+      }
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "UNAUTHORIZED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 2,
+      "command": {
+        "id": "valid-later",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 1
+        }
+      }
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "INVALID_PAYLOAD"
+    },
+    "validRequest": false
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 2,
+      "command": {
+        "id": "valid-later",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "valid-later",
+        "status": "accepted",
+        "appliedTick": 446,
+        "commandRevision": 3
+      },
+      "eventSequence": 3,
+      "storageRevision": 8
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 3,
+      "command": {
+        "id": "stale-precondition",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        },
+        "expectedCommandRevision": 0
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "stale-precondition",
+        "status": "rejected",
+        "appliedTick": 446,
+        "commandRevision": 3,
+        "errorCode": "STALE_REVISION"
+      },
+      "eventSequence": 4,
+      "storageRevision": 9
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 5,
+      "command": {
+        "id": "skip-seq",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "STALE_CLIENT_SEQUENCE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 1,
+      "command": {
+        "id": "move-ren",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "duplicate",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "move-ren",
+        "status": "accepted",
+        "appliedTick": 446,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 6
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 1,
+      "command": {
+        "id": "move-ren",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 999,
+          "z": 999
+        }
+      }
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "COMMAND_ID_REUSE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 4,
+      "command": {
+        "id": "crash-buy",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 4,
+      "command": {
+        "id": "crash-buy",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 4,
+      "command": {
+        "id": "crash-buy",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 4,
+      "command": {
+        "id": "crash-buy",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 4,
+      "command": {
+        "id": "crash-buy",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "crash-buy",
+        "status": "accepted",
+        "appliedTick": 446,
+        "commandRevision": 4
+      },
+      "eventSequence": 5,
+      "storageRevision": 10
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 4,
+      "command": {
+        "id": "crash-buy",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "duplicate",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "crash-buy",
+        "status": "accepted",
+        "appliedTick": 446,
+        "commandRevision": 4
+      },
+      "eventSequence": 5,
+      "storageRevision": 10
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11049,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 446,
+        "commandRevision": 4,
+        "storageRevision": 10,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2125,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4235,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {
+                "ren": {
+                  "x": 2500,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4505,
+                  "z": 8100
+                }
+              }
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 16,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 487
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 5,
+      "storageRevision": 10,
+      "checkpointHash": "4a7b7cb6222dd1ceea55fe0399c6e4c710488801bd00edb6804563aec15158f2",
+      "clock": {
+        "anchorTick": 446,
+        "anchorServerTimeMs": 11000,
+        "running": true,
+        "activeUntilMs": 41000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11050,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 447,
+        "commandRevision": 4,
+        "storageRevision": 11,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2260,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4370,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {
+                "ren": {
+                  "x": 2500,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4505,
+                  "z": 8100
+                }
+              }
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 16,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 487
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 5,
+      "storageRevision": 11,
+      "checkpointHash": "10a83b062d650eba1faf0d7146dc5e675e4055a921b220fe15f3de9a051eb27e",
+      "clock": {
+        "anchorTick": 447,
+        "anchorServerTimeMs": 11050,
+        "running": true,
+        "activeUntilMs": 41000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11050,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 447,
+        "commandRevision": 4,
+        "storageRevision": 11,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2260,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4370,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {
+                "ren": {
+                  "x": 2500,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4505,
+                  "z": 8100
+                }
+              }
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 16,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 487
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 5,
+      "storageRevision": 11,
+      "checkpointHash": "10a83b062d650eba1faf0d7146dc5e675e4055a921b220fe15f3de9a051eb27e",
+      "clock": {
+        "anchorTick": 447,
+        "anchorServerTimeMs": 11050,
+        "running": true,
+        "activeUntilMs": 41000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "3",
+      "requestId": "suspend-a"
+    },
+    "response": {
+      "kind": "released",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 12000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 12100,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": true
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 468,
+        "commandRevision": 4,
+        "storageRevision": 13,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2500,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4505,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {}
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 16,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 487
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 5,
+      "storageRevision": 13,
+      "checkpointHash": "7e92a9e36289002ca6f4b33b8410d6805b009de669337ca5b635e060ead5c95d",
+      "clock": {
+        "anchorTick": 468,
+        "anchorServerTimeMs": 12100,
+        "running": true,
+        "activeUntilMs": 31000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "3",
+      "clientSequence": 5,
+      "command": {
+        "id": "offline-write",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 9000,
+          "z": 9000
+        }
+      }
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "STALE_LEASE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "far-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "far-claim"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/heartbeat",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 31000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "STALE_LEASE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 846,
+        "commandRevision": 0,
+        "storageRevision": 7,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2125,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4235,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {}
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 6,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 517
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 0,
+      "storageRevision": 7,
+      "checkpointHash": "d077388289cf13f8a676140330f90bf45273d2a130a9e91349c9f6b38d1ba98e",
+      "clock": {
+        "anchorTick": 846,
+        "anchorServerTimeMs": 1000000,
+        "running": false,
+        "activeUntilMs": 1000000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 2000000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 846,
+        "commandRevision": 0,
+        "storageRevision": 7,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2125,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4235,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {}
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 6,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 517
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 0,
+      "storageRevision": 7,
+      "checkpointHash": "d077388289cf13f8a676140330f90bf45273d2a130a9e91349c9f6b38d1ba98e",
+      "clock": {
+        "anchorTick": 846,
+        "anchorServerTimeMs": 1000000,
+        "running": false,
+        "activeUntilMs": 1000000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "fresh-claim"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 2000000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "2",
+      "expiresAtServerMs": 2030000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 2000049,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 846,
+        "commandRevision": 0,
+        "storageRevision": 8,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2125,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4235,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {}
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 6,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 517
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 0,
+      "storageRevision": 8,
+      "checkpointHash": "bb4a6eb2eec847424d6cbf7188d1a7343c27d05f551150480224c3a00042286d",
+      "clock": {
+        "anchorTick": 846,
+        "anchorServerTimeMs": 2000000,
+        "running": true,
+        "activeUntilMs": 2030000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 2000050,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 847,
+        "commandRevision": 0,
+        "storageRevision": 9,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2125,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4235,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {}
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 6,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 517
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 0,
+      "storageRevision": 9,
+      "checkpointHash": "1f94214d2742b026dd9d7af218ab672d6e64a5329b9dc404cb7e98c60e1f75ad",
+      "clock": {
+        "anchorTick": 847,
+        "anchorServerTimeMs": 2000050,
+        "running": true,
+        "activeUntilMs": 2030000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "tail-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "tail-claim"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "tail1",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail1",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 2
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 2,
+      "command": {
+        "id": "tail2",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail2",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 2
+      },
+      "eventSequence": 2,
+      "storageRevision": 3
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 3,
+      "command": {
+        "id": "tail3",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail3",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 3
+      },
+      "eventSequence": 3,
+      "storageRevision": 4
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 4,
+      "command": {
+        "id": "tail4",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail4",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 4
+      },
+      "eventSequence": 4,
+      "storageRevision": 5
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 5,
+      "command": {
+        "id": "tail5",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail5",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 5
+      },
+      "eventSequence": 5,
+      "storageRevision": 6
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 6,
+      "command": {
+        "id": "tail6",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "agriculture/buy-seeds",
+        "payload": {
+          "quantity": 5
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail6",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 6
+      },
+      "eventSequence": 6,
+      "storageRevision": 7
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 1
+    },
+    "response": {
+      "kind": "snapshot",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "snapshot": {
+        "schemaVersion": 2,
+        "worldId": "agriculture",
+        "simulationVersion": 1,
+        "contentVersion": "0.1.0",
+        "tick": 246,
+        "commandRevision": 6,
+        "storageRevision": 7,
+        "seed": 1,
+        "modules": {
+          "core": {
+            "version": 2,
+            "data": {
+              "positions": {
+                "ren": {
+                  "x": 2125,
+                  "z": 7375
+                },
+                "calla": {
+                  "x": 4235,
+                  "z": 8100
+                }
+              },
+              "movementTargets": {}
+            }
+          },
+          "agriculture": {
+            "version": 1,
+            "data": {
+              "inventory": {
+                "wheat_seed": 36,
+                "wheat": 9
+              },
+              "economy": {
+                "coins": 427
+              },
+              "plots": {
+                "3,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 142
+                },
+                "4,3": {
+                  "cropId": "wheat",
+                  "watered": true,
+                  "growthTicks": 240
+                },
+                "5,3": {
+                  "cropId": "wheat",
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,3": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,4": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "3,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "4,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "5,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "6,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "7,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                },
+                "8,5": {
+                  "cropId": null,
+                  "watered": false,
+                  "growthTicks": 0
+                }
+              },
+              "harvests": 4
+            }
+          }
+        }
+      },
+      "eventSequence": 6,
+      "storageRevision": 7,
+      "checkpointHash": "ad9ef68d2b65f7c8ea2aed4a8d9c13153e89c60560f2ea66c5cebf280cc954b2",
+      "clock": {
+        "anchorTick": 246,
+        "anchorServerTimeMs": 1000,
+        "running": true,
+        "activeUntilMs": 31000,
+        "simulationVersion": 1
+      }
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 3
+    },
+    "response": {
+      "kind": "events",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "afterEventSequence": 3,
+      "eventSequence": 6,
+      "storageRevision": 7,
+      "currentTick": 246,
+      "clock": {
+        "anchorTick": 246,
+        "anchorServerTimeMs": 1000,
+        "running": true,
+        "activeUntilMs": 31000,
+        "simulationVersion": 1
+      },
+      "events": [
+        {
+          "worldGeneration": "1",
+          "eventSequence": 4,
+          "appliedTick": 246,
+          "actorId": "ren",
+          "command": {
+            "id": "tail4",
+            "worldId": "agriculture",
+            "actorId": "ren",
+            "type": "agriculture/buy-seeds",
+            "payload": {
+              "quantity": 5
+            }
+          },
+          "receipt": {
+            "commandId": "tail4",
+            "status": "accepted",
+            "appliedTick": 246,
+            "commandRevision": 4
+          }
+        },
+        {
+          "worldGeneration": "1",
+          "eventSequence": 5,
+          "appliedTick": 246,
+          "actorId": "ren",
+          "command": {
+            "id": "tail5",
+            "worldId": "agriculture",
+            "actorId": "ren",
+            "type": "agriculture/buy-seeds",
+            "payload": {
+              "quantity": 5
+            }
+          },
+          "receipt": {
+            "commandId": "tail5",
+            "status": "accepted",
+            "appliedTick": 246,
+            "commandRevision": 5
+          }
+        },
+        {
+          "worldGeneration": "1",
+          "eventSequence": 6,
+          "appliedTick": 246,
+          "actorId": "ren",
+          "command": {
+            "id": "tail6",
+            "worldId": "agriculture",
+            "actorId": "ren",
+            "type": "agriculture/buy-seeds",
+            "payload": {
+              "quantity": 5
+            }
+          },
+          "receipt": {
+            "commandId": "tail6",
+            "status": "accepted",
+            "appliedTick": 246,
+            "commandRevision": 6
+          }
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/receipt",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "commandId": "tail1"
+    },
+    "response": {
+      "kind": "duplicate",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "tail1",
+        "status": "accepted",
+        "appliedTick": 246,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 2
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "new-tail-open"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "new-tail-open"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "new-tail-open"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "new-tail-open"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "new-tail-open"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "new-tail-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "serverTimeMs": 40000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/receipt",
+      "protocolVersion": 1,
+      "playSessionId": "play_2",
+      "worldGeneration": "1",
+      "commandId": "tail1"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "UNAUTHORIZED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "big-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "big-claim"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "9007199254740993",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "9007199254740993",
+      "requestId": "big-release"
+    },
+    "response": {
+      "kind": "released",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "big-next"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "9007199254740995",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/heartbeat",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "9007199254740993"
+    },
+    "response": {
+      "kind": "conflict",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "code": "STALE_LEASE"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/heartbeat",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "01"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "INVALID_PAYLOAD"
+    },
+    "validRequest": false
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "claim-crash-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-crash"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-crash"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-crash"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-crash"
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "TRANSACTION_ABORTED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "claim-crash"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/sync",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "afterEventSequence": 0
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "WORLD_HELD"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "busy-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "busy-claim"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": false,
+          "ownedByThisSession": true
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ],
+      "slot": 0,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 31000
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "advance-command",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "advance-command",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "retryable",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "AUTHORITY_BUSY"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "advance-command",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "advance-command",
+        "status": "accepted",
+        "appliedTick": 451,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 4
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "advance-command",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "duplicate",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "advance-command",
+        "status": "accepted",
+        "appliedTick": 451,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 4
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/release",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "leaseEpoch": "1",
+      "requestId": "change-slot-release"
+    },
+    "response": {
+      "kind": "released",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11250,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 1,
+      "requestId": "claim-calla-after-release"
+    },
+    "response": {
+      "kind": "claimed",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 11250,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": false,
+          "ownedByThisSession": true
+        }
+      ],
+      "slot": 1,
+      "leaseEpoch": "1",
+      "expiresAtServerMs": 41250
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 1,
+      "command": {
+        "id": "advance-command",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "duplicate",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "advance-command",
+        "status": "accepted",
+        "appliedTick": 451,
+        "commandRevision": 1
+      },
+      "eventSequence": 1,
+      "storageRevision": 4
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 2,
+      "command": {
+        "id": "old-actor-new",
+        "worldId": "agriculture",
+        "actorId": "ren",
+        "type": "core/move",
+        "payload": {
+          "x": 2500,
+          "z": 7375
+        }
+      }
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "UNAUTHORIZED"
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "world/command",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "leaseEpoch": "1",
+      "clientSequence": 2,
+      "command": {
+        "id": "new-actor",
+        "worldId": "agriculture",
+        "actorId": "calla",
+        "type": "core/move",
+        "payload": {
+          "x": 4505,
+          "z": 8100
+        }
+      }
+    },
+    "response": {
+      "kind": "committed",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "receipt": {
+        "commandId": "new-actor",
+        "status": "accepted",
+        "appliedTick": 451,
+        "commandRevision": 2
+      },
+      "eventSequence": 2,
+      "storageRevision": 7
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "session/open",
+      "protocolVersion": 1,
+      "worldId": "agriculture",
+      "requestId": "max-epoch-open"
+    },
+    "response": {
+      "kind": "opened",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "serverTimeMs": 1000,
+      "slots": [
+        {
+          "slot": 0,
+          "characterId": "ren",
+          "available": true,
+          "ownedByThisSession": false
+        },
+        {
+          "slot": 1,
+          "characterId": "calla",
+          "available": true,
+          "ownedByThisSession": false
+        }
+      ]
+    },
+    "validRequest": true
+  },
+  {
+    "request": {
+      "op": "character/claim",
+      "protocolVersion": 1,
+      "playSessionId": "play_1",
+      "worldGeneration": "1",
+      "slot": 0,
+      "requestId": "overflow-epoch"
+    },
+    "response": {
+      "kind": "fatal",
+      "protocolVersion": 1,
+      "worldGeneration": "1",
+      "code": "WORLD_HELD"
+    },
+    "validRequest": true
+  }
+]
