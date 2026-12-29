@@ -1,0 +1,51 @@
+name: MiniVerse isolated staging schema proposal (one-shot)
+on:
+  push:
+    branches:
+      - miniverse/anton-pg17-ci-20261229
+    paths:
+      - .github/workflows/stage-schema-once.yml
+permissions:
+  contents: read
+concurrency:
+  group: miniverse-stage-schema-once
+  cancel-in-progress: false
+jobs:
+  native-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact public source, no credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init "$RUNNER_TEMP/mv-stage-schema-src"
+          git -C "$RUNNER_TEMP/mv-stage-schema-src" remote add origin https://github.com/kiragodmode/Midnight-Blossom.git
+          git -C "$RUNNER_TEMP/mv-stage-schema-src" fetch --depth=1 origin "$GITHUB_SHA"
+          git -C "$RUNNER_TEMP/mv-stage-schema-src" checkout --detach FETCH_HEAD
+          [[ "$(git -C "$RUNNER_TEMP/mv-stage-schema-src" rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          cd "$RUNNER_TEMP/mv-stage-schema-src/harnesses/shared-farm-pg17-acceptance"
+          sha256sum -c SHA256SUMS.txt
+          cd ../shared-farm-staging-blueprint
+          sha256sum -c SHA256SUMS.txt
+      - name: Build disposal-only test image from official PG17 Debian image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/mv-stage-schema-image"
+          cat > "$RUNNER_TEMP/mv-stage-schema-image/Dockerfile" <<'EOF'
+          FROM postgres:17-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+          EOF
+          docker build --pull --tag miniverse-native-fixture "$RUNNER_TEMP/mv-stage-schema-image"
+          docker image inspect --format '{{.Id}}' miniverse-native-fixture
+      - name: Run native fixture with no network, no host database and no secret access
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev,size=1g --shm-size=256m --pids-limit 512 --memory=2g --cpus 2 \
+            --user postgres --mount "type=bind,src=$RUNNER_TEMP/mv-stage-schema-src/harnesses,dst=/fixture,readonly" \
+            --workdir /fixture/shared-farm-staging-blueprint --entrypoint /bin/bash miniverse-native-fixture \
+            -eu -c 'postgres --version; PYTHONDONTWRITEBYTECODE=1 python3 test-stage-schema.py'
