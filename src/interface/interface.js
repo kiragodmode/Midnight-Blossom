@@ -1,8 +1,11 @@
-// MiniVerse Interface lane — Contract v0.2 @8a91552328f6fa1735d5f31133b998bcceea21c1
+// MiniVerse Interface lane — Contract v0.2.1 @f7f83fea0b81af23217c3999a51cad3c11b957a5
+// (base v0.2 @8a91552328f6fa1735d5f31133b998bcceea21c1 preserved)
 // Interface translates input to commands; it owns no authoritative state,
 // registers no commands/systems, and never mutates another namespace.
 // Assumptions where contract is silent are documented in README.md.
-export const CONTRACT_COMMIT = "8a91552328f6fa1735d5f31133b998bcceea21c1";
+export const CONTRACT_COMMIT = "f7f83fea0b81af23217c3999a51cad3c11b957a5";
+export const BASE_CONTRACT_COMMIT = "8a91552328f6fa1735d5f31133b998bcceea21c1";
+export const CONTRACT_VERSION = "0.2.1"; export const SHARED_PROTOCOL = 1;
 export const manifest = Object.freeze({
   id: "interface", version: "0.2.0", apiVersion: "0.2",
   dependencies: Object.freeze({}), // Core version pin pending Son integration pin
@@ -181,7 +184,9 @@ export function createPicker(projection) {
     // Canonical Vesper146 API: pickTile(camera, screenX, screenY) -> frozen
     // {x,z,key} | null. Tap -> tile -> move payload (subunits), null outside.
     tapToMovePayload(screen, camera, bounds) {
-      const tile = projection.pickTile(camera, screen?.x ?? screen?.sx, screen?.y ?? screen?.sy);
+      const sx = screen?.x ?? screen?.sx, sy = screen?.y ?? screen?.sy;
+      if (!camera || !Number.isFinite(sx) || !Number.isFinite(sy)) return null; // picker/null: no guess
+      const tile = projection.pickTile(camera, sx, sy);
       if (!tile || !Number.isFinite(tile.x) || !Number.isFinite(tile.z)) return null;
       if (bounds && (tile.x < bounds.minX || tile.x > bounds.maxX || tile.z < bounds.minZ || tile.z > bounds.maxZ)) return null;
       return Object.freeze({ x: Math.round(tile.x * 1000), z: Math.round(tile.z * 1000),
@@ -190,7 +195,7 @@ export function createPicker(projection) {
   });
 }
 
-// --- Login character selector (REV6 v0.2.1 mock, pending exact contract pin)
+// --- Login character selector (REV7, pinned v0.2.1 SlotViews @f7f83fea)
 // Two slots only (ren/calla). Availability is server/lease truth injected by
 // the caller; Interface never decides ownership. Busy slot is shown disabled,
 // own slot resumes, offline is read-only, a pending receipt blocks selection.
@@ -199,9 +204,21 @@ export const CHARACTER_SLOTS = Object.freeze([
   Object.freeze({ id: "ren", label: "Ren" }),
   Object.freeze({ id: "calla", label: "Calla" }),
 ]);
+export function slotViewsToStatus(slots) {
+  // Pinned v0.2.1 SlotViews: [{slot:0,characterId:"ren",available,ownedByThisSession},
+  // {slot:1,characterId:"calla",...}] exactly, ordered. Anything else fails closed.
+  if (!Array.isArray(slots)) return slots ?? {};
+  const ok = slots.length === 2 && slots.every((v, i) =>
+    v && v.slot === i && v.characterId === CHARACTER_SLOTS[i].id &&
+    typeof v.available === "boolean" && typeof v.ownedByThisSession === "boolean");
+  if (!ok) return {};
+  return Object.fromEntries(slots.map(v => [v.characterId,
+    { status: v.ownedByThisSession ? "mine" : v.available ? "available" : "busy" }]));
+}
 export function characterSelectorModel({ slots = {}, online = true, pendingReceipt = false, preferredId = null } = {}) {
-  const options = CHARACTER_SLOTS.map(({ id, label }) => {
-    const status = slots[id]?.status ?? "unknown"; // available | busy | mine | unknown
+  const byId = slotViewsToStatus(slots);
+  const options = CHARACTER_SLOTS.map(({ id, label }, slot) => {
+    const status = byId[id]?.status ?? "unknown"; // available | busy | mine | unknown
     let selectable = false, state, note;
     if (!online) { state = "offline"; note = "Offline — read-only, reconnect to play."; }
     else if (pendingReceipt) { state = "pending"; note = "Waiting for the last action to confirm…"; }
@@ -209,7 +226,7 @@ export function characterSelectorModel({ slots = {}, online = true, pendingRecei
     else if (status === "mine") { state = "resume"; selectable = true; note = "Your session — tap to resume."; }
     else if (status === "busy") { state = "busy"; note = "In use on another device."; }
     else { state = "unknown"; note = "Checking availability…"; }
-    return Object.freeze({ id, label, status, state, selectable, note,
+    return Object.freeze({ id, slot, label, status, state, selectable, note,
       preferred: preferredId === id }); // hint only; never overrides status
   });
   return Object.freeze({
@@ -227,6 +244,45 @@ export function createCharacterPreferenceStore(storage) {
     load() { try { const v = store?.getItem(CHARACTER_PREFERENCE_KEY);
       return CHARACTER_SLOTS.some(c => c.id === v) ? v : null; } catch { return null; } },
   });
+}
+
+// --- Shared protocol envelopes (pinned v0.2.1 fixtures @f7f83fea) ----------
+// Normative SharedType only; core/select-character is legacy-only, forbidden
+// for shared gameplay. IDs opaque 1-64 chars, generated once, exact retry.
+export const SHARED_COMMAND_TYPES = Object.freeze([
+  "core/move","agriculture/plant","agriculture/water","agriculture/harvest",
+  "agriculture/buy-seeds","agriculture/sell-wheat"]);
+const isOpaqueId = v => typeof v === "string" && v.length >= 1 && v.length <= 64;
+const isDecimal = v => typeof v === "string" && /^(0|[1-9][0-9]*)$/.test(v);
+function requireSession({ playSessionId, worldGeneration }) {
+  if (!isOpaqueId(playSessionId) || !isDecimal(worldGeneration))
+    throw new TypeError("session requires playSessionId and decimal worldGeneration");
+}
+export function buildClaimRequest({ playSessionId, worldGeneration, slot, requestId } = {}) {
+  requireSession({ playSessionId, worldGeneration });
+  if (slot !== 0 && slot !== 1) throw new TypeError("claim slot must be 0 or 1");
+  const id = requestId ?? createCommandId("claim");
+  if (!isOpaqueId(id)) throw new TypeError("requestId must be opaque 1-64 chars");
+  return Object.freeze({ op: "character/claim", protocolVersion: 1,
+    playSessionId, worldGeneration, slot, requestId: id });
+}
+export function buildWorldCommand({ playSessionId, worldGeneration, leaseEpoch,
+    clientSequence, command } = {}) {
+  requireSession({ playSessionId, worldGeneration });
+  if (!isDecimal(leaseEpoch)) throw new TypeError("leaseEpoch must be decimal string");
+  if (!Number.isSafeInteger(clientSequence) || clientSequence < 0)
+    throw new TypeError("clientSequence must be a safe integer >= 0");
+  if (!command || !isOpaqueId(command.id) || !command.worldId ||
+      !CHARACTER_SLOTS.some(c => c.id === command.actorId) ||
+      !SHARED_COMMAND_TYPES.includes(command.type) ||
+      typeof command.payload !== "object" || command.payload === null)
+    throw new TypeError("shared command requires ren/calla actor and normative SharedType");
+  const cmd = { id: command.id, worldId: command.worldId, actorId: command.actorId,
+    type: command.type, payload: deepFreeze(deepCopy(command.payload)) };
+  if (command.expectedCommandRevision !== undefined)
+    cmd.expectedCommandRevision = command.expectedCommandRevision;
+  return deepFreeze({ op: "world/command", protocolVersion: 1, playSessionId,
+    worldGeneration, leaseEpoch, clientSequence, command: cmd });
 }
 
 // --- Module lifecycle --------------------------------------------------------

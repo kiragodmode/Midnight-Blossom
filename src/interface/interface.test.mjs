@@ -67,4 +67,39 @@ t("character preference store: device-local hint, validates slot ids",()=>{
   assert.equal(store.load(),null);store.save("calla");assert.equal(store.load(),"calla");
   store.save("third");assert.equal(store.load(),"calla");
 });
+t("v0.2.1 pin + selector from pinned SlotViews fixture shape",()=>{
+  assert.equal(I.CONTRACT_COMMIT,"f7f83fea0b81af23217c3999a51cad3c11b957a5");
+  assert.equal(I.CONTRACT_VERSION,"0.2.1");assert.equal(I.SHARED_PROTOCOL,1);
+  const m=I.characterSelectorModel({slots:[
+    {slot:0,characterId:"ren",available:false,ownedByThisSession:true},
+    {slot:1,characterId:"calla",available:true,ownedByThisSession:false}]});
+  assert.deepEqual(m.options.map(o=>[o.slot,o.id,o.state,o.selectable]),
+    [[0,"ren","resume",true],[1,"calla","available",true]]);
+  const bad=I.characterSelectorModel({slots:[{slot:0,characterId:"calla",available:true,ownedByThisSession:false}]});
+  assert.ok(bad.options.every(o=>o.state==="unknown"&&!o.selectable)); // fail closed
+});
+t("claim + world/command envelopes match pinned fixture shape, legacy type forbidden",()=>{
+  assert.deepEqual(I.buildClaimRequest({playSessionId:"deviceA",worldGeneration:"1",slot:0,requestId:"claim1"}),
+    {op:"character/claim",protocolVersion:1,playSessionId:"deviceA",worldGeneration:"1",slot:0,requestId:"claim1"});
+  assert.throws(()=>I.buildClaimRequest({playSessionId:"d",worldGeneration:"1",slot:2}));
+  const env=I.buildWorldCommand({playSessionId:"deviceA",worldGeneration:"1",leaseEpoch:"2",clientSequence:1,
+    command:{id:"cmd1",worldId:"agriculture",actorId:"ren",type:"core/move",payload:{x:2400,z:7375},expectedCommandRevision:0}});
+  assert.deepEqual(JSON.parse(JSON.stringify(env)),
+    {op:"world/command",protocolVersion:1,playSessionId:"deviceA",worldGeneration:"1",leaseEpoch:"2",clientSequence:1,
+     command:{id:"cmd1",worldId:"agriculture",actorId:"ren",type:"core/move",payload:{x:2400,z:7375},expectedCommandRevision:0}});
+  assert.ok(Object.isFrozen(env)&&Object.isFrozen(env.command.payload));
+  assert.throws(()=>I.buildWorldCommand({playSessionId:"d",worldGeneration:"1",leaseEpoch:"2",clientSequence:1,
+    command:{id:"c",worldId:"w",actorId:"ren",type:"core/select-character",payload:{}}}),/normative/);
+  assert.throws(()=>I.buildWorldCommand({playSessionId:"d",worldGeneration:"1",leaseEpoch:"2",clientSequence:1,
+    command:{id:"c",worldId:"w",actorId:"Ren",type:"core/move",payload:{}}}));
+});
+t("picker null screen/camera fails closed without calling projection",()=>{
+  let called=0;const proj={PROJECTION:{},makeCamera:()=>{},worldToScreen:()=>{},screenToWorld:()=>{},
+    pickTile:()=>{called++;return null}};
+  const pk=I.createPicker(proj);
+  assert.equal(pk.tapToMovePayload(null,{}),null);
+  assert.equal(pk.tapToMovePayload({x:1,y:2},null),null);
+  assert.equal(called,0);
+  assert.equal(pk.tapToMovePayload({x:1,y:2},{}),null); // renderer null = no tile
+});
 console.log(`PASS ${n}/${n}`);

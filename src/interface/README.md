@@ -1,5 +1,5 @@
-# Interface lane (Orin) — slices 1-4
-Contract: v0.2 @ `8a91552328f6fa1735d5f31133b998bcceea21c1` (`contracts/v0.2/`).
+# Interface lane (Orin) — slices 1-5
+Contract: v0.2.1 @ `f7f83fea0b81af23217c3999a51cad3c11b957a5` (`contracts/v0.2.1/`, base v0.2 @`8a915523` preserved).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
 mutates authoritative state. HUD shows pending until receipt resolves
@@ -25,15 +25,19 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 27/27 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 30/30 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
 gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
 state:changed, opaque collision-resistant command IDs,
 deep-copy/freeze payload, pending-retry retention across reload cleared
 only on resolved receipt).
-- Login selector mock (plan REV6, pending exact v0.2.1 contract pin): two
-  slots ren/calla only; available selectable, busy disabled, own session
-  resumes, offline read-only, pending receipt blocks selection; device-local
-  character preference is a hint, never authority. Availability injected by
-  caller (server lease truth), never decided in Interface. Harness: open `harnesses/Interface.html`
+- Login selector (plan REV7, pinned v0.2.1 SlotViews): two slots ren(0)/calla(1)
+  only, exact ordered fixture shape validated, anything else fails closed;
+  available selectable, busy disabled, own session resumes, offline read-only,
+  pending receipt blocks selection; device-local preference is a hint, never
+  authority. `buildClaimRequest`/`buildWorldCommand` emit exact pinned
+  `character/claim` / `world/command` envelopes (protocolVersion 1, decimal
+  generation/epoch, opaque 1-64 IDs); shared types are normative SharedType
+  only — `core/select-character` is legacy-only and rejected in shared play.
+  Picker null screen/camera/tile fails closed. Harness: open `harnesses/Interface.html`
 (mock ctx; no live save, no network).
