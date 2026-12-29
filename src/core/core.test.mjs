@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createCore, createModule, manifest, tileToScreen, screenToTile,
   rngNext, moveStep, canonical, topoSort, TICK_MS, MAX_TICKS_PER_FRAME,
+  applySharedCommand, advanceTick,
 } from "./core.js";
 
 const cmd = (id, type, payload, extra = {}) =>
@@ -588,12 +589,15 @@ test("typed durability: both hooks or none", () => {
 });
 
 test("typed durability: conflict/retryable/unverified never accepted, exact retry", async () => {
-  for (const bad of [{ status: "conflict" }, { status: "retryable" },
-                     { status: "unverified" }, { status: "fatal-ish" }, "ok", 42, null]) {
+  for (const bad of [{ kind: "conflict" }, { kind: "retryable" },
+                     { kind: "unverified" }, { status: "committed" },
+                     { status: "duplicate" }, "ok", 42, null]) {
     let attempts = 0; const ops = [];
     const c = createCore({
       commitCommand: async (commit) => { ops.push(commit.operationId);
-        return ++attempts === 1 ? bad : { status: "committed", operationId: commit.operationId }; },
+        return ++attempts === 1 ? bad : { kind: "committed", operationId: commit.operationId,
+          receipt: commit.receipt, fingerprint: commit.fingerprint,
+          commandRevision: commit.commandRevision }; },
       commitTick: async () => {},
     });
     await c.init();
@@ -617,11 +621,13 @@ test("typed durability: duplicate only after exact verification; fatal no cache"
   const c = createCore({
     commitCommand: async (commit) => {
       attempts++;
-      if (attempts === 1) return { status: "duplicate", operationId: "wrong-op" };
-      if (attempts === 2) return { status: "duplicate", operationId: commit.operationId,
-        receipt: { ...commit.receipt, status: "rejected" } }; // inexact
-      return { status: "duplicate", operationId: commit.operationId,
-        receipt: commit.receipt, fingerprint: commit.fingerprint };
+      if (attempts === 1) return { kind: "duplicate", operationId: commit.operationId }; // no proof: forged
+      if (attempts === 2) return { kind: "committed", operationId: commit.operationId,
+        receipt: { ...commit.receipt, status: "rejected" }, // mismatched receipt
+        fingerprint: commit.fingerprint, commandRevision: commit.commandRevision };
+      return { kind: "duplicate", operationId: commit.operationId,
+        receipt: commit.receipt, fingerprint: commit.fingerprint,
+        commandRevision: commit.commandRevision };
     },
     commitTick: async () => {},
   });
@@ -638,7 +644,7 @@ test("typed durability: duplicate only after exact verification; fatal no cache"
 
   let fatal = true;
   const f = createCore({
-    commitCommand: async () => fatal ? { status: "fatal" } : undefined,
+    commitCommand: async () => fatal ? { kind: "fatal" } : undefined,
     commitTick: async () => {},
   });
   await f.init();
@@ -670,4 +676,81 @@ test("typed durability: getReceipts hides gated precommit receipt", async () => 
   await c.flush();
   assert.equal(c.getReceipts().length, 1);
   assert.equal(c.getReceipts()[0].receipt.commandId, "g");
+});
+
+test("shared mode: legacy true/undefined never durable, exact kind proof is", async () => {
+  let attempts = 0;
+  const c = createCore({ persistenceMode: "shared",
+    commitCommand: async (commit) => {
+      attempts++;
+      if (attempts === 1) return true;      // legacy fallback removed
+      if (attempts === 2) return undefined; // legacy fallback removed
+      return { kind: "committed", proof: { operationId: commit.operationId,
+        receipt: commit.receipt, fingerprint: commit.fingerprint,
+        commandRevision: commit.commandRevision } };
+    },
+    commitTick: async (commit) => ({ kind: "committed",
+      operationId: commit.operationId, tick: commit.tick,
+      appliedTick: commit.appliedTick, commandRevision: commit.commandRevision }),
+  });
+  await c.init();
+  let resolved = false;
+  const p = c.dispatch(cmd("s", "core/move", { x: 6000, z: 5000 }))
+    .then((r) => (resolved = true, r));
+  c.update(1);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(resolved, false);
+  const f1 = c.flush(); // retry -> undefined, still pending
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(resolved, false);
+  await c.flush(); await f1; // retry -> exact kind proof
+  assert.equal((await p).status, "accepted");
+  await c.flush();
+  assert.equal(c.getSnapshot().tick, 1);
+});
+
+test("portable kernel: applySharedCommand at T, advanceTick T+1, pure", () => {
+  const snap = initialWorld();
+  const before = JSON.stringify(snap);
+  const move = cmd("k1", "core/move", { x: 6000, z: 5000 });
+  const r = applySharedCommand(snap, move, { actorId: "ren", verified: true });
+  assert.equal(r.receipt.status, "accepted");
+  assert.equal(r.tick, 0); // command at T, no tick advance
+  assert.equal(r.commandRevision, 1);
+  assert.equal(r.snapshot.modules.core.data.positions.ren.x, 5000); // systems not run
+  assert.equal(JSON.stringify(snap), before); // input unmutated
+  const t1 = advanceTick(r.snapshot);
+  assert.equal(t1.tick, 1);
+  assert.equal(t1.snapshot.modules.core.data.positions.ren.x, 5135); // +135/tick
+  // exact duplicate with restored receipts: no revision bump
+  const dup = applySharedCommand(r.snapshot, move,
+    { actorId: "ren", verified: true }, { receipts: r.receipts });
+  assert.equal(dup.duplicate, true);
+  assert.equal(dup.commandRevision, 1);
+  // unverified / mismatched actor: rejected, no mutation
+  for (const ctx of [{ actorId: "ren" }, { actorId: "calla", verified: true },
+                     { actorId: "ren", verified: false }]) {
+    const bad = applySharedCommand(snap, cmd("k2", "core/move", { x: 1, z: 1 }), ctx);
+    assert.equal(bad.receipt.errorCode, "UNAUTHORIZED");
+    assert.equal(bad.commandRevision, 0);
+  }
+});
+
+test("portable kernel: real module reducers register synchronously", () => {
+  const agri = { manifest: { id: "agriculture", version: "1.0.0",
+      apiVersion: "0.2", dependencies: {}, stateNamespace: "agriculture" },
+    register(reg) {
+      reg.registerCommand("agriculture/earn",
+        { type: "object", properties: { coins: { type: "integer", minimum: 1 } },
+          required: ["coins"], additionalProperties: false },
+        (data, payload) => ({ ok: true, data: { ...data,
+          economy: { coins: data.economy.coins + payload.coins } } }));
+      reg.registerSystem("agriculture/grow", 10, () => undefined);
+    } };
+  const r = applySharedCommand(initialWorld(),
+    cmd("a1", "agriculture/earn", { coins: 5 }),
+    { actorId: "ren", verified: true }, { modules: [agri] });
+  assert.equal(r.receipt.status, "accepted");
+  assert.equal(r.snapshot.modules.agriculture.data.economy.coins, 245);
+  assert.equal(advanceTick(r.snapshot, { modules: [agri] }).tick, 1);
 });

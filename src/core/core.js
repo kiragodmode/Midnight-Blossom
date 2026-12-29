@@ -617,36 +617,42 @@ export function createCore(options = {}) {
     const w = retryWaiters; retryWaiters = [];
     for (const r of w) r();
   };
-  // Strict typed hook result (Son259): only an explicit committed
-  // result counts as durable. Legacy void/true = committed, false =
-  // definite refusal. Typed conflict/retryable/unverified/pending and
-  // any unrecognized value are NEVER accepted: the exact commit stays
-  // pending and retries with the same operationId. A typed duplicate
-  // counts only after exact verification against this commit
-  // (operationId, plus receipt/fingerprint or tick when supplied).
+  // Strict typed hook result (Son259 + Son263 retest): the ratified
+  // discriminant is exact `kind` in committed|conflict|retryable|
+  // fatal|duplicate. `status`-only, `ok`-only and unknown shapes are
+  // NEVER durable. committed/duplicate count only with FULL proof
+  // matching this exact commit (fields top-level or under `proof`):
+  // operationId + commandRevision, plus receipt+fingerprint for a
+  // command commit, plus tick+appliedTick for a tick commit; a
+  // supplied snapshot must match exactly. Legacy void/true/false is
+  // accepted only outside shared mode (options.persistenceMode ===
+  // "shared" or options.sharedMode === true removes the fallback:
+  // only exact kind results count, anything else stays pending).
+  const sharedMode = options.persistenceMode === "shared" || options.sharedMode === true;
   function classifyHookResult(result, commit) {
-    if (result === true || result === undefined) return "committed";
-    if (result === false) return "refused";
+    if (result === true || result === undefined)
+      return sharedMode ? "retry" : "committed";
+    if (result === false) return sharedMode ? "retry" : "refused";
     if (!isObj(result)) return "retry"; // unverified shape
-    const status = typeof result.status === "string" ? result.status.toLowerCase() : null;
-    const idOk = result.operationId === undefined ||
-      result.operationId === commit.operationId;
-    if (status === "duplicate") {
-      if (result.operationId !== commit.operationId) return "retry";
-      if (result.receipt !== undefined &&
-          canonical(result.receipt) !== canonical(commit.receipt ?? null)) return "retry";
-      if (result.fingerprint !== undefined &&
-          result.fingerprint !== commit.fingerprint) return "retry";
-      if (result.tick !== undefined && result.tick !== commit.tick) return "retry";
-      return "committed"; // exact duplicate verified
-    }
-    if (["conflict", "retryable", "unverified", "pending", "stale"].includes(status) ||
-        result.retryable === true) return "retry";
-    if (["fatal", "refused", "rejected"].includes(status)) return "refused";
-    if (["committed", "accepted", "ok"].includes(status) || result.ok === true)
-      return idOk && result.ok !== false ? "committed" : "retry";
-    if (result.ok === false) return "refused";
-    return "retry"; // unknown typed shape: unverified, never durable
+    const kind = result.kind;
+    if (kind === "conflict" || kind === "retryable") return "retry";
+    if (kind === "fatal") return "refused";
+    if (kind !== "committed" && kind !== "duplicate") return "retry";
+    const proof = isObj(result.proof) ? { ...result.proof, ...result } : result;
+    try {
+      if (proof.operationId !== commit.operationId) return "retry";
+      if (proof.commandRevision !== commit.commandRevision) return "retry";
+      if (commit.kind === "command") {
+        if (canonical(proof.receipt ?? null) !== canonical(commit.receipt)) return "retry";
+        if (proof.fingerprint !== commit.fingerprint) return "retry";
+      } else {
+        if (proof.tick !== commit.tick) return "retry";
+        if (proof.appliedTick !== commit.appliedTick) return "retry";
+      }
+      if (proof.snapshot !== undefined &&
+          canonical(proof.snapshot) !== canonical(commit.snapshot)) return "retry";
+    } catch { return "retry"; }
+    return "committed"; // exact kind + full proof verified
   }
   async function awaitCommit(fn, commit, retryOnFalse) {
     for (;;) {
@@ -739,6 +745,23 @@ export function createCore(options = {}) {
     }
   }
 
+  // Exact command envelope shape; returns canonical fingerprint or null.
+  function commandFingerprint(command) {
+    try {
+      const idOk = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+      if (!isObj(command) ||
+          !Object.keys(command).every((k) => ["id", "worldId", "actorId", "type",
+            "payload", "expectedCommandRevision"].includes(k)) ||
+          !idOk(command.id) || !idOk(command.worldId) || !idOk(command.actorId) ||
+          typeof command.type !== "string" || !/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(command.type) ||
+          !isObj(command.payload) ||
+          (command.expectedCommandRevision !== undefined &&
+           !whole(command.expectedCommandRevision)))
+        return null;
+      return canonical(command);
+    } catch { return null; }
+  }
+
   const api = {
     manifest,
     registerModule(mod) {
@@ -747,13 +770,65 @@ export function createCore(options = {}) {
       modules.set(mod.manifest.id, mod);
       return api;
     },
+    // Synchronous register+freeze (no init hooks): the portable-kernel
+    // path registers real module reducers (e.g. Will agriculture)
+    // without a browser host. Idempotent once frozen.
+    prepareModules(mods = []) {
+      if (registryFrozen) return api;
+      for (const mod of mods) api.registerModule(mod);
+      const order = topoSort([...modules.values()].map((m) => m.manifest));
+      for (const id of order) modules.get(id).register?.(scopedRegistry(id));
+      registryFrozen = true;
+      return api;
+    },
+    // Portable shared kernel (Son263): apply ONE command at tick T
+    // against owned state for a verified actor, WITHOUT advancing
+    // systems/tick and without any persistence hook or local IDB
+    // authority. context must be {actorId, verified:true} from a
+    // trusted server session and match command.actorId. Returns
+    // {receipt, snapshot, tick, commandRevision, duplicate, receipts}.
+    applySharedCommand(command, context) {
+      if (queue.length) throw new Error("CONFLICT: queued commands pending");
+      const fingerprint = commandFingerprint(command);
+      if (!fingerprint || context?.verified !== true ||
+          context.actorId !== command.actorId ||
+          !CHARACTER_IDS.includes(context.actorId)) {
+        const receipt = receiptFor(command, "rejected",
+          fingerprint ? "UNAUTHORIZED" : "INVALID_PAYLOAD");
+        return { receipt, snapshot: clone(state), tick: state.tick,
+          commandRevision: state.commandRevision, duplicate: false,
+          receipts: api.getReceipts() };
+      }
+      const prior = receipts.get(`${command.worldId}\0${command.id}`);
+      const receipt = applyCommand({ command: clone(command), fingerprint });
+      published = clone(state);
+      return { receipt, snapshot: clone(state), tick: state.tick,
+        commandRevision: state.commandRevision,
+        duplicate: !!prior && prior.fingerprint === fingerprint,
+        receipts: api.getReceipts() };
+    },
+    // Portable shared kernel: run systems in deterministic
+    // priority/ID order and advance exactly T -> T+1. No queued
+    // commands are consumed (apply them first via applySharedCommand).
+    advanceTick() {
+      if (queue.length) throw new Error("CONFLICT: queued commands pending");
+      if (systemError) return { snapshot: clone(state), tick: state.tick,
+        commandRevision: state.commandRevision, systemError };
+      if (!runSystems()) { published = clone(state);
+        return { snapshot: clone(state), tick: state.tick,
+          commandRevision: state.commandRevision, systemError }; }
+      state = { ...state, tick: state.tick + 1 };
+      published = clone(state);
+      emit("state:changed", {});
+      return { snapshot: clone(state), tick: state.tick,
+        commandRevision: state.commandRevision, systemError: null };
+    },
     // Discover -> validate/topo -> register -> freeze -> init topo.
     // Init failure rolls back (dispose initialized in reverse, cleanup on throw).
     async init() {
       if (initialized) return api;
+      api.prepareModules();
       const order = topoSort([...modules.values()].map((m) => m.manifest));
-      for (const id of order) modules.get(id).register?.(scopedRegistry(id));
-      registryFrozen = true;
       const started = [];
       try {
         for (const id of order) { await modules.get(id).init?.(api.context()); started.push(id); }
@@ -809,20 +884,8 @@ export function createCore(options = {}) {
     // or immediately for an exact durable-receipt hit / COMMAND_ID_REUSE /
     // malformed command. Shape errors reject without queueing.
     dispatch(command) {
-      let fingerprint;
-      try {
-        const idOk = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-        if (!isObj(command) ||
-            !Object.keys(command).every((k) => ["id", "worldId", "actorId", "type",
-              "payload", "expectedCommandRevision"].includes(k)) ||
-            !idOk(command.id) || !idOk(command.worldId) || !idOk(command.actorId) ||
-            typeof command.type !== "string" || !/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(command.type) ||
-            !isObj(command.payload) ||
-            (command.expectedCommandRevision !== undefined &&
-             !whole(command.expectedCommandRevision)))
-          throw new Error("INVALID_PAYLOAD");
-        fingerprint = canonical(command);
-      } catch {
+      const fingerprint = commandFingerprint(command);
+      if (!fingerprint) {
         const receipt = receiptFor(command, "rejected", "INVALID_PAYLOAD");
         emit("command:rejected", { commandId: command?.id ?? null, errorCode: "INVALID_PAYLOAD" });
         return Promise.resolve(receipt);
@@ -890,6 +953,25 @@ export function createCore(options = {}) {
     },
   };
   return api;
+}
+
+// --- Portable shared kernel (Son263) -----------------------------------
+// Pure snapshot-in/snapshot-out wrappers for a trusted server handler:
+// no DOM, IDB, wall clock or duplicate engine. options.modules are the
+// real module objects (e.g. Will agriculture) registered synchronously;
+// options.receipts restores durable receipts for exact duplicate hits.
+// Input snapshot is never mutated.
+export function applySharedCommand(snapshot, command, context, options = {}) {
+  const core = createCore({ initialState: clone(snapshot),
+    receipts: options.receipts ?? [] });
+  core.prepareModules(options.modules ?? []);
+  return core.applySharedCommand(command, context);
+}
+export function advanceTick(snapshot, options = {}) {
+  const core = createCore({ initialState: clone(snapshot),
+    receipts: options.receipts ?? [] });
+  core.prepareModules(options.modules ?? []);
+  return core.advanceTick();
 }
 
 // Contract entry point shape: manifest + register/init/dispose.
