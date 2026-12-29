@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slices 1-6
+# Interface lane (Orin) — slices 1-7
 Contract: v0.2.1 @ `f7f83fea0b81af23217c3999a51cad3c11b957a5` (`contracts/v0.2.1/`, base v0.2 @`8a915523` preserved).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -25,7 +25,7 @@ held/conflict/pending/dirty/error, version mismatch fails visibly.
 - Manifest dependencies `{}` until Son pins Core version for integration.
 
 ## Tests
-`node src/interface/interface.test.mjs` — 31/31 (receipt machine, same-ID
+`node src/interface/interface.test.mjs` — 34/34 (receipt machine, same-ID
 retry, gestures, keyboard clamp, settings, HUD/clock, save tones, version
 gate, init/dispose, slash command types, picker delegation/bounds/fail-visible,
 state:changed, opaque collision-resistant command IDs,
@@ -46,3 +46,10 @@ only on resolved receipt).
   store is per-command keyed (no global overwrite); picker move payload is
   x,z only; HUD takes leased actorId (Core2 has no activeCharacter); selector
   shows only available/resume options, busy slots not shown (pinned v0.2.1).
+- Slice7 (Son259 remainder + Son260 protocol UI): command-ID prefix validated
+  (1-16 chars, IDs stay opaque 1-64); pending-retry store namespaced per
+  account/world/worldGeneration/playSession (same command ID in another
+  session/world can never load/clear/replay); `protocolSessionModel` pure
+  display state (choosing/claiming/playing/denied/expired/offline/unknown,
+  fail-closed — only explicit granted ren/calla lease with decimal epoch can
+  play). Server/lease truth remains injected, never decided in Interface.

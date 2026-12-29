@@ -27,13 +27,16 @@ export const errorMessage = (code) => ERROR_MESSAGES[code] ?? "Action rejected."
 // Collision-resistant opaque IDs (Son UI P0): a module reload must never
 // reissue an ID a persisted receipt already holds (old counter gave ui-1).
 export function createCommandId(prefix = "ui") {
+  // Son259: arbitrary prefix could violate opaque 1-64 ID bound/regex.
+  if (typeof prefix !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$/.test(prefix))
+    throw new TypeError("command ID prefix must be 1-16 chars [A-Za-z0-9_-]");
   const c = globalThis.crypto;
   if (c?.randomUUID) return `${prefix}-${c.randomUUID()}`;
   if (c?.getRandomValues) {
     const b = c.getRandomValues(new Uint8Array(16));
     return `${prefix}-` + [...b].map(x => x.toString(16).padStart(2, "0")).join("");
   }
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}-${Math.random().toString(36).slice(2,10)}`.slice(0,64);
 }
 function deepFreeze(v) {
   if (v && typeof v === "object") { for (const k of Object.keys(v)) deepFreeze(v[k]); Object.freeze(v); }
@@ -58,12 +61,24 @@ export function buildCommand({ worldId, actorId, type, payload, expectedCommandR
 // payload) is persisted before dispatch and cleared only on a resolved
 // receipt; an unknown outcome keeps it so a reload retries the SAME action.
 export const PENDING_RETRY_KEY = "miniverse.interface.pendingRetry.v1";
-export function createPendingRetryStore(storage) {
+// Son259: namespace pending retries per account/world/generation/play
+// session so one session can never load, clear, or replay another's exact
+// envelope. No namespace keeps the legacy key (single-session harness).
+export function pendingRetryNamespace(ns) {
+  if (ns == null) return PENDING_RETRY_KEY;
+  const parts = typeof ns === "string" ? [ns]
+    : [ns.accountId, ns.worldId, ns.worldGeneration, ns.playSessionId];
+  if (parts.some(p => typeof p !== "string" || !p || p.length > 128))
+    throw new TypeError("pending namespace requires accountId/worldId/worldGeneration/playSessionId strings");
+  return PENDING_RETRY_KEY + ":" + parts.map(encodeURIComponent).join(":");
+}
+export function createPendingRetryStore(storage, namespace = null) {
   const store = storage ?? (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })();
-  const keyFor = id => `${PENDING_RETRY_KEY}:${id}`;
-  const readIndex = () => { try { const v = JSON.parse(store?.getItem(PENDING_RETRY_KEY) ?? "[]");
+  const baseKey = pendingRetryNamespace(namespace);
+  const keyFor = id => `${baseKey}:${encodeURIComponent(id)}`;
+  const readIndex = () => { try { const v = JSON.parse(store?.getItem(baseKey) ?? "[]");
     return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; } catch { return []; } };
-  const writeIndex = ids => { try { store?.setItem(PENDING_RETRY_KEY, JSON.stringify(ids)); } catch {} };
+  const writeIndex = ids => { try { store?.setItem(baseKey, JSON.stringify(ids)); } catch {} };
   const parse = raw => { try { const cmd = JSON.parse(raw);
     if (!cmd?.id || !cmd?.worldId || !cmd?.actorId || !cmd?.type ||
         typeof cmd?.payload !== "object" || cmd.payload === null) return null;
@@ -76,7 +91,7 @@ export function createPendingRetryStore(storage) {
       if (id) return parse(store?.getItem(keyFor(id)) ?? "null");
       for (const x of readIndex()) { const c = parse(store?.getItem(keyFor(x)) ?? "null"); if (c) return c; }
       return null; } catch { return null; } },
-    loadAll() { return readIndex().map(id => this.load(id)).filter(Boolean); },
+    loadAll() { const self = this; return readIndex().map(id => self.load(id)).filter(Boolean); },
     clear(id) { try {
       if (id) { store?.removeItem(keyFor(id)); writeIndex(readIndex().filter(x => x !== id)); }
       else { for (const x of readIndex()) store?.removeItem(keyFor(x)); writeIndex([]); } } catch {} },
@@ -312,6 +327,31 @@ export function buildWorldCommand({ playSessionId, worldGeneration, leaseEpoch,
     cmd.expectedCommandRevision = command.expectedCommandRevision;
   return deepFreeze({ op: "world/command", protocolVersion: 1, playSessionId,
     worldGeneration, leaseEpoch, clientSequence, command: cmd });
+}
+
+// --- Protocol session UI model (Son260 SharedFarm1: Orin protocol UI) -----
+// Pure display state only; server/lease truth is injected, never decided
+// here. Unknown/expired/denied states fail closed (canPlay=false) and say
+// so visibly; only an explicit granted lease for ren/calla can play.
+export function protocolSessionModel({ claimState = "idle", actorId = null,
+    leaseEpoch = null, online = true, pendingReceipt = false } = {}) {
+  const actorOk = CHARACTER_SLOTS.some(c => c.id === actorId);
+  const epochOk = typeof leaseEpoch === "string" && /^(0|[1-9][0-9]*)$/.test(leaseEpoch);
+  let phase, banner, canPlay = false, canClaim = false;
+  if (!online) { phase = "offline"; banner = "Offline — read-only, reconnect to play."; }
+  else if (claimState === "pending") { phase = "claiming"; banner = "Claiming your character…"; }
+  else if (claimState === "granted" && actorOk && epochOk) {
+    phase = "playing"; canPlay = !pendingReceipt;
+    banner = pendingReceipt ? "Confirming last action…" : "";
+  }
+  else if (claimState === "granted") { phase = "invalid"; banner = "Session details incomplete — please rejoin."; canClaim = true; }
+  else if (claimState === "denied") { phase = "denied"; banner = "That character is in use right now."; canClaim = true; }
+  else if (claimState === "expired") { phase = "expired"; banner = "Session expired — choose a character to rejoin."; canClaim = true; }
+  else if (claimState === "idle") { phase = "choosing"; banner = ""; canClaim = !pendingReceipt; }
+  else { phase = "unknown"; banner = "Checking session…"; }
+  return Object.freeze({ phase, banner, canPlay, canClaim,
+    actorId: phase === "playing" ? actorId : null,
+    leaseEpoch: phase === "playing" ? leaseEpoch : null });
 }
 
 // --- Module lifecycle --------------------------------------------------------

@@ -119,4 +119,32 @@ t("picker null screen/camera fails closed without calling projection",()=>{
   assert.deepEqual(I.hudModel(core2).characters,["ren","calla"]);
   n++;console.log("ok Son259 retryable-retains + per-command pending + Core2 HUD actor");
 }
+t("Son259 ID prefix validated, IDs stay opaque 1-64",()=>{
+  assert.throws(()=>I.createCommandId("x".repeat(40)),/prefix/);
+  assert.throws(()=>I.createCommandId("bad prefix!"),/prefix/);
+  assert.throws(()=>I.createCommandId(""),/prefix/);
+  const id=I.createCommandId("claim");assert.ok(id.length<=64&&/^claim-[0-9a-f-]{16,}$/.test(id));
+});
+{ // Son259 namespaced pending: same command ID, different session/world isolated
+  const mem=new Map();const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+  const nsA={accountId:"a1",worldId:"w1",worldGeneration:"1",playSessionId:"s1"};
+  const nsB={accountId:"a1",worldId:"w1",worldGeneration:"2",playSessionId:"s2"};
+  const A=I.createPendingRetryStore(storage,nsA),B=I.createPendingRetryStore(storage,nsB);
+  const c={id:"cmd1",worldId:"w1",actorId:"ren",type:"core/move",payload:{x:1,z:2}};
+  A.save(c);assert.equal(A.load("cmd1").id,"cmd1");assert.equal(B.load("cmd1"),null);assert.equal(B.loadAll().length,0);
+  B.save({...c,payload:{x:9,z:9}});A.clear("cmd1");
+  assert.equal(A.load("cmd1"),null);assert.deepEqual(B.load("cmd1").payload,{x:9,z:9});
+  assert.throws(()=>I.createPendingRetryStore(storage,{accountId:"a1"}),/namespace/);
+  n++;console.log("ok Son259 pending namespace isolation per generation/session");
+}
+t("Son260 protocol session model fail-closed, granted lease plays",()=>{
+  const g=I.protocolSessionModel({claimState:"granted",actorId:"ren",leaseEpoch:"3"});
+  assert.deepEqual([g.phase,g.canPlay,g.actorId,g.leaseEpoch],["playing",true,"ren","3"]);
+  assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"ren"}).canPlay,false);
+  assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"third",leaseEpoch:"1"}).phase,"invalid");
+  for(const s of ["denied","expired"]) { const m=I.protocolSessionModel({claimState:s});assert.equal(m.canPlay,false);assert.equal(m.canClaim,true);assert.ok(m.banner); }
+  assert.equal(I.protocolSessionModel({claimState:"weird"}).phase,"unknown");
+  assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"calla",leaseEpoch:"1",online:false}).canPlay,false);
+  assert.equal(I.protocolSessionModel({claimState:"granted",actorId:"calla",leaseEpoch:"1",pendingReceipt:true}).canPlay,false);
+});
 console.log(`PASS ${n}/${n}`);
