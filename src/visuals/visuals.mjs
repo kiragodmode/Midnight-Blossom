@@ -43,20 +43,36 @@ export const ASSET_MANIFEST = Object.freeze({
 });
 export function assetById(id) { return ASSET_MANIFEST.assets.find(a => a.id === id) ?? null; }
 
-// Camera / transform: world subunits -> screen px. Float allowed (contract §2).
+// Single renderer-owned projection (pinned for Interface/Orin, Son248):
+// isometric 2:1, matching Core TILE_W=64/TILE_H=32 ratio. World subunits ->
+// screen px; float allowed for camera/interpolation only (contract §2).
+//   dx=(x-centerX)/1000, dz=(z-centerZ)/1000 (tile units)
+//   sx = width/2  + (dx-dz) * tileW/2
+//   sy = height/2 + (dx+dz) * tileH/2,  tileH = tileW/2
+// screenToWorld is the exact inverse; pickTile derives from it, so picking
+// and rendering can never diverge. Interface must use pickTile/worldToScreen
+// from this module rather than re-deriving its own mapping.
+export const PROJECTION = Object.freeze({ kind: "isometric", tileRatio: "2:1" });
 export function makeCamera({ centerX = 6000, centerZ = 6000, zoom = 1, width = 800, height = 600, dpr = 1 } = {}) {
   const z = clamp(Number.isFinite(zoom) ? zoom : 1, 0.25, 4);
   const d = clamp(Number.isFinite(dpr) ? dpr : 1, 1, 3);
-  const scale = (Math.min(width, height) / MAP_SUBUNITS) * z; // px per subunit, fit map
-  return Object.freeze({ centerX, centerZ, zoom: z, width, height, dpr: d, scale });
+  // Fit the 12x12 diamond: screen width = MAP_TILES*tileW,
+  // screen height = MAP_TILES*tileH = MAP_TILES*tileW/2.
+  const tileW = Math.min(width / MAP_TILES, (2 * height) / MAP_TILES) * z;
+  const tileH = tileW / 2;
+  return Object.freeze({ centerX, centerZ, zoom: z, width, height, dpr: d,
+    tileW, tileH, scale: tileW / TILE_SUBUNITS });
 }
 export function worldToScreen(cam, x, z) {
-  return { x: (x - cam.centerX) * cam.scale + cam.width / 2,
-           y: (z - cam.centerZ) * cam.scale + cam.height / 2 };
+  const dx = (x - cam.centerX) / TILE_SUBUNITS, dz = (z - cam.centerZ) / TILE_SUBUNITS;
+  return { x: cam.width / 2 + (dx - dz) * cam.tileW / 2,
+           y: cam.height / 2 + (dx + dz) * cam.tileH / 2 };
 }
 export function screenToWorld(cam, px, py) {
-  return { x: (px - cam.width / 2) / cam.scale + cam.centerX,
-           z: (py - cam.height / 2) / cam.scale + cam.centerZ };
+  const a = (px - cam.width / 2) / (cam.tileW / 2);   // dx-dz
+  const b = (py - cam.height / 2) / (cam.tileH / 2);  // dx+dz
+  return { x: ((a + b) / 2) * TILE_SUBUNITS + cam.centerX,
+           z: ((b - a) / 2) * TILE_SUBUNITS + cam.centerZ };
 }
 // Picking: screen px -> tile key "x,z" or null outside 12x12.
 export function pickTile(cam, px, py) {
@@ -65,10 +81,11 @@ export function pickTile(cam, px, py) {
   if (tx < 0 || tz < 0 || tx >= MAP_TILES || tz >= MAP_TILES) return null;
   return `${tx},${tz}`;
 }
-// Z-sort: painter order by z, then x, then stable id. Pure, no mutation.
+// Z-sort: isometric painter order by depth (x+z), then stable id.
+// Pure, no mutation.
 export function zSort(entities) {
   return [...entities].sort((a, b) =>
-    (a.z - b.z) || (a.x - b.x) || String(a.id).localeCompare(String(b.id)));
+    ((a.x + a.z) - (b.x + b.z)) || String(a.id).localeCompare(String(b.id)));
 }
 // Animation clock: separate from simulation tick; deterministic from tick+alpha.
 // Reduced motion freezes ambient animation (bob/sway = 0).
@@ -113,9 +130,14 @@ export function createRenderer(canvas, opts = {}) {
     canvas.width = Math.round(w * cam.dpr); canvas.height = Math.round(h * cam.dpr);
   }
   resize();
-  function tileRect(tx, tz) {
-    const a = worldToScreen(cam, tx * 1000, tz * 1000), b = worldToScreen(cam, (tx + 1) * 1000, (tz + 1) * 1000);
-    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+  // Isometric tile diamond: corners N/E/S/W of tile (tx,tz).
+  function tileDiamond(tx, tz) {
+    return [
+      worldToScreen(cam, tx * 1000, tz * 1000),
+      worldToScreen(cam, (tx + 1) * 1000, tz * 1000),
+      worldToScreen(cam, (tx + 1) * 1000, (tz + 1) * 1000),
+      worldToScreen(cam, tx * 1000, (tz + 1) * 1000),
+    ];
   }
   function drawCrop(cx, cy, s, stage, phase) {
     if (stage === "empty") return;
@@ -134,7 +156,7 @@ export function createRenderer(canvas, opts = {}) {
     }
   }
   function drawCharacter(name, pos, phase, active) {
-    const p = worldToScreen(cam, pos.x, pos.z), s = 1000 * cam.scale;
+    const p = worldToScreen(cam, pos.x, pos.z), s = cam.tileW;
     const bob = bobOffset(phase, reducedMotion) * cam.scale * 8;
     const accent = name === "Ren" ? "#3b82f6" : "#ec4899";
     ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath();
@@ -151,8 +173,11 @@ export function createRenderer(canvas, opts = {}) {
     ctx.textAlign = "center"; ctx.fillText(name, p.x, p.y - s * .92 + bob);
   }
   function drawBuilding(b) {
-    const a = worldToScreen(cam, b.x - b.w / 2, b.z - b.d / 2);
-    const w = b.w * cam.scale, h = b.d * cam.scale, roof = h * .55;
+    // Anchor at the building's ground-center in iso space; footprint spans
+    // b.w subunits east-west on screen, height is illustrative only.
+    const c = worldToScreen(cam, b.x, b.z);
+    const w = (b.w / TILE_SUBUNITS) * cam.tileW * .8, h = w * .62, roof = h * .55;
+    const a = { x: c.x - w / 2, y: c.y - h };
     ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(a.x + 4, a.y + h - 4, w, 8);
     ctx.fillStyle = "#f5e6c8"; ctx.fillRect(a.x, a.y + roof * .5, w, h - roof * .5);
     ctx.fillStyle = assetById(b.id).accent; ctx.beginPath();
@@ -171,14 +196,20 @@ export function createRenderer(canvas, opts = {}) {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, cam.width, cam.height);
     const plots = current.modules?.agriculture?.data?.plots ?? {};
     for (let tz = 0; tz < MAP_TILES; tz++) for (let tx = 0; tx < MAP_TILES; tx++) {
-      const r = tileRect(tx, tz), plot = plots[`${tx},${tz}`];
+      const d = tileDiamond(tx, tz), plot = plots[`${tx},${tz}`];
       const soil = plot && plot.cropId;
       const pal = assetById(soil ? (plot.watered ? "terrain.soil.wet" : "terrain.soil") : "terrain.grass").palette;
       ctx.fillStyle = pal[tileVariant(tx, tz)];
-      ctx.beginPath(); ctx.roundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, Math.min(8, r.w * .12)); ctx.fill();
-      if (soil) { ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 1;
-        for (let i = 1; i < 4; i++) { ctx.beginPath();
-          ctx.moveTo(r.x + 3, r.y + r.h * i / 4); ctx.lineTo(r.x + r.w - 3, r.y + r.h * i / 4); ctx.stroke(); } }
+      ctx.beginPath(); ctx.moveTo(d[0].x, d[0].y);
+      for (const p of d.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.lineWidth = 1; ctx.stroke();
+      if (soil) { ctx.strokeStyle = "rgba(0,0,0,.18)";
+        for (let i = 1; i < 4; i++) { const t = i / 4;
+          ctx.beginPath();
+          ctx.moveTo(d[3].x + (d[0].x - d[3].x) * t, d[3].y + (d[0].y - d[3].y) * t);
+          ctx.lineTo(d[2].x + (d[1].x - d[2].x) * t, d[2].y + (d[1].y - d[2].y) * t);
+          ctx.stroke(); } }
     }
     const entities = [
       ...BUILDINGS.map(b => ({ ...b, kind: "building" })),
@@ -195,7 +226,7 @@ export function createRenderer(canvas, opts = {}) {
     for (const e of zSort(entities)) {
       if (e.kind === "building") drawBuilding(e);
       else if (e.kind === "crop") { const p = worldToScreen(cam, e.x, e.z);
-        drawCrop(p.x, p.y, 1000 * cam.scale, plantStage(e.plot), phase); }
+        drawCrop(p.x, p.y, cam.tileW, plantStage(e.plot), phase); }
       else drawCharacter(e.name, e, phase, current.modules.core.data.activeCharacter === e.name);
     }
     // HUD: day clock + tick (display only)
@@ -211,25 +242,36 @@ export function createRenderer(canvas, opts = {}) {
 }
 
 // Module lifecycle (contract §1): register renderer only, own namespace.
+// Renderer ID must start with "visuals/" (Core scoped-registry guard);
+// state event is Core's "state:changed" (one event after commit).
+export const RENDERER_ID = "visuals/main";
+export const STATE_EVENT = "state:changed";
 export function createVisualsModule(canvas, opts = {}) {
-  let renderer = null, unsubscribe = null, onResize = null;
+  let renderer = null, unsubscribe = null, onResize = null, lastSnapshot = null;
   return {
     manifest,
     register(registry) {
-      registry.registerRenderer("visuals.main", (prev, current, alpha) =>
-        renderer?.draw(prev, current, clampAlpha(alpha)));
+      registry.registerRenderer(RENDERER_ID, (prev, current, alpha) => {
+        lastSnapshot = current;
+        renderer?.draw(prev, current, clampAlpha(alpha));
+      });
     },
     async init(context) {
       renderer = createRenderer(canvas, opts);
       onResize = () => renderer.resize();
       globalThis.addEventListener?.("resize", onResize);
-      unsubscribe = context?.subscribe?.("state", () => {}) ?? null;
-      renderer.draw(null, context.getSnapshot(), 1);
+      unsubscribe = context?.subscribe?.(STATE_EVENT, () => {
+        const current = context.getSnapshot();
+        renderer?.draw(lastSnapshot, current, 1);
+        lastSnapshot = current;
+      }) ?? null;
+      lastSnapshot = context.getSnapshot();
+      renderer.draw(null, lastSnapshot, 1);
     },
     async dispose() {
       unsubscribe?.(); unsubscribe = null;
       if (onResize) globalThis.removeEventListener?.("resize", onResize);
-      onResize = null; renderer = null;
+      onResize = null; renderer = null; lastSnapshot = null;
     },
     get renderer() { return renderer; },
   };
