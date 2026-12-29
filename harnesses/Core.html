@@ -96,8 +96,7 @@ document.getElementById("selftest").onclick = async () => {
   check("stale revision STALE_REVISION", (await q).errorCode === "STALE_REVISION");
   const p2 = tileToScreen(4, 6, camera); const t2 = screenToTile(p2.x, p2.y, camera);
   check("transform round-trip", Math.abs(t2.x - 4) < 1e-9 && Math.abs(t2.z - 6) < 1e-9);
-  out.textContent = checks.join("
-");
+  out.textContent = checks.join("\n");
 };
 render();
 </script>
