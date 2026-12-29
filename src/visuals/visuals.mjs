@@ -1,4 +1,5 @@
-// MiniVerse Visuals — contract v0.2 (8a915523). Rendering only: reads immutable
+// MiniVerse Visuals — contract v0.2.1 pin f7f83fea0b81af23217c3999a51cad3c11b957a5
+// (base v0.2 8a915523 preserved). Rendering only: reads immutable
 // snapshots, never mutates authoritative state, never consumes PRNG/wall clock
 // for simulation. All pure helpers are deterministic and fixture-testable.
 export const manifest = Object.freeze({
@@ -224,13 +225,21 @@ export function createRenderer(canvas, opts = {}) {
       ...Object.entries(plots).filter(([, p]) => p.cropId)
         .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
           return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
-      ...characterRenderModel(current, opts.localCharacter ?? null, opts.localSessionId ?? null).map(model => {
-        const name = model.name;
-        const cur = current.modules.core.data.positions[name];
-        const pre = prev?.modules?.core?.data?.positions?.[name];
-        const pos = lerpPosition(pre, cur, alpha);
-        return { id: `character:${name}`, kind: "character", name, label: model.label, isLocal: model.isLocal, ...pos };
-      }),
+      ...characterRenderModel(current, opts.localCharacter ?? null, opts.localSessionId ?? null, opts.slots ?? null)
+        .filter(model => model.position)
+        .map(model => {
+          const pre = prev?.snapshot?.modules?.core?.data?.positions?.[model.id]
+            ?? prev?.modules?.core?.data?.positions?.[model.id]
+            ?? prev?.modules?.core?.data?.positions?.[model.name];
+          // Confirmed-target interpolation (v0.2.1): alpha is the fractional
+          // tick since the confirmed snapshot; movement is capped at the
+          // authoritative 135 subunits/tick and never overshoots the target.
+          const pos = model.movementTarget
+            ? interpolateConfirmed(model.position, model.movementTarget, clampAlpha(alpha))
+            : lerpPosition(pre, model.position, alpha);
+          return { id: `character:${model.id}`, kind: "character", name: model.name,
+            label: model.label, isLocal: model.isLocal, isRemote: model.isRemote, ...pos };
+        }),
     ];
     for (const e of zSort(entities)) {
       if (e.kind === "building") drawBuilding(e);
@@ -253,20 +262,64 @@ export function createRenderer(canvas, opts = {}) {
 // Module lifecycle (contract §1): register renderer only, own namespace.
 // Renderer ID must start with "visuals/" (Core scoped-registry guard);
 // state event is Core's "state:changed" (one event after commit).
-// Dual-character rendering model (Son254 owner requirement): two devices,
-// same account+farm, Ren/Calla exclusive slot claim. Rendering only — claim
-// authority lives in Core/Cloud. Reads optional snapshot claims defensively:
-// modules.core.data.characterClaims {Ren:sessionId|null,...} (or .sessions);
-// absent claims = legacy single-device, activeCharacter is local.
-export function characterRenderModel(snapshot, localCharacter = null, localSessionId = null) {
-  const core = snapshot?.modules?.core?.data ?? {};
+// Dual-character rendering model (contract v0.2.1 pin f7f83fea, Son258 REV7):
+// exactly two ordered slots — slot0 characterId "ren", slot1 "calla" — with
+// SlotViews [{slot, characterId, available, ownedByThisSession}] carried on
+// every ControlView/SyncResult. Core2 positions/movementTargets are indexed
+// by lowercase CharacterId and both positions always exist. Rendering only:
+// claim authority lives server-side; the opponent session id is never exposed,
+// so own/remote comes solely from ownedByThisSession/available. Legacy v0.2
+// snapshots (Ren/Calla positions, characterClaims, activeCharacter) still work.
+export const CHARACTERS = Object.freeze([
+  Object.freeze({ slot: 0, id: "ren", name: "Ren" }),
+  Object.freeze({ slot: 1, id: "calla", name: "Calla" }),
+]);
+export const TICK_MS = 50; // authoritative 20 Hz
+export const MOVE_SUBUNITS_PER_TICK = 135;
+// Confirmed clock -> tick at a server time (display interpolation only).
+// Frozen when not running or past activeUntilMs; never advances simulation.
+export function confirmedTickAt(clock, serverTimeMs) {
+  if (!clock || !Number.isFinite(clock.anchorTick) || !Number.isFinite(serverTimeMs)) return null;
+  if (!clock.running) return clock.anchorTick;
+  const end = Number.isFinite(clock.activeUntilMs) ? Math.min(serverTimeMs, clock.activeUntilMs) : serverTimeMs;
+  return clock.anchorTick + Math.max(0, Math.floor((end - clock.anchorServerTimeMs) / TICK_MS));
+}
+// Move from a confirmed position toward its confirmed target, capped at the
+// authoritative speed; fractional ticks allowed for render-rate interpolation.
+export function interpolateConfirmed(position, target, ticksElapsed = 0) {
+  if (!position) return null;
+  if (!target) return { x: position.x, z: position.z };
+  const dx = target.x - position.x, dz = target.z - position.z;
+  const dist = Math.hypot(dx, dz);
+  const budget = MOVE_SUBUNITS_PER_TICK * Math.max(0, Number.isFinite(ticksElapsed) ? ticksElapsed : 0);
+  if (dist === 0 || budget >= dist) return { x: target.x, z: target.z };
+  const f = budget / dist;
+  return { x: position.x + dx * f, z: position.z + dz * f };
+}
+const frozenPos = p => (p && Number.isFinite(p.x) && Number.isFinite(p.z))
+  ? Object.freeze({ x: clamp(p.x, 0, MAP_SUBUNITS), z: clamp(p.z, 0, MAP_SUBUNITS) }) : null;
+export function characterRenderModel(snapshot, localCharacter = null, localSessionId = null, slotsOverride = null) {
+  const world = snapshot?.snapshot ?? snapshot; // SyncReport unwrap
+  const core = world?.modules?.core?.data ?? {};
+  const positions = core.positions ?? {}, targets = core.movementTargets ?? {};
   const claims = core.characterClaims ?? core.sessions ?? {};
-  return Object.freeze(["Ren", "Calla"].map(name => {
-    const claimedBy = claims[name] ?? null;
-    const isLocal = localCharacter ? name === localCharacter
-      : (localSessionId && claimedBy ? claimedBy === localSessionId : name === core.activeCharacter);
-    return Object.freeze({ name, claimedBy, isLocal, isRemote: !!claimedBy && !isLocal,
-      available: !claimedBy, label: isLocal ? `${name} (You)` : claimedBy ? `${name} (Remote)` : name });
+  const slots = slotsOverride ?? snapshot?.slots ?? world?.slots ?? core.slots ?? null;
+  const localId = localCharacter ? String(localCharacter).toLowerCase() : null;
+  return Object.freeze(CHARACTERS.map(({ slot, id, name }) => {
+    const view = Array.isArray(slots)
+      ? slots.find(v => v && v.slot === slot && v.characterId === id) ?? null : null;
+    const claimedBy = claims[name] ?? claims[id] ?? null;
+    const isLocal = view ? view.ownedByThisSession === true
+      : localId ? id === localId
+      : (localSessionId && claimedBy ? claimedBy === localSessionId
+        : name === core.activeCharacter || id === core.activeCharacter);
+    const available = view ? view.available === true : !claimedBy;
+    const isRemote = view ? (!available && !isLocal) : (!!claimedBy && !isLocal);
+    return Object.freeze({ slot, id, name, claimedBy: view ? null : claimedBy,
+      position: frozenPos(positions[id] ?? positions[name]),
+      movementTarget: frozenPos(targets[id] ?? targets[name]),
+      isLocal, isRemote, available,
+      label: isLocal ? `${name} (You)` : isRemote ? `${name} (Remote)` : name });
   }));
 }
 export const RENDERER_ID = "visuals/main";
