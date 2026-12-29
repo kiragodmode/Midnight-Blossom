@@ -49,3 +49,14 @@ a JSON round-tripped log replays deep-equal, and an oversized log is
 rejected before any entry applies. The entry bound is fixture-local,
 not a contract value; no new interface, state shape, or clock is
 introduced before Son's immutable v0.2.1 pin arrives.
+
+## REV7 v0.2.1 pin conformance (Son258)
+
+Exact pin `f7f83fea0b81af23217c3999a51cad3c11b957a5`
+(`contracts/v0.2.1/`, types.d.ts sha256 `24c5d957…bd95`, manifest-verified).
+`SharedWorld` keeps agriculture as namespace1 unchanged; the five
+`agriculture/*` SharedTypes equal this module's command catalog exactly,
+`core/move` stays Core namespace2. `agriculture-v021.test.mjs` proves
+ren/calla envelopes share one economy, spoofed actor / actor-in-payload
+never mutate, and one-seed/one-harvest races reject serially. Lease,
+generation, CAS and tick authority remain Core/Cloud; no live/DDL change.
