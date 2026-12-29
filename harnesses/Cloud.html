@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MiniVerse · Agriculture</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f2e7;--muted:#a3afa3;--panel:#20251fef;--line:#ffffff18;--accent:#b8df81;--gold:#f3c477}*{box-sizing:border-box}body{margin:0;background:#d9e4d8;color:var(--ink);font:15px/1.4 system-ui,sans-serif;overflow:hidden}button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:#ffffff0a;min-height:40px;touch-action:manipulation}button:hover{background:#ffffff18}button:disabled{opacity:.45;cursor:default}button.active{background:#b8df8126;border-color:#b8df81;color:#d8f3b6}button:focus-visible{outline:2px solid var(--accent)}#world{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#top{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;gap:12px;pointer-events:none}.panel{background:var(--panel);backdrop-filter:blur(16px);border:1px solid #ffffff1a;border-radius:17px;box-shadow:0 8px 30px #213b3720}.brand{padding:9px 14px;display:flex;align-items:center;gap:11px}.brandicon{height:37px;width:37px;background:#b8df81;color:#233322;border-radius:11px;display:grid;place-items:center;font-size:23px;font-weight:900}.brand b{font-size:20px;letter-spacing:-1px;}small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}.stats{display:flex;align-items:center;gap:18px;padding:10px 16px;margin-left:auto}.stat{line-height:1.1}.stat strong{font-size:17px;font-variant-numeric:tabular-nums}.stat .gold{color:var(--gold)}#side{position:absolute;right:14px;top:88px;width:238px;padding:14px;pointer-events:auto}.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.heading strong{font-size:15px}.tiny{font-size:12px;color:var(--muted)}.person{display:flex;gap:8px}.person button{flex:1;padding:7px 5px;text-align:left}.avatar{display:inline-grid;place-items:center;height:25px;width:25px;border-radius:50%;margin-right:4px;background:#6a7892;font-weight:700}.avatar.calla{background:#ad7694}.divider{height:1px;background:var(--line);margin:14px 0}.mission{font-weight:650}.progress{height:5px;background:#ffffff17;border-radius:5px;margin:8px 0;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .2s}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}.item b{font-variant-numeric:tabular-nums}.market button{width:100%;padding:8px;margin-top:6px}.camera{position:absolute;right:14px;bottom:118px;display:flex;flex-direction:column;gap:5px;padding:6px}.camera button{width:40px;min-height:38px;font-size:17px}.dock{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:7px;max-width:95vw;width:max-content}.dock button{width:74px;min-height:61px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;color:#e1e9df}.dock button .symbol{font-size:23px;line-height:1}.dock button.active{color:#daefb6}.toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);padding:9px 14px;color:#e7f0df;background:#20251fdb;border-radius:12px;max-width:90vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}.foot{position:absolute;left:16px;bottom:18px;color:#344d41;font-size:12px;font-weight:650;pointer-events:none}.foot span{opacity:.65}.help{position:absolute;left:14px;top:90px;color:#365044;max-width:220px;font-size:13px;line-height:1.4;pointer-events:none}.help strong{display:block;font-size:17px;margin-bottom:4px;letter-spacing:-.4px}.mobiletoggle{display:none}.scrolly{overflow-y:auto}.modal{position:absolute;inset:0;background:#17271c96;display:grid;place-items:center;padding:18px;z-index:4}.modal[hidden]{display:none}.modalcontent{max-width:420px;padding:22px}.modalcontent h2{margin:0 0 9px}.modalcontent p{color:#c2cec1}.modalcontent button{width:100%;margin-top:8px}.modecopy{line-height:1.3}
+@media(max-width:740px){#top{gap:7px;left:8px;right:8px;top:8px}.brand{padding:7px 9px;gap:7px}.brand b{font-size:17px}.brandicon{width:30px;height:30px;font-size:17px}.brand small{font-size:9px}.stats{gap:9px;padding:8px 10px}.stat strong{font-size:13px}.stat small{font-size:9px}.stats .weather{display:none}#side{top:72px;right:8px;width:212px;max-height:63dvh;overflow:auto;display:none}#side.open{display:block}.mobiletoggle{display:block;position:absolute;right:9px;top:73px;width:44px;color:#f5f7e9;background:#20251fda;z-index:2}#side.open{top:121px}.help{left:12px;top:76px;max-width:165px;font-size:11px}.help strong{font-size:15px}.camera{right:8px;bottom:90px}.camera button{width:34px;min-height:32px}.dock{bottom:max(8px,env(safe-area-inset-bottom));gap:3px;padding:5px}.dock button{width:60px;min-height:52px;font-size:11px}.dock button .symbol{font-size:21px}.foot{display:none}.toast{bottom:76px;font-size:13px}}
+.mv-overlay{position:fixed;inset:0;z-index:10000;background:#101c16;display:grid;place-items:center;padding:18px;overflow:auto;color:#eff7e8}
+.mv-overlay[hidden]{display:none}
+.mv-card{width:min(100%,420px);border:1px solid #ffffff20;border-radius:22px;padding:26px;background:#1c2b21;box-shadow:0 14px 70px #0005}
+.mv-card small{color:#b8df81;letter-spacing:2px;font-size:10px}.mv-card h2{font-size:28px;margin:10px 0}.mv-card p{color:#c0cfbd;margin:12px 0;font-size:13px}.mv-card label{display:block;margin:13px 0 5px;font-weight:600}
+.mv-card input:not([type=checkbox]){display:block;width:100%;border:1px solid #ffffff35;background:#101c16;color:#f5f8f4;border-radius:9px;padding:12px;margin:0;font:inherit}
+.mv-card button{width:100%;margin:10px 0 0;padding:9px 12px;background:#b8df8125;border-color:#b8df8170;color:#dcefb9}.mv-card .mv-check{font-size:12px;display:flex;gap:8px;align-items:center;font-weight:400}.mv-card .mv-check[hidden]{display:none}.mv-card #mvError,.mv-card #mvConflictError{color:#ffd3a3;min-height:16px}.mv-card .mv-note{font-size:11px;color:#a3afa3}
+.mv-account{border-top:1px solid #fff2;margin-top:10px;padding-top:9px}.mv-account p{font-size:11px;color:var(--muted);margin:4px 0}.mv-account button{width:100%;min-height:32px;margin:2px 0;padding:5px;font-size:11px}
+</style></head>
+<body>
+<canvas id="world" aria-label="Interactive isometric farm"></canvas>
+<div id="top"><div class="brand panel"><div class="brandicon">M</div><div><b>MiniVerse</b><small>AGRICULTURE 0.0.2 · EXPERIMENTAL</small></div></div><div class="stats panel"><div class="stat"><small>BALANCE</small><strong class="gold" id="cash">$240</strong></div><div class="stat"><small>DAY <span id="day">1</span></small><strong id="clock">08:00</strong></div><div class="stat weather"><small>WEATHER</small><strong id="weather">☀ Clear</strong></div></div></div>
+<div class="help"><strong>Willow Creek</strong><span id="hint">Choose a tool and tap a soil plot.</span></div>
+<button id="toggle" class="mobiletoggle" aria-label="Farm panel">☷</button>
+<aside id="side" class="panel"><div class="heading"><strong>Your farm</strong><span class="tiny" id="saveText">Local save</span></div><div class="person"><button data-character="Ren" class="active"><span class="avatar">R</span>Ren</button><button data-character="Calla"><span class="avatar calla">C</span>Calla</button></div><div class="divider"></div><small>OBJECTIVE</small><div class="mission">First harvest</div><div class="progress"><i id="missionBar" style="width:0"></i></div><div class="tiny" id="missionCount">Harvest 0 of 5 crops</div><div class="divider"></div><small>INVENTORY</small><div class="item"><span>🌱 Wheat seeds</span><b id="seeds">8</b></div><div class="item"><span>🌾 Wheat</span><b id="wheat">0</b></div><div class="market"><button id="buy">Buy 5 seeds · $15</button><button id="sell">Sell wheat · $12 each</button></div><div class="divider"></div><button id="info" style="width:100%">Build notes & help</button><div class="mv-account"><strong>Private cloud account</strong><p id="mvStatus" role="status">Sign in required</p><button id="mvSync">Sync now</button><button id="mvExport">Export backup</button><button id="mvLogout">Sign out</button></div></aside>
+<div class="camera panel"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="rotate" aria-label="Rotate camera">⟳</button><button id="resetView" aria-label="Reset camera">⌂</button></div>
+<div class="dock panel" id="dock"><button data-tool="move" class="active"><span class="symbol">👣</span>Move</button><button data-tool="plant"><span class="symbol">🌱</span>Plant</button><button data-tool="water"><span class="symbol">💧</span>Water</button><button data-tool="harvest"><span class="symbol">🌾</span>Harvest</button><button data-tool="market"><span class="symbol">🛒</span>Market</button></div>
+<div class="toast" id="toast"></div><div class="foot">MINIVERSE / 0.0.2 <span>· Experimental / private login</span></div>
+<div class="modal" id="modal" hidden><section class="modalcontent panel"><h2>MiniVerse Agriculture 0.0.2</h2><p>Experimental · Private login and save sync · 29 December 2026</p><p>Tap a plot with Plant, then Water. Watered wheat matures after roughly 12 seconds of active play. Harvest it and sell your crops at the market. Rotate and zoom the farm at any time.</p><p>Your account stores progress locally and syncs it to your private cloud save. Changes: owner login, revision-checked cloud sync, offline recovery and backup export. Same-tab reload can remember the active account when enabled. Multiplayer, livestock and machinery are not implemented. Ren and Calla remain temporary stylised stand-ins. Reload this page to receive new releases.</p><button id="closeModal">Back to farm</button></section></div>
+<div class="modal" id="marketModal" hidden><section class="modalcontent panel"><h2>Willow Market</h2><p>Balance: <b id="marketCash">$240</b></p><div class="item"><span>🌱 Wheat seeds × 5</span><button id="buyMobile">Buy $15</button></div><div class="item"><span>🌾 Sell all wheat</span><button id="sellMobile">Sell $12 each</button></div><button id="closeMarket">Back to farm</button></section></div>
+<script>window.MINIVERSE_PUBLIC_CONFIG={"url":"https://feitlovwrmxrmccvyeax.supabase.co","key":"sb_publishable_Kx_5RxY7tl1YHGXedtWCLg_MfPEgrLy"};
+/* MiniVerse owner-only save lane. No external SDK, secrets or permanent tokens. */
+(function(root) {
+"use strict";
+const worldId="agriculture", legacyKey="miniverse.agriculture.save.v1", maxBytes=256*1024;
+const clone=x=>JSON.parse(JSON.stringify(x)), integer=x=>Number.isSafeInteger(x)&&x>=0;
+function canonical(x){return x&&typeof x==="object"?(Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}"):JSON.stringify(x)}
+function validateV1(s){
+ if(!s||s.version!==1||!["Ren","Calla"].includes(s.character)||!["cash","seeds","wheat","harvests"].every(k=>integer(s[k]))||!Number.isFinite(s.tick)||s.tick<0||!s.plots||Object.keys(s.plots).length!==18||!s.positions)throw Error("Invalid or unsupported legacy save.");
+ for(let y=3;y<=5;y++)for(let x=3;x<=8;x++){let p=s.plots[x+","+y];if(!p||![null,"wheat"].includes(p.crop)||typeof p.water!=="boolean"||!Number.isFinite(p.growth)||p.growth<0||p.growth>12)throw Error("Invalid crop save.");}
+ for(let c of ["Ren","Calla"]){let p=s.positions[c];if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>12||p.y<0||p.y>12)throw Error("Invalid character position.");}
+ if(new TextEncoder().encode(JSON.stringify(s)).length>maxBytes)throw Error("Save too large.");return clone(s);
+}
+function migrateV1(s,{id=worldId,revision=0}={}){
+ s=validateV1(s);if(!integer(revision))throw Error("Invalid revision.");
+ // Legacy uses elapsed seconds. One simulation tick = 1/1000 second; keep original exact fractional elapsed value for reversibility.
+ return {schemaVersion:2,worldId:id,revision,tick:Math.floor(s.tick*1000),seed:0,activeCharacter:s.character,positions:Object.fromEntries(["Ren","Calla"].map(c=>[c,{x:s.positions[c].x,z:s.positions[c].y}])),plots:Object.fromEntries(Object.entries(s.plots).map(([id,p])=>{let [x,z]=id.split(",").map(Number);return[id,{x,z,cropId:p.crop,watered:p.water,growth:p.growth}]})),inventory:{wheatSeed:s.seeds,wheat:s.wheat},economy:{coins:s.cash},statistics:{harvests:s.harvests},entities:{},settings:{legacyElapsedSeconds:s.tick}};
+}
+class CloudError extends Error{constructor(message,status=0){super(message);this.status=status}}
+class Api{
+ constructor(config,fetcher=fetch,sessionStorage=null){if(!config||!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Cloud configuration unavailable.");this.url=config.url;this.key=config.key;this.fetcher=fetcher;this.session=null;this.sessionStorage=sessionStorage;this.sessionKey="miniverse.auth.tab:"+this.url;this.remember=false;}
+ async request(path,{method="GET",body,auth=false,prefer}={}){
+  const headers={apikey:this.key,Accept:"application/json"};if(body!==undefined)headers["Content-Type"]="application/json";
+  if(auth){await this.ensure();headers.Authorization="Bearer "+this.session.access_token}
+  if(prefer)headers.Prefer=prefer;
+  let response;const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
+  try{response=await this.fetcher(this.url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal:abort.signal});}
+  catch{throw new CloudError("Network unavailable; local progress kept.");}finally{clearTimeout(timeout);}
+  if(!response.ok)throw new CloudError(response.status===401?"Session expired. Sign in again.":response.status===403?"This account has no save access.":response.status===409?"Cloud save conflict.":response.status===429?"Cloud rate limit; retry later.":"Cloud request failed ("+response.status+").",response.status);
+  if(response.status===204)return null;try{return await response.json()}catch{throw new CloudError("Cloud returned an unexpected response.");}
+ }
+ setSession(s,expected){if(!s||typeof s.access_token!=="string"||typeof s.refresh_token!=="string"||!s.user||!/^([a-f0-9]{8}-){1}[a-f0-9-]{27}$/i.test(s.user.id)||expected&&s.user.id!==expected)throw new CloudError("Invalid account session.");this.session={access_token:s.access_token,refresh_token:s.refresh_token,user:{id:s.user.id},expiresAt:Date.now()+Math.max(0,Number(s.expires_in)||3600)*1000};this.persistSession();}
+ async login(email,password,remember=false){this.clear();this.remember=!!remember;const s=await this.request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});this.setSession(s);return this.session.user.id}
+ async ensure(){if(!this.session)throw new CloudError("Sign in required.",401);if(Date.now()<this.session.expiresAt-30000)return;if(!this.refreshing){const uid=this.session.user.id,refresh_token=this.session.refresh_token;this.refreshing=(async()=>{let s=await this.request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token}});this.setSession(s,uid)})().finally(()=>this.refreshing=null)}await this.refreshing}
+ persistSession(){if(this.remember&&this.session&&this.sessionStorage)try{this.sessionStorage.setItem(this.sessionKey,JSON.stringify(this.session));}catch{}}
+ async resume(){
+  if(!this.sessionStorage)return null;let raw;try{raw=this.sessionStorage.getItem(this.sessionKey)}catch{return null}if(!raw)return null;
+  try{
+   const x=JSON.parse(raw);if(!x||typeof x.access_token!=="string"||typeof x.refresh_token!=="string"||!x.user||!/^([a-f0-9]{8}-){1}[a-f0-9-]{27}$/i.test(x.user.id)||!Number.isFinite(x.expiresAt))throw new CloudError("Invalid saved session.",401);
+   this.remember=true;this.session={access_token:x.access_token,refresh_token:x.refresh_token,user:{id:x.user.id},expiresAt:x.expiresAt};
+   const verified=await this.request("/auth/v1/user",{auth:true});if(!verified||verified.id!==this.session.user.id)throw new CloudError("Session account mismatch.",401);this.persistSession();return verified.id;
+  }catch(e){if(e.status===401||e.status===403||e.status===400||e instanceof SyntaxError)this.clear();else this.session=null;throw e}
+ }
+ clear(){this.session=null;this.remember=false;try{this.sessionStorage?.removeItem(this.sessionKey)}catch{}}
+ async logout(){try{if(this.session)await this.request("/auth/v1/logout?scope=local",{method:"POST",auth:true})}finally{this.clear()}}
+ query(uid,revision){const q=new URLSearchParams({user_id:"eq."+uid,world_id:"eq."+worldId,select:"user_id,world_id,revision,state,updated_at"});if(revision!==undefined)q.set("revision","eq."+revision);return "/rest/v1/miniverse_world_saves?"+q}
+ row(rows,uid){if(!Array.isArray(rows)||rows.length>1)throw new CloudError("Unexpected save response.");if(!rows.length)return null;const r=rows[0];if(r.user_id!==uid||r.world_id!==worldId||!integer(r.revision)||r.revision<1)throw new CloudError("Invalid cloud save revision.");return {...r,state:validateV1(r.state)}}
+ async read(uid){return this.row(await this.request(this.query(uid),{auth:true}),uid)}
+ async insert(uid,state){const row=this.row(await this.request("/rest/v1/miniverse_world_saves",{method:"POST",auth:true,prefer:"return=representation",body:{user_id:uid,world_id:worldId,revision:1,state:validateV1(state)}}),uid);if(!row||row.revision!==1||canonical(row.state)!==canonical(state))throw new CloudError("Initial save not verified.");return row}
+ async patch(uid,state,revision){const row=this.row(await this.request(this.query(uid,revision),{method:"PATCH",auth:true,prefer:"return=representation",body:{revision:revision+1,state:validateV1(state)}}),uid);if(!row)throw new CloudError("Cloud has a different revision.",409);if(row.revision!==revision+1||canonical(row.state)!==canonical(state))throw new CloudError("Save receipt not verified.");return row}
+}
+class Controller{
+ constructor({api,storage,fresh,onState=()=>{},onStatus=()=>{},onConflict=()=>{},delay=15000}){this.api=api;this.storage=storage;this.fresh=fresh;this.onState=onState;this.onStatus=onStatus;this.onConflict=onConflict;this.delay=delay;this.active=false;this.conflict=false;this.generation=0;this.timer=null;this.busy=false;this.wait=delay;}
+ key(uid=this.uid){return "miniverse.save.v1:"+this.api.url.split("://")[1]+":"+uid+":"+worldId}
+ readCache(uid){let raw=this.storage.getItem(this.key(uid));if(!raw)return null;let c=JSON.parse(raw);if(c.uid!==uid||!integer(c.revision)||c.revision<1||typeof c.dirty!=="boolean")throw Error("Local account cache is invalid; export or recover it before continuing.");c.state=validateV1(c.state);if(c.sent){if(!integer(c.sent.revision)||c.sent.revision!==c.revision)throw Error("Uncertain local send revision.");c.sent.state=validateV1(c.sent.state);}return c}
+ persist(){try{this.storage.setItem(this.key(),JSON.stringify(this.cache));return true}catch{this.onStatus("Local storage unavailable; export a backup.");return false}}
+ backup(){return clone(this.cache?.state||this.fresh())}
+ async login(email,password,importLegacy=false,remember=false){
+  if(this.active||this.busy)throw Error("Another session is active.");
+  this.generation++;const uid=await this.api.login(email,password,remember);return this.activate(uid,importLegacy);
+ }
+ async resume(){
+  if(this.active||this.busy)throw Error("Another session is active.");
+  this.generation++;const uid=await this.api.resume();if(!uid)return false;await this.activate(uid,false,true);return true;
+ }
+ async activate(uid,importLegacy=false,resuming=false){this.uid=uid;
+  try{
+   const local=this.readCache(uid),remote=await this.api.read(uid);this.conflict=false;
+   if(!remote){if(resuming)throw Error("Cloud save not found. Sign in and choose whether to import the previous farm.");if(local)throw Error("Cloud save is missing but a local account backup exists. No overwrite performed.");
+    let state=this.fresh();if(importLegacy){const raw=this.storage.getItem(legacyKey);if(raw)state=validateV1(JSON.parse(raw));}
+    const first=await this.api.insert(uid,state);this.cache={uid,revision:first.revision,state:first.state,dirty:false,sent:null};
+   }else if(local&&local.dirty){
+    if(local.sent&&remote.revision===local.sent.revision+1&&canonical(remote.state)===canonical(local.sent.state)){this.cache={...local,revision:remote.revision,sent:null,dirty:canonical(remote.state)!==canonical(local.state)};}
+    else if(remote.revision===local.revision)this.cache=local;
+    else{this.cache=local;this.remote=remote;this.conflict=true;}
+   }else this.cache={uid,revision:remote.revision,state:remote.state,dirty:false,sent:null};
+   this.active=true;this.wait=this.delay;this.persist();this.onState(clone(this.cache.state));if(this.conflict)this.raiseConflict();else{this.onStatus(this.cache.dirty?"Local progress queued":"Cloud saved · r"+this.cache.revision);if(this.cache.dirty)this.schedule();}
+  }catch(e){this.api.clear();this.uid=null;this.cache=null;this.active=false;throw e}
+ }
+ update(state){if(!this.active||!this.cache||this.conflict)return;const snapshot=validateV1(state);if(canonical(snapshot)===canonical(this.cache.state))return;this.cache.state=snapshot;this.cache.dirty=true;this.persist();this.onStatus("Saved locally · sync queued");this.schedule()}
+ schedule(){if(!this.active||this.conflict||this.busy||this.timer||!this.cache?.dirty)return;this.timer=setTimeout(()=>{this.timer=null;void this.flush()},this.wait);}
+ raiseConflict(){this.conflict=true;this.onStatus("Cloud conflict · local backup retained");this.onConflict(clone(this.cache.state),this.remote?clone(this.remote.state):null)}
+ async flush(){if(!this.active||this.conflict||this.busy||!this.cache?.dirty)return false;clearTimeout(this.timer);this.timer=null;this.busy=true;const g=this.generation;
+  try{
+   // Resolve a previous uncertain send before attempting a new write.
+   if(this.cache.sent){let r=await this.api.read(this.uid);if(g!==this.generation)return false;if(r&&r.revision===this.cache.sent.revision+1&&canonical(r.state)===canonical(this.cache.sent.state)){this.cache.revision=r.revision;this.cache.dirty=canonical(this.cache.state)!==canonical(r.state);this.cache.sent=null;this.persist()}else if(r&&r.revision===this.cache.revision){this.cache.sent=null;this.persist()}else{this.remote=r;this.raiseConflict();return false;}}
+   if(!this.cache.dirty){this.onStatus("Cloud saved · r"+this.cache.revision);return true;}
+   const sent={revision:this.cache.revision,state:clone(this.cache.state)};this.cache.sent=sent;if(!this.persist()){this.cache.sent=null;this.onStatus("Cannot safely sync without a local backup.");return false;}
+   const row=await this.api.patch(this.uid,sent.state,sent.revision);if(g!==this.generation)return false;
+   this.cache.revision=row.revision;this.cache.sent=null;this.cache.dirty=canonical(row.state)!==canonical(this.cache.state);this.persist();this.wait=this.delay;this.onStatus(this.cache.dirty?"Local progress queued":"Cloud saved · r"+row.revision);return true;
+  }catch(e){if(g!==this.generation)return false;
+   if(e.status===409){try{this.remote=await this.api.read(this.uid)}catch{this.remote=null}this.raiseConflict()}
+   else{this.wait=Math.min(120000,Math.max(this.delay,this.wait*2));this.onStatus(e.message||"Offline · progress saved locally");if(e.status===401||e.status===403){this.onStatus("Sign in again to sync; local backup retained.");this.wait=120000;}}
+   return false;
+  }finally{this.busy=false;if(g===this.generation)this.schedule();}
+ }
+ async useCloud(){if(!this.active||!this.conflict)throw Error("No conflict to resolve.");let remote=await this.api.read(this.uid);if(!remote)throw Error("Cloud save missing; local backup retained.");const backupKey=this.key()+":conflict:"+Date.now();this.storage.setItem(backupKey,JSON.stringify(this.cache));this.cache={uid:this.uid,revision:remote.revision,state:remote.state,dirty:false,sent:null};this.conflict=false;this.remote=null;this.persist();this.onState(clone(remote.state));this.onStatus("Cloud save loaded; local conflict backed up.");}
+ async logout(){if(this.busy)throw Error("Sync in progress. Please wait.");clearTimeout(this.timer);this.timer=null;this.generation++;this.active=false;this.conflict=false;this.uid=null;this.cache=null;this.remote=null;try{await this.api.logout()}catch{this.api.clear()}this.onState(this.fresh());this.onStatus("Signed out")}
+}
+root.MiniVerseCloud={Api,Controller,validateV1,migrateV1,canonical,legacyKey};if(typeof module==="object")module.exports=root.MiniVerseCloud;
+})(typeof globalThis!=="undefined"?globalThis:this);
+</script>
+<div class="mv-overlay" id="mvLogin"><section class="mv-card" aria-labelledby="mvLoginTitle">
+ <small>MINIVERSE · PRIVATE AGRICULTURE</small><h2 id="mvLoginTitle">Welcome back, farmer.</h2>
+ <p>Sign in with your existing account to load and save your farm across devices. No guest registration.</p>
+ <form id="mvForm"><label for="mvEmail">Email</label><input id="mvEmail" type="email" autocomplete="username" required placeholder="Your account email">
+ <label for="mvPassword">Password</label><input id="mvPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+ <label id="mvImportRow" class="mv-check" hidden><input id="mvImport" type="checkbox"> Import this browser's previous farm only if no cloud save exists</label>
+ <label class="mv-check"><input id="mvRemember" type="checkbox" checked> Remember this tab when reloading</label>
+ <button id="mvSubmit" type="submit">Sign in &amp; load farm</button><p id="mvError" role="alert"></p></form>
+ <p class="mv-note">Your password is never stored. If enabled, this tab remembers your session until it closes; each reload revalidates your account online. Sign out to clear the session.</p>
+ </section></div>
+<div class="mv-overlay" id="mvConflict" hidden><section class="mv-card"><small>SAVE RECONCILIATION</small><h2>Two different farm versions</h2>
+ <p>Your local progress was retained, but the cloud has changed. Nothing has been overwritten. Export this local version and load the cloud version, or sign out and keep your local backup.</p>
+ <button id="mvConflictExport">Export local backup</button><button id="mvCloudChoice">Load cloud version (retain local backup)</button><button id="mvConflictLogout">Sign out</button><p id="mvConflictError" role="alert"></p></section></div>
+
+<script>
+"use strict";
+// Shared save schema v1 — simulation state, independent of rendering and input.
+const VERSION=1,KEY="miniverse.agriculture.save.v1",N=12;
+const fresh=()=>({version:VERSION,cash:240,seeds:8,wheat:0,harvests:0,tick:0,character:"Ren",plots:Object.fromEntries(Array.from({length:18},(_,i)=>{const x=3+i%6,y=3+Math.floor(i/6);return [x+","+y,{crop:null,water:false,growth:0}]})),positions:{Ren:{x:2,y:7},Calla:{x:7,y:8}}});
+let state=fresh(),mvController=null;
+const $=id=>document.getElementById(id),canvas=$("world"),ctx=canvas.getContext("2d");
+let tool="move",rotation=0,zoom=1,panX=0,panY=0,W=0,H=0,D=1,S=1,origin={x:0,y:0},target=null,hover=null,last=performance.now(),saveTimer=0,toastTimer;
+const people={Ren:{...state.positions.Ren},Calla:{...state.positions.Calla}};
+const hints={move:"Tap the terrain to move your character.",plant:"Tap an empty brown plot to sow wheat.",water:"Tap a planted plot to water it.",harvest:"Tap golden wheat to harvest it."};
+function save(){try{state.positions={Ren:{...people.Ren},Calla:{...people.Calla}};if(mvController?.active)mvController.update(state)}catch{$("saveText").textContent="Save unavailable; export backup"}}
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2200)}
+function money(n){return "$"+n.toLocaleString("en-US")}
+function update(){let t=480+Math.floor(state.tick*4),day=1+Math.floor(t/1440),m=t%1440;$("cash").textContent=money(state.cash);$("marketCash").textContent=money(state.cash);$("seeds").textContent=state.seeds;$("wheat").textContent=state.wheat;$("day").textContent=day;$("clock").textContent=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");$("weather").textContent=m>1140||m<360?"☾ Night":"☀ Clear";$("missionBar").style.width=Math.min(100,state.harvests/5*100)+"%";$("missionCount").textContent=state.harvests>=5?"Objective complete":'Harvest '+state.harvests+' of 5 crops';document.querySelectorAll("[data-character]").forEach(b=>b.classList.toggle("active",b.dataset.character===state.character))}
+function buy(){if(state.cash<15)return toast("Not enough money.");state.cash-=15;state.seeds+=5;toast("Purchased 5 wheat seeds");update();save()}
+function sell(){if(!state.wheat)return toast("No wheat to sell.");const n=state.wheat;state.cash+=n*12;state.wheat=0;toast("Sold "+n+" wheat for "+money(n*12));update();save()}
+$("buy").onclick=$("buyMobile").onclick=buy;$("sell").onclick=$("sellMobile").onclick=sell;
+function choose(t){if(t==="market"){$("marketModal").hidden=false;return}tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));$("hint").textContent=hints[t]}
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>choose(b.dataset.tool));document.querySelectorAll("[data-character]").forEach(b=>b.onclick=()=>{state.character=b.dataset.character;target=null;update();save();toast("Playing as "+state.character)});
+$("toggle").onclick=()=>$("side").classList.toggle("open");$("info").onclick=()=>$("modal").hidden=false;$("closeModal").onclick=()=>$("modal").hidden=true;$("closeMarket").onclick=()=>$("marketModal").hidden=true;
+$("zoomIn").onclick=()=>zoom=Math.min(2.3,zoom*1.16);$("zoomOut").onclick=()=>zoom=Math.max(.55,zoom/1.16);$("rotate").onclick=()=>rotation=(rotation+1)%4;$("resetView").onclick=()=>{zoom=1;rotation=0;panX=panY=0};
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}addEventListener("resize",resize);resize();
+function transform(x,y){switch(rotation){case 1:return [N-y,x];case 2:return[N-x,N-y];case 3:return[y,N-x];default:return[x,y]}}
+function project(x,y,z=0){const [a,b]=transform(x,y);return{x:origin.x+(a-b)*S,y:origin.y+(a+b-N)*S*.5-z*S}}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.7;ctx.stroke()}}
+function line(a,b,c,w=1){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap="round";ctx.stroke()}
+function ellipse(x,y,rx,ry,c){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fillStyle=c;ctx.fill()}
+function tile(x,y,fill,inset=0,z=0){return poly([project(x+inset,y+inset,z),project(x+1-inset,y+inset,z),project(x+1-inset,y+1-inset,z),project(x+inset,y+1-inset,z)],fill)}
+function box(x,y,w,d,h,top,sideA,sideB,z=0){const p=[project(x,y,z),project(x+w,y,z),project(x+w,y+d,z),project(x,y+d,z)],q=[project(x,y,z+h),project(x+w,y,z+h),project(x+w,y+d,z+h),project(x,y+d,z+h)];let sides=[[0,1],[1,2],[2,3],[3,0]];sides.sort((a,b)=>(p[a[0]].y+p[a[1]].y)-(p[b[0]].y+p[b[1]].y));for(let j=2;j<4;j++){let [a,b]=sides[j];poly([p[a],p[b],q[b],q[a]],j===2?sideA:sideB)}poly(q,top)}
+function shadow(x,y,rx=.4,ry=.2){const p=project(x,y);ellipse(p.x,p.y,S*rx,S*ry,"#324b3745")}
+const hash=(x,y)=>((x*73856093^y*19349663)>>>0)%1000/1000;
+function tree(x,y,size=1){shadow(x,y,.7*size,.3*size);box(x-.07,y-.07,.14,.14,.67*size,"#9e7651","#75543b","#624735");let p=project(x,y,.88*size);ellipse(p.x-S*.18*size,p.y,S*.42*size,S*.45*size,"#3c7452");ellipse(p.x+S*.19*size,p.y-S*.04*size,S*.4*size,S*.41*size,"#568c5b");ellipse(p.x,p.y-S*.25*size,S*.42*size,S*.37*size,"#70a66b");ellipse(p.x-S*.08*size,p.y-S*.37*size,S*.28*size,S*.18*size,"#8bb97b")}
+function house(x,y,w,d,kind){let h=kind==="barn"?1.55:1.37;shadow(x+w/2,y+d/2,1.45,.48);const wall=kind==="barn"?"#b96356":"#f1e6cb",side=kind==="barn"?"#974a43":"#cfc0a4";box(x,y,w,d,h,wall,side,kind==="barn"?"#85453f":"#b8aa90");const a=project(x-.12,y-.12,h),b=project(x+w+.12,y-.12,h),c=project(x+w+.12,y+d+.12,h),e=project(x-.12,y+d+.12,h),r1=project(x+w/2,y-.12,h+.73),r2=project(x+w/2,y+d+.12,h+.73);poly([a,r1,r2,e],kind==="barn"?"#7b3d3d":"#527a74");poly([r1,b,c,r2],kind==="barn"?"#a65349":"#69978c");poly([a,b,r1],wall);poly([e,c,r2],side);line(r1,r2,"#ffffff50",1.4);
+for(let k=0;k<3;k++){let px=x+.28+k*(w-.45)/3;const p=project(px,y+d+.015,.6),q=project(px+.25,y+d+.015,1.02);if(kind!=="barn")poly([p,project(px+.25,y+d+.015,.6),q,project(px,y+d+.015,1.02)],"#527e80","#faf0de")}
+if(kind==="barn"){poly([project(x+w*.28,y+d+.02,0),project(x+w*.72,y+d+.02,0),project(x+w*.72,y+d+.02,1.1),project(x+w*.28,y+d+.02,1.1)],"#563a35");}else{box(x+.12,y+d-.03,.35,.06,.8,"#b88152","#a67753","#80623f")}}
+function silo(x,y){shadow(x,y,.7,.23);let p=project(x,y),q=project(x,y,1.9),rx=S*.42,ry=S*.19;ctx.fillStyle="#b9c7bd";ctx.fillRect(q.x-rx,q.y,rx*2,p.y-q.y);ellipse(p.x,p.y,rx,ry,"#a8bbb3");ellipse(q.x,q.y,rx,ry,"#dae5dd");ctx.beginPath();ctx.ellipse(q.x,q.y,rx,ry*1.9,0,Math.PI,2*Math.PI);ctx.fillStyle="#8b9c9a";ctx.fill();for(let i=1;i<5;i++){let l=project(x,y,i*.34);ctx.strokeStyle="#879d95";ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(l.x,l.y,rx,ry,0,0,Math.PI);ctx.stroke()}}
+function crop(x,y,p){if(!p.crop)return;const f=Math.min(1,p.growth/12),gold=f>=1;for(let i=0;i<3;i++)for(let j=0;j<3;j++){const px=x+.22+i*.28,py=y+.20+j*.28,base=project(px,py),tip=project(px,py,.12+.28*f);line(base,tip,gold?"#c79848":"#4f813d",Math.max(1,S*.027));if(f>.30){let k=S*.07*(.45+.55*f);ellipse(tip.x-k*.75,tip.y+k*.15,k,.45*k,gold?"#ecc46b":"#79aa4b");ellipse(tip.x+k*.75,tip.y-k*.15,k,.45*k,gold?"#ffda7e":"#91bf63")}if(gold)ellipse(tip.x,tip.y,S*.045,S*.1,"#efc66e")}}
+function person(name){const p=people[name],q=project(p.x,p.y),s=S,sel=state.character===name;shadow(p.x,p.y,.29,.16);if(sel){ctx.beginPath();ctx.ellipse(q.x,q.y,s*.35,s*.18,0,0,Math.PI*2);ctx.strokeStyle="#f8f7bf";ctx.lineWidth=2;ctx.stroke()}
+const leg=target&&sel?Math.sin(performance.now()/85)*s*.045:0;line({x:q.x-s*.055,y:q.y-s*.22},{x:q.x-s*.08+leg,y:q.y}, "#36424a",s*.085);line({x:q.x+s*.055,y:q.y-s*.22},{x:q.x+s*.08-leg,y:q.y},"#36424a",s*.085);ellipse(q.x,q.y-s*.36,s*.13,s*.18,name==="Ren"?"#576881":"#b9709c");ellipse(q.x,q.y-s*.60,s*.117,s*.126,"#ecc9ad");ellipse(q.x,q.y-s*.68,s*.138,s*.10,name==="Ren"?"#29353d":"#7c485f");if(name==="Calla"){ellipse(q.x-s*.135,q.y-s*.53,s*.055,s*.15,"#7c485f");ellipse(q.x+s*.133,q.y-s*.53,s*.055,s*.15,"#7c485f")}if(sel){ctx.textAlign="center";ctx.font="bold "+Math.max(11,s*.16)+"px system-ui";ctx.fillStyle="#fcfff3";ctx.shadowColor="#1b382e";ctx.shadowBlur=4;ctx.fillText(name,q.x,q.y-s*.89);ctx.shadowBlur=0}}
+const trees=[[.7,1],[1,10.4],[10.5,.7],[11,5.7],[10.8,10.6],[6.7,11],[.8,5.2],[3.3,10.9],[11.2,8.9]];
+function render(){S=Math.min(W/(W<740?25:31),H/18)*zoom;origin={x:W*.50+(W>740?-76:0)+panX,y:H*.48+panY};ctx.clearRect(0,0,W,H);const bg=ctx.createRadialGradient(W*.46,H*.45,10,W*.46,H*.45,Math.max(W,H)*.72);bg.addColorStop(0,"#ecf0dd");bg.addColorStop(1,"#b5d0c1");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+const corners=[project(0,0),project(N,0),project(N,N),project(0,N)],base=corners.map(p=>({x:p.x,y:p.y+S*.65}));ctx.save();ctx.shadowColor="#274a4161";ctx.shadowBlur=32;ctx.shadowOffsetY=18;poly(base,"#4a7557");ctx.restore();let sidePairs=[[0,1],[1,2],[2,3],[3,0]].sort((a,b)=>corners[a[0]].y+corners[a[1]].y-corners[b[0]].y-corners[b[1]].y);for(let i=2;i<4;i++){let [a,b]=sidePairs[i];poly([corners[a],corners[b],base[b],base[a]],i===2?"#8b7854":"#756645");line({x:corners[a].x,y:corners[a].y+S*.17},{x:corners[b].x,y:corners[b].y+S*.17},"#577650",S*.15)}
+let objects=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){let p=state.plots[x+","+y],r=hash(x,y);let color=["#90b77a","#94ba7d","#8ab478","#91b97f"][Math.floor(r*4)];if(y===7||x===2)color=r>.5?"#c7b993":"#cbbb95";if(x>=9&&y>=2&&y<=4)color="#7dacba";if(p)color=p.water?"#886844":"#b18c5f";tile(x,y,color);if(p){tile(x,y,p.water?"#6f563b":"#98754e",.075);for(let j=0;j<3;j++)line(project(x+.17,y+.23+j*.25,.012),project(x+.85,y+.23+j*.25,.012),p.water?"#8c6d4a":"#b89666",Math.max(.5,S*.025));objects.push({x:x+.5,y:y+.5,draw:()=>crop(x,y,p)});if(hover&&hover.x===x&&hover.y===y){poly([project(x+.06,y+.06),project(x+.94,y+.06),project(x+.94,y+.94),project(x+.06,y+.94)],"#f8e6a12e","#f4e9b6")}}else if(x>=9&&y>=2&&y<=4){let q=project(x+.4,y+.4,.01);line({x:q.x-S*.18,y:q.y},{x:q.x+S*.15,y:q.y},"#c4e5dd75",1)}else if(r>.82&&x!==2&&y!==7){let q=project(x+.35,y+.65);ellipse(q.x,q.y,S*.025,S*.025,"#e7deb2")}}
+objects.push({x:5,y:2.4,draw:()=>house(3.4,.5,2.5,1.7,"house")},{x:8.3,y:2.8,draw:()=>house(6.4,.5,2.2,2,"barn")},{x:9.1,y:1.7,draw:()=>silo(9.1,1.7)});
+trees.forEach(([x,y])=>objects.push({x,y,draw:()=>tree(x,y,.85+hash(Math.floor(x),Math.floor(y))*.3)}));
+objects.push({x:4.6,y:9.6,draw:()=>{box(3.7,8.6,1.8,1.2,.14,"#c8b49a","#997c64","#a18a6d");for(let i=0;i<3;i++){box(3.85+i*.48,8.8,.39,.4,.26,"#d9b076","#ad824b","#ad8658");for(let j=0;j<3;j++){let p=project(3.95+i*.48+j*.09,8.96,.47);ellipse(p.x,p.y,S*.05,S*.05,i===0?"#dfa85f":i===1?"#db8059":"#85a96c")}}for(let xx of [3.7,5.5])for(let yy of [8.6,9.8])box(xx,yy,.065,.065,1.05,"#98805c","#7b664c","#776247");box(3.6,8.5,2.05,1.46,.12,"#e6c277","#a58a56","#c5a267",1.05);for(let i=0;i<4;i++)box(3.65+i*.5,8.5,.19,1.46,.018,"#f2e4be","#cfb77f","#cfb77f",1.17)}});
+objects.push({x:8.3,y:9.5,draw:()=>{for(let i=0;i<3;i++){box(7.7+i*.47,9.2,.4,.4,.39,"#d3b575","#9f7e4a","#ba9659");let a=project(7.8+i*.47,9.25,.41),b=project(8+i*.47,9.55,.41);line(a,b,"#e5d4a0",1)}}});for(let n of ["Ren","Calla"])objects.push({x:people[n].x,y:people[n].y,draw:()=>person(n)});objects.sort((a,b)=>{let aa=transform(a.x,a.y),bb=transform(b.x,b.y);return aa[0]+aa[1]-bb[0]-bb[1]});objects.forEach(o=>o.draw());
+const tm=(480+state.tick*4)%1440;if(tm>1140||tm<360){ctx.fillStyle="#203b6550";ctx.fillRect(0,0,W,H)}
+}
+function pick(px,py){const a=(px-origin.x)/S,b=(py-origin.y)/(S*.5)+N;let x=(b+a)/2,y=(b-a)/2;switch(rotation){case 1:[x,y]=[y,N-x];break;case 2:[x,y]=[N-x,N-y];break;case 3:[x,y]=[N-y,x];break}return{x:Math.floor(x),y:Math.floor(y)}}
+function act(pos){let{x,y}=pos;if(x<0||y<0||x>=N||y>=N)return;const p=state.plots[x+","+y];target={x:x+.5,y:y+.5};if(tool==="move")return;if(!p){toast("Choose a cultivated soil plot.");return}if(tool==="plant"){if(p.crop)return toast("This plot is already planted.");if(state.seeds<=0)return toast("Buy seeds at the market.");p.crop="wheat";p.water=false;p.growth=0;state.seeds--;toast("Wheat planted. Water it next.")}if(tool==="water"){if(!p.crop)return toast("Plant a seed first.");if(p.water)return toast("Already watered.");p.water=true;toast("Watered. Wheat is growing.")}if(tool==="harvest"){if(!p.crop||p.growth<12)return toast("This crop isn't ready yet.");p.crop=null;p.growth=0;p.water=false;state.wheat++;state.harvests++;toast("Harvested one wheat.")}update();save()}
+let down=null;canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,px:panX,py:panY,moved:false}});canvas.addEventListener("pointermove",e=>{hover=pick(e.clientX,e.clientY);if(down){let dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>8)down.moved=true;if(down.moved){panX=down.px+dx;panY=down.py+dy}}});canvas.addEventListener("pointerup",e=>{if(down&&!down.moved)act(pick(e.clientX,e.clientY));down=null});canvas.addEventListener("pointercancel",()=>down=null);canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.3,zoom*(e.deltaY>0?.90:1.10)))},{passive:false});
+function loop(now){if(!mvController?.active||mvController.conflict){last=now;requestAnimationFrame(loop);return;}let dt=Math.min(.1,(now-last)/1000);last=now;state.tick+=dt;let p=people[state.character];if(target){let dx=target.x-p.x,dy=target.y-p.y,dist=Math.hypot(dx,dy);if(dist<dt*2.7){p.x=target.x;p.y=target.y;target=null}else{p.x+=dx/dist*dt*2.7;p.y+=dy/dist*dt*2.7}}for(let p of Object.values(state.plots))if(p.crop&&p.water)p.growth=Math.min(12,p.growth+dt);saveTimer+=dt;if(saveTimer>2){saveTimer=0;save();update()}render();requestAnimationFrame(loop)}
+/* Requires baseline game bindings fresh(), update(), people, state, target and the controller module. */
+const mvDialogs={
+  gate:document.getElementById("mvLogin"), conflict:document.getElementById("mvConflict"),
+  error:document.getElementById("mvError"), status:document.getElementById("mvStatus")
+};
+function mvApply(snapshot){
+ state=MiniVerseCloud.validateV1(snapshot);
+ Object.assign(people.Ren,state.positions.Ren);Object.assign(people.Calla,state.positions.Calla);
+ target=null;update();
+}
+function mvStatus(message){mvDialogs.status.textContent=message;$("saveText").textContent=message;}
+function mvExport(){
+ const snapshot=mvController?.backup();
+ if(!snapshot)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="MiniVerse-farm-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const mvForm=document.getElementById("mvForm");
+try {
+ const cfg=window.MINIVERSE_PUBLIC_CONFIG;
+ mvController=new MiniVerseCloud.Controller({
+  api:new MiniVerseCloud.Api(cfg,fetch,sessionStorage),storage:localStorage,fresh,onState:mvApply,onStatus:mvStatus,
+  onConflict:()=>{mvDialogs.conflict.hidden=false;}
+ });
+ const legacyAvailable=!!localStorage.getItem(MiniVerseCloud.legacyKey);
+ $("mvImportRow").hidden=!legacyAvailable;$("mvImport").checked=legacyAvailable;
+ mvForm.addEventListener("submit",async e=>{
+  e.preventDefault();const email=$("mvEmail").value.trim(),pw=$("mvPassword").value;
+  $("mvPassword").value="";$("mvSubmit").disabled=true;mvDialogs.error.textContent="Connecting…";
+  try{await mvController.login(email,pw,$("mvImport").checked,$("mvRemember").checked);$("mvEmail").value="";$("mvImport").checked=false;mvDialogs.gate.hidden=true;mvDialogs.error.textContent="";}
+  catch(err){mvDialogs.error.textContent=err.status===400||err.status===401?"Unable to sign in. Check your account details.":(err.message||"Unable to connect.");}
+  finally{$("mvSubmit").disabled=false;}
+ });
+ $("mvSync").onclick=async()=>{await mvController.flush();};
+ $("mvExport").onclick=$("mvConflictExport").onclick=mvExport;
+ $("mvCloudChoice").onclick=async()=>{
+  if(!confirm("Load the cloud version? Your local conflict will be retained as a local backup. Export it first if you want a separate file."))return;
+  try{await mvController.useCloud();mvDialogs.conflict.hidden=true;}
+  catch(err){$("mvConflictError").textContent=err.message;}
+ };
+ async function signout(){
+  save();try{await mvController.logout();mvDialogs.gate.hidden=false;mvDialogs.conflict.hidden=true;mvDialogs.error.textContent="Signed out. Pending local progress is retained under your account.";}
+  catch(err){mvStatus(err.message);}
+ }
+ $("mvLogout").onclick=$("mvConflictLogout").onclick=signout;
+ // On a same-tab reload, revalidate the saved token with Auth before exposing progress.
+ $("mvSubmit").disabled=true;
+ mvController.resume().then(restored=>{
+  if(restored){mvDialogs.gate.hidden=true;mvDialogs.error.textContent="";}
+ }).catch(()=>{mvDialogs.error.textContent="Unable to resume the session. Sign in to continue."})
+ .finally(()=>{$("mvSubmit").disabled=false;});
+ window.addEventListener("online",()=>{if(mvController.active)void mvController.flush()});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&mvController.active){save();void mvController.flush();}});
+} catch(err) {
+ $("mvSubmit").disabled=true;mvDialogs.error.textContent="Private login is not configured. Your previous local save has not been modified.";
+}
+
+addEventListener("pagehide",save);update();requestAnimationFrame(loop);
+</script></body></html>
