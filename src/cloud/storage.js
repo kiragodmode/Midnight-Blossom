@@ -15,16 +15,21 @@ function migrateV1(s,{id=worldId,revision=0}={}){
  // Legacy uses elapsed seconds. One simulation tick = 1/1000 second; keep original exact fractional elapsed value for reversibility.
  return {schemaVersion:2,worldId:id,revision,tick:Math.floor(s.tick*1000),seed:0,activeCharacter:s.character,positions:Object.fromEntries(["Ren","Calla"].map(c=>[c,{x:s.positions[c].x,z:s.positions[c].y}])),plots:Object.fromEntries(Object.entries(s.plots).map(([id,p])=>{let [x,z]=id.split(",").map(Number);return[id,{x,z,cropId:p.crop,watered:p.water,growth:p.growth}]})),inventory:{wheatSeed:s.seeds,wheat:s.wheat},economy:{coins:s.cash},statistics:{harvests:s.harvests},entities:{},settings:{legacyElapsedSeconds:s.tick}};
 }
-class CloudError extends Error{constructor(message,status=0){super(message);this.status=status}}
+class CloudError extends Error{constructor(message,status=0,code="cloud"){super(message);this.status=status;this.code=code}}
 class Api{
- constructor(config,fetcher=fetch,sessionStorage=null){if(!config||!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Cloud configuration unavailable.");this.url=config.url;this.key=config.key;this.fetcher=fetcher;this.session=null;this.sessionStorage=sessionStorage;this.sessionKey="miniverse.auth.tab:"+this.url;this.remember=false;}
+ constructor(config,fetcher=globalThis.fetch,sessionStorage=null){if(!config||!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Cloud configuration unavailable.");this.url=config.url;this.key=config.key;if(typeof fetcher!=="function")throw Error("Browser network API unavailable.");this.fetcher=fetcher.bind(globalThis);this.session=null;this.sessionStorage=sessionStorage;this.sessionKey="miniverse.auth.tab:"+this.url;this.remember=false;}
  async request(path,{method="GET",body,auth=false,prefer}={}){
   const headers={apikey:this.key,Accept:"application/json"};if(body!==undefined)headers["Content-Type"]="application/json";
   if(auth){await this.ensure();headers.Authorization="Bearer "+this.session.access_token}
   if(prefer)headers.Prefer=prefer;
   let response;const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
   try{response=await this.fetcher(this.url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal:abort.signal});}
-  catch{throw new CloudError("Network unavailable; local progress kept.");}finally{clearTimeout(timeout);}
+  catch(err){
+   const signingIn=path.startsWith("/auth/v1/token?grant_type=password"), timedOut=abort.signal.aborted||err?.name==="AbortError";
+   if(timedOut)throw new CloudError(signingIn?"Login timed out. Please retry.":"Cloud request timed out; local progress kept.",0,"timeout");
+   if(err?.name==="TypeError")throw new CloudError(signingIn?"Cannot reach the login service (browser/network). Check connection and retry.":"Cloud connection failed (browser/network); local progress kept.",0,"browser_network");
+   throw new CloudError(signingIn?"Login service unavailable. Please retry.":"Cloud connection unavailable; local progress kept.",0,"network");
+  }finally{clearTimeout(timeout);}
   if(!response.ok)throw new CloudError(response.status===401?"Session expired. Sign in again.":response.status===403?"This account has no save access.":response.status===409?"Cloud save conflict.":response.status===429?"Cloud rate limit; retry later.":"Cloud request failed ("+response.status+").",response.status);
   if(response.status===204)return null;try{return await response.json()}catch{throw new CloudError("Cloud returned an unexpected response.");}
  }
