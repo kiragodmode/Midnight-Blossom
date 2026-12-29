@@ -25,7 +25,7 @@ function makePage(){
 async function login(page){const {els}=page;await new Promise(r=>setImmediate(r));els.mvEmail.value="owner@example.invalid";els.mvPassword.value="test-only";await els.mvForm.handlers.submit({preventDefault(){}});assert.equal(els.mvError.textContent,"");assert.equal(els.mvLogin.hidden,true);assert.equal(els.mvPassword.value,"")}
 (async()=>{
  assert.equal(scripts.length,2);
- let p=makePage();assert.equal(p.els.mvLogin.hidden,false);assert.equal(p.els.resetFarm,undefined);assert.ok(source.includes("AGRICULTURE 0.0.2 · EXPERIMENTAL"));
+ let p=makePage();assert.equal(p.els.mvLogin.hidden,false);assert.equal(p.els.resetFarm,undefined);assert.ok(source.includes("AGRICULTURE 0.0.3 · EXPERIMENTAL"));
  await login(p);assert.equal(row.revision,1);p.els.buy.onclick();await p.els.mvSync.onclick();assert.equal(row.state.cash,225);assert.equal(row.state.seeds,13);
  p=makePage();assert.equal(p.els.mvLogin.hidden,false);for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));assert.equal(p.els.mvLogin.hidden,true);assert.ok(requests.some(r=>r.url.endsWith("/auth/v1/user")));assert.equal(p.els.cash.textContent,"$225");assert.equal(p.els.seeds.textContent,13);assert.equal(row.revision,2);
  assert.equal(requests.filter(r=>r.method==="POST"&&r.url.includes("miniverse_world_saves")).length,1);
