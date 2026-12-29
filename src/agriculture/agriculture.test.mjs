@@ -287,3 +287,67 @@ test("dual-actor: double harvest of one plot yields once; growth is actor-indepe
   assert.equal(first.data.inventory.wheat, 1);
   assert.equal(first.data.harvests, 1);
 });
+
+// REV6 v0.2.1 (Son257): exact deterministic fixture + bounded replay.
+// Isolated test harness only — no new module interface is guessed before
+// Son's immutable v0.2.1 pin; the log drives the existing namespace1
+// COMMANDS handlers plus advance() ticks, serially, as the single
+// authority would order Ren/Calla commands.
+const FIXTURE_LOG = Object.freeze([
+  { actor: "ren", type: "agriculture/plant", payload: { tileId: "3,3", cropId: "wheat" } },
+  { actor: "calla", type: "agriculture/plant", payload: { tileId: "4,3", cropId: "wheat" } },
+  { actor: "ren", type: "agriculture/water", payload: { tileId: "3,3" } },
+  { actor: "calla", type: "agriculture/water", payload: { tileId: "4,3" } },
+  { actor: "server", type: "agriculture/growth", ticks: 240 },
+  { actor: "calla", type: "agriculture/harvest", payload: { tileId: "3,3" } },
+  { actor: "ren", type: "agriculture/harvest", payload: { tileId: "4,3" } },
+  { actor: "ren", type: "agriculture/harvest", payload: { tileId: "4,3" } }, // duplicate: rejected
+  { actor: "calla", type: "agriculture/sell-wheat", payload: { quantity: 2 } },
+  { actor: "ren", type: "agriculture/buy-seeds", payload: { quantity: 5 } },
+]);
+const FIXTURE_MAX_ENTRIES = 64; // fixture-local bound, not a contract value
+
+const replayFixture = (log, maxEntries = FIXTURE_MAX_ENTRIES) => {
+  if (!Array.isArray(log) || log.length > maxEntries) {
+    return { ok: false, errorCode: "REPLAY_TOO_LARGE", receipts: [], state: createInitialState() };
+  }
+  let state = createInitialState();
+  const receipts = [];
+  for (const entry of log) {
+    const r = entry.type === "agriculture/growth"
+      ? advance(state, entry.ticks)
+      : COMMANDS[entry.type](state, entry.payload);
+    receipts.push(r.ok ? "ok" : r.errorCode);
+    if (r.ok) state = r.data; // rejected entries leave state untouched
+  }
+  return { ok: true, receipts, state };
+};
+
+test("rev6 fixture: exact receipts and final shared state, replayed twice", () => {
+  const expectedReceipts = [
+    "ok", "ok", "ok", "ok", "ok", "ok", "ok", "NOT_READY", "ok", "ok",
+  ];
+  const a = replayFixture(FIXTURE_LOG);
+  const b = replayFixture(JSON.parse(JSON.stringify(FIXTURE_LOG))); // serialized log
+  assert.deepEqual(a.receipts, expectedReceipts);
+  assert.deepEqual(b, a); // deterministic: no clock/random/ambient input
+  assert.equal(a.state.economy.coins, 249); // 240 + 2*12 sell - 15 buy
+  assert.deepEqual(a.state.inventory, { wheat_seed: 11, wheat: 0 }); // 8 - 2 + 5
+  assert.equal(a.state.harvests, 2);
+  for (const plot of Object.values(a.state.plots)) {
+    assert.deepEqual(plot, { cropId: null, watered: false, growthTicks: 0 });
+  }
+  assert.equal(validateAgricultureState(a.state), true);
+});
+
+test("rev6 fixture: bounded replay rejects oversized log before applying any entry", () => {
+  const oversized = Array.from({ length: FIXTURE_MAX_ENTRIES + 1 }, () => FIXTURE_LOG[0]);
+  const r = replayFixture(oversized);
+  assert.equal(r.ok, false);
+  assert.equal(r.errorCode, "REPLAY_TOO_LARGE");
+  assert.deepEqual(r.receipts, []);
+  assert.deepEqual(r.state, createInitialState()); // nothing applied
+  const atBound = replayFixture(FIXTURE_LOG, FIXTURE_LOG.length);
+  assert.equal(atBound.ok, true); // exactly at bound replays
+  assert.equal(replayFixture(FIXTURE_LOG, FIXTURE_LOG.length - 1).ok, false);
+});

@@ -38,3 +38,14 @@ then re-validates against the new shared state and rejects as above.
 Growth advances once per simulation tick under that authority, never
 once per device. Awaiting Son's versioned dual-session addendum
 ratification before any contract/state-shape change.
+
+## REV6 v0.2.1 fixture (Son257, isolated until immutable pin)
+
+Exact deterministic Ren/Calla command fixture + bounded replay live in
+the test file only (`rev6 fixture` tests): a fixed 10-entry log drives
+the existing namespace1 handlers serially, receipts and final shared
+state are pinned exactly (249 coins, 11 seeds, 0 wheat, 2 harvests),
+a JSON round-tripped log replays deep-equal, and an oversized log is
+rejected before any entry applies. The entry bound is fixture-local,
+not a contract value; no new interface, state shape, or clock is
+introduced before Son's immutable v0.2.1 pin arrives.
