@@ -1,0 +1,10 @@
+5b3c81a4b171cd792a355e0a48be876cce9edd2d0d91fefb830a185acee5b592  ./README.md
+ad3c69b60fa89827a2501a02f2fafc40ee211a273e5e6ab618a145640cea4831  ./fixtures/expected-migrated-v2.json
+a90bcbcc225279607a58d73baf144bb7591cad7eb5bf260f94022d39a88a1645  ./fixtures/legacy-populated-v1.json
+273c71f1329d3579698e0ec63c9d0e63ba4c5c751ad52b1d7bc6e42fa38eaccd  ./schema.mjs
+04aab576435a8f8db89422b5b0fa480f774832076bde8dfa85895c7777e3a230  ./schemas/command.schema.json
+56b3d699c2f9b5e2f3bef3fca9f9ad6365974a5b336954a4bfaa5503cfd65a18  ./schemas/receipt.schema.json
+28d45c758503cd2610d50c56f5f76632999f99272726b265249e2806da197b42  ./schemas/world-v2.schema.json
+44a7ffdb097b18449a7ff02c42f537309f70025530e94fdc104fda93be56183a  ./tests/test-contract.mjs
+c6294ac417ddc625d0ea4fb773b2ef2f4303226ce17826c70163edaafdec8589  ./tests/test-schemas.py
+39b57e99cfaaee643d7f35b3a47adcc455a23a9afbacab1c4cad530e31ad35e5  ./types.d.ts
