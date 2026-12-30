@@ -6,41 +6,21 @@ export const manifest = Object.freeze({
   id: "visuals", version: "0.2.0", apiVersion: "0.2",
   dependencies: Object.freeze({}),
 });
-export const TILE_SUBUNITS = 1000, MAP_TILES = 24, MAP_SUBUNITS = 24000;
-export const LEGACY_TILES = 12, LEGACY_SUBUNITS = 12000;
-// World expansion candidate 1.1 pin (Son311): commit 4f34f7bcba4ddc9514769c33fa9ecf2dae4b5e9b,
-// world-layout.mjs sha256 d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512.
-// Candidate only, not live v0.2.1 wire contract; legacy inclusive x/z=12000 seam preserved.
-export const WORLD_LAYOUT = Object.freeze({ version: "mv-expansion-candidate-1.1",
+// Canonical map: imported, never copied. Exact candidate 1.1 module
+// (Son311 commit 4f34f7bcba4ddc9514769c33fa9ecf2dae4b5e9b,
+// world-layout.mjs sha256 d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512)
+// vendored byte-exact beside this file; candidate only, not live v0.2.1 wire
+// contract; legacy inclusive x/z=12000 seam preserved by the canonical module.
+import { MAP_VERSION, WIDTH, HEIGHT, LEGACY_WIDTH, SUBUNITS,
+  REGIONS, FEATURES, validTile, regionAt, legacyPlot, terrainAt, featureAt }
+  from "./world-layout.mjs";
+export { REGIONS, FEATURES, validTile, regionAt, legacyPlot, terrainAt, featureAt };
+export const TILE_SUBUNITS = SUBUNITS, MAP_TILES = WIDTH, MAP_SUBUNITS = WIDTH * SUBUNITS;
+export const LEGACY_TILES = LEGACY_WIDTH, LEGACY_SUBUNITS = LEGACY_WIDTH * SUBUNITS;
+export const WORLD_LAYOUT = Object.freeze({ version: MAP_VERSION,
   commit: "4f34f7bcba4ddc9514769c33fa9ecf2dae4b5e9b",
-  sha256: "d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512", width: 24, height: 24 });
-export const REGIONS = Object.freeze([
-  Object.freeze({ id: "starter-farm", label: "Starter Farm", x: 0, z: 0, width: 12, height: 12 }),
-  Object.freeze({ id: "pinewood", label: "Pinewood Forest", x: 12, z: 0, width: 12, height: 12 }),
-  Object.freeze({ id: "market-village", label: "Market Village", x: 0, z: 12, width: 12, height: 12 }),
-  Object.freeze({ id: "silverlake", label: "Silverlake", x: 12, z: 12, width: 12, height: 12 }),
-]);
-export const FEATURES = Object.freeze([
-  ["farm-starter","farm","Starter crop plots",5,4],["forest-timber-north","resource","Timber grove",16,3],
-  ["forest-timber-east","resource","Timber grove east",21,4],["forest-forage","resource","Wild berry patch",20,9],
-  ["market-stall","service","Market stall",3,16],["tool-workshop","service","Tool workshop",8,16],
-  ["seed-nursery","service","Seed nursery",4,21],["lake-dock-west","activity","Fishing dock",16,18],
-  ["lake-dock-south","activity","Fishing spot",20,22],["lake-picnic","landmark","Lakeside picnic",22,14],
-].map(([id,kind,label,x,z]) => Object.freeze({ id, kind, label, x, z })));
-export const validTile = (x,z) => Number.isInteger(x) && Number.isInteger(z) && x>=0 && x<24 && z>=0 && z<24;
-export const regionAt = (x,z) => validTile(x,z) ? REGIONS[(z>=12?2:0)+(x>=12?1:0)] : null;
-export const legacyPlot = (x,z) => Number.isInteger(x) && Number.isInteger(z) && x>=3 && x<=8 && z>=3 && z<=5;
-export function terrainAt(x,z){
-  const r=regionAt(x,z); if(!r) return null;
-  if(r.id==="starter-farm") return legacyPlot(x,z)?"farm-plot":"starter-ground";
-  if((x===12&&z<=12)||(z===12&&x<=12)) return "path"; // legacy inclusive seam
-  if(x===6||z===6||x===18||z===18) return "path";
-  if(r.id==="silverlake"&&x>=17&&x<=22&&z>=16&&z<=21&&x!==18&&z!==18) return "water";
-  if(r.id==="pinewood") return (x+2*z)%5===0?"forest-tree":"forest-floor";
-  if(r.id==="market-village") return x>=2&&x<=9&&z>=14&&z<=22?"village-square":"meadow";
-  return "shore";
-}
-export const featureAt = (x,z) => FEATURES.find(f=>f.x===x&&f.z===z) ?? null;
+  sha256: "d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512",
+  width: WIDTH, height: HEIGHT });
 export const WHEAT_READY_TICKS = 240;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const clampAlpha = (a) => Number.isFinite(a) ? clamp(a, 0, 1) : 0;
