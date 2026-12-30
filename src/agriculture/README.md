@@ -94,3 +94,15 @@ Exact pin `f7f83fea0b81af23217c3999a51cad3c11b957a5`
 ren/calla envelopes share one economy, spoofed actor / actor-in-payload
 never mutate, and one-seed/one-harvest races reject serially. Lease,
 generation, CAS and tick authority remain Core/Cloud; no live/DDL change.
+
+## Versioned crop reducer candidate (Son317, 0.3.0-candidate)
+
+`CONTENT_MANIFEST_CANDIDATE` is the sole source for crop pins: wheat
+240 ticks, carrot 160 (yield2, pack5=20, sell5), corn 360 (yield2,
+pack5=45, sell12). Renderer/clients derive timings from this manifest,
+never copy them. `reduceCropCandidate` (plant/water/harvest/buy-seeds/
+sell/advance), `validateCropCandidateState`, `createCropCandidateState`,
+`migrateToCropCandidateState` (pure preview, no save write) and
+`plotStageCandidate` prepare the future version. Candidate only: not in
+`COMMANDS`/`register`/`STATE_SCHEMA`; v0.2.1 live state stays
+authoritative until Son ratifies version + migration. Tests: 54/54.

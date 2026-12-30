@@ -105,6 +105,181 @@ export function quoteCropCandidate(cropId, packs) {
   };
 }
 
+
+// Son317 candidate pins: ONE shared content manifest is the sole source
+// for crop timings/prices (wheat 240, carrot 160, corn 360). Renderer and
+// any future client must derive from this manifest, never copy timings.
+// Candidate only: NOT registered in COMMANDS/register/STATE_SCHEMA, so
+// v0.2.1 live state, saves and commands stay authoritative until Son
+// ratifies a version + migration. The reducer below is the prepared
+// versioned reducer for that future version, exercised only in tests.
+export const CONTENT_MANIFEST_CANDIDATE = Object.freeze({
+  contentVersion: "0.3.0-candidate",
+  status: "candidate",
+  crops: Object.freeze({
+    wheat: CROPS.wheat,
+    carrot: CROP_CANDIDATES.crops.carrot,
+    corn: CROP_CANDIDATES.crops.corn,
+  }),
+});
+const CANDIDATE_CROP_IDS = Object.freeze(Object.keys(CONTENT_MANIFEST_CANDIDATE.crops));
+const CANDIDATE_ITEMS = Object.freeze(
+  CANDIDATE_CROP_IDS.flatMap((id) => {
+    const c = CONTENT_MANIFEST_CANDIDATE.crops[id];
+    return [c.seedItem, c.harvestItem];
+  }),
+);
+
+export function createCropCandidateState() {
+  return {
+    contentVersion: CONTENT_MANIFEST_CANDIDATE.contentVersion,
+    inventory: Object.fromEntries(CANDIDATE_ITEMS.map((i) => [i, i === "wheat_seed" ? 8 : 0])),
+    economy: { coins: 240 },
+    plots: Object.fromEntries(TILE_IDS.map((id) => [id, emptyPlot()])),
+    harvests: 0,
+  };
+}
+
+// Pure preview migration from a valid v1 state; never writes a save.
+export function migrateToCropCandidateState(v1) {
+  if (!validateAgricultureState(v1)) return null;
+  const s = createCropCandidateState();
+  s.inventory.wheat_seed = v1.inventory.wheat_seed;
+  s.inventory.wheat = v1.inventory.wheat;
+  s.economy.coins = v1.economy.coins;
+  s.harvests = v1.harvests;
+  for (const id of TILE_IDS) s.plots[id] = { ...v1.plots[id] };
+  return s;
+}
+
+export function validateCropCandidateState(s) {
+  if (!isPlainObject(s)) return false;
+  if (Object.keys(s).sort().join(",") !== "contentVersion,economy,harvests,inventory,plots") return false;
+  if (s.contentVersion !== CONTENT_MANIFEST_CANDIDATE.contentVersion) return false;
+  if (!whole(s.harvests) || !isPlainObject(s.inventory) || !isPlainObject(s.economy) || !isPlainObject(s.plots)) return false;
+  if (Object.keys(s.inventory).sort().join(",") !== [...CANDIDATE_ITEMS].sort().join(",")) return false;
+  if (Object.keys(s.economy).join(",") !== "coins" || !whole(s.economy.coins)) return false;
+  if (!CANDIDATE_ITEMS.every((i) => whole(s.inventory[i]))) return false;
+  if (Object.keys(s.plots).length !== TILE_IDS.length) return false;
+  for (const id of TILE_IDS) {
+    const p = s.plots[id];
+    if (!isPlainObject(p) || Object.keys(p).sort().join(",") !== "cropId,growthTicks,watered") return false;
+    if (p.cropId !== null && !Object.hasOwn(CONTENT_MANIFEST_CANDIDATE.crops, p.cropId)) return false;
+    if (typeof p.watered !== "boolean" || !whole(p.growthTicks)) return false;
+    const cap = p.cropId === null ? 0 : CONTENT_MANIFEST_CANDIDATE.crops[p.cropId].growthTicks;
+    if (p.growthTicks > cap) return false;
+    if (p.cropId === null && (p.watered || p.growthTicks !== 0)) return false;
+  }
+  return true;
+}
+
+function cloneCandidateState(s) {
+  return {
+    contentVersion: s.contentVersion,
+    inventory: { ...s.inventory },
+    economy: { coins: s.economy.coins },
+    plots: Object.fromEntries(TILE_IDS.map((id) => [id, { ...s.plots[id] }])),
+    harvests: s.harvests,
+  };
+}
+
+// Versioned crop reducer (candidate). Pure, fail-closed, never mutates
+// input. Actions: plant/water/harvest {tileId[,cropId]},
+// buy-seeds/sell {cropId,quantity}, advance {ticks}.
+export function reduceCropCandidate(state, action) {
+  if (!validateCropCandidateState(state)) return reject("INVALID_PAYLOAD");
+  if (!isPlainObject(action) || typeof action.type !== "string") return reject("INVALID_PAYLOAD");
+  const crops = CONTENT_MANIFEST_CANDIDATE.crops;
+  if (action.type === "advance") {
+    if (!payloadKeys(action, ["type", "ticks"]) || !whole(action.ticks)) return reject("INVALID_PAYLOAD");
+    const next = cloneCandidateState(state);
+    for (const id of TILE_IDS) {
+      const p = next.plots[id];
+      if (p.cropId !== null && p.watered) {
+        p.growthTicks = Math.min(crops[p.cropId].growthTicks, p.growthTicks + action.ticks);
+      }
+    }
+    return ok(next);
+  }
+  if (action.type === "buy-seeds" || action.type === "sell") {
+    if (!payloadKeys(action, ["type", "cropId", "quantity"])) return reject("INVALID_PAYLOAD");
+    if (!Object.hasOwn(crops, action.cropId)) return reject("INVALID_PAYLOAD");
+    const crop = crops[action.cropId];
+    const q = action.quantity;
+    if (!whole(q) || q < 1 || q > MAX_QUANTITY) return reject("INVALID_PAYLOAD");
+    const next = cloneCandidateState(state);
+    if (action.type === "buy-seeds") {
+      if (q < crop.seedPackSize || q % crop.seedPackSize !== 0) return reject("INVALID_PAYLOAD");
+      const cost = (q / crop.seedPackSize) * crop.seedPackPrice;
+      if (state.economy.coins < cost) return reject("INSUFFICIENT_FUNDS");
+      if (!whole(state.inventory[crop.seedItem] + q)) return reject("CONFLICT");
+      next.economy.coins -= cost;
+      next.inventory[crop.seedItem] += q;
+    } else {
+      if (state.inventory[crop.harvestItem] < q) return reject("CONFLICT");
+      const credit = q * crop.sellPrice;
+      if (!whole(state.economy.coins + credit)) return reject("CONFLICT");
+      next.inventory[crop.harvestItem] -= q;
+      next.economy.coins += credit;
+    }
+    return ok(next);
+  }
+  if (action.type === "plant" || action.type === "water" || action.type === "harvest") {
+    const extra = action.type === "plant" ? ["cropId"] : [];
+    if (!payloadKeys(action, ["type", "tileId", ...extra])) return reject("INVALID_PAYLOAD");
+    if (typeof action.tileId !== "string" || !TILE_SET.has(action.tileId)) return reject("INVALID_PAYLOAD");
+    const plot = state.plots[action.tileId];
+    const next = cloneCandidateState(state);
+    if (action.type === "plant") {
+      if (!Object.hasOwn(crops, action.cropId)) return reject("INVALID_PAYLOAD");
+      const crop = crops[action.cropId];
+      if (plot.cropId !== null) return reject("CONFLICT");
+      if (state.inventory[crop.seedItem] < 1) return reject("CONFLICT");
+      next.inventory[crop.seedItem] -= 1;
+      next.plots[action.tileId] = { cropId: crop.id, watered: false, growthTicks: 0 };
+    } else if (action.type === "water") {
+      if (plot.cropId === null) return reject("NOT_READY");
+      if (plot.watered) return reject("CONFLICT");
+      next.plots[action.tileId].watered = true;
+    } else {
+      if (plot.cropId === null) return reject("NOT_READY");
+      const crop = crops[plot.cropId];
+      if (plot.growthTicks < crop.growthTicks) return reject("NOT_READY");
+      if (!whole(state.inventory[crop.harvestItem] + crop.yieldPerHarvest)) return reject("CONFLICT");
+      if (!whole(state.harvests + 1)) return reject("CONFLICT");
+      next.plots[action.tileId] = emptyPlot();
+      next.inventory[crop.harvestItem] += crop.yieldPerHarvest;
+      next.harvests += 1;
+    }
+    return ok(next);
+  }
+  return reject("INVALID_PAYLOAD");
+}
+
+// Candidate plot feedback derived solely from the shared manifest caps
+// (wheat240/carrot160/corn360); invalid plot => null.
+export function plotStageCandidate(plot) {
+  if (!isPlainObject(plot)) return null;
+  if (Object.keys(plot).sort().join(",") !== "cropId,growthTicks,watered") return null;
+  if (typeof plot.watered !== "boolean" || !whole(plot.growthTicks)) return null;
+  if (plot.cropId === null) {
+    if (plot.watered || plot.growthTicks !== 0) return null;
+    return { stage: "empty", progress: 0, ticksRemaining: 0, nextAction: "plant" };
+  }
+  if (!Object.hasOwn(CONTENT_MANIFEST_CANDIDATE.crops, plot.cropId)) return null;
+  const cap = CONTENT_MANIFEST_CANDIDATE.crops[plot.cropId].growthTicks;
+  if (plot.growthTicks > cap) return null;
+  if (plot.growthTicks >= cap) return { stage: "ready", progress: 1, ticksRemaining: 0, nextAction: "harvest" };
+  const stage = !plot.watered ? "needs-water"
+    : plot.growthTicks < cap / 3 ? "sprout" : plot.growthTicks < (2 * cap) / 3 ? "growing" : "maturing";
+  return {
+    stage,
+    progress: plot.growthTicks / cap,
+    ticksRemaining: cap - plot.growthTicks,
+    nextAction: plot.watered ? "wait" : "water",
+  };
+}
+
 const whole = (n) => Number.isSafeInteger(n) && n >= 0;
 const isPlainObject = (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v) &&
