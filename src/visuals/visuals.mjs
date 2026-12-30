@@ -6,20 +6,56 @@ export const manifest = Object.freeze({
   id: "visuals", version: "0.2.0", apiVersion: "0.2",
   dependencies: Object.freeze({}),
 });
-export const TILE_SUBUNITS = 1000, MAP_TILES = 12, MAP_SUBUNITS = 12000;
+export const TILE_SUBUNITS = 1000, MAP_TILES = 24, MAP_SUBUNITS = 24000;
+export const LEGACY_TILES = 12, LEGACY_SUBUNITS = 12000;
+// World expansion candidate 1.1 pin (Son311): commit 4f34f7bcba4ddc9514769c33fa9ecf2dae4b5e9b,
+// world-layout.mjs sha256 d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512.
+// Candidate only, not live v0.2.1 wire contract; legacy inclusive x/z=12000 seam preserved.
+export const WORLD_LAYOUT = Object.freeze({ version: "mv-expansion-candidate-1.1",
+  commit: "4f34f7bcba4ddc9514769c33fa9ecf2dae4b5e9b",
+  sha256: "d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512", width: 24, height: 24 });
+export const REGIONS = Object.freeze([
+  Object.freeze({ id: "starter-farm", label: "Starter Farm", x: 0, z: 0, width: 12, height: 12 }),
+  Object.freeze({ id: "pinewood", label: "Pinewood Forest", x: 12, z: 0, width: 12, height: 12 }),
+  Object.freeze({ id: "market-village", label: "Market Village", x: 0, z: 12, width: 12, height: 12 }),
+  Object.freeze({ id: "silverlake", label: "Silverlake", x: 12, z: 12, width: 12, height: 12 }),
+]);
+export const FEATURES = Object.freeze([
+  ["farm-starter","farm","Starter crop plots",5,4],["forest-timber-north","resource","Timber grove",16,3],
+  ["forest-timber-east","resource","Timber grove east",21,4],["forest-forage","resource","Wild berry patch",20,9],
+  ["market-stall","service","Market stall",3,16],["tool-workshop","service","Tool workshop",8,16],
+  ["seed-nursery","service","Seed nursery",4,21],["lake-dock-west","activity","Fishing dock",16,18],
+  ["lake-dock-south","activity","Fishing spot",20,22],["lake-picnic","landmark","Lakeside picnic",22,14],
+].map(([id,kind,label,x,z]) => Object.freeze({ id, kind, label, x, z })));
+export const validTile = (x,z) => Number.isInteger(x) && Number.isInteger(z) && x>=0 && x<24 && z>=0 && z<24;
+export const regionAt = (x,z) => validTile(x,z) ? REGIONS[(z>=12?2:0)+(x>=12?1:0)] : null;
+export const legacyPlot = (x,z) => Number.isInteger(x) && Number.isInteger(z) && x>=3 && x<=8 && z>=3 && z<=5;
+export function terrainAt(x,z){
+  const r=regionAt(x,z); if(!r) return null;
+  if(r.id==="starter-farm") return legacyPlot(x,z)?"farm-plot":"starter-ground";
+  if((x===12&&z<=12)||(z===12&&x<=12)) return "path"; // legacy inclusive seam
+  if(x===6||z===6||x===18||z===18) return "path";
+  if(r.id==="silverlake"&&x>=17&&x<=22&&z>=16&&z<=21&&x!==18&&z!==18) return "water";
+  if(r.id==="pinewood") return (x+2*z)%5===0?"forest-tree":"forest-floor";
+  if(r.id==="market-village") return x>=2&&x<=9&&z>=14&&z<=22?"village-square":"meadow";
+  return "shore";
+}
+export const featureAt = (x,z) => FEATURES.find(f=>f.x===x&&f.z===z) ?? null;
 export const WHEAT_READY_TICKS = 240;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const clampAlpha = (a) => Number.isFinite(a) ? clamp(a, 0, 1) : 0;
 
 // Plant stage is a pure function of agriculture plot state (contract §2:
 // wheat grows only planted+watered, clamp 240, ready >=240).
+export const CROPS = Object.freeze({ wheat:{ready:240}, corn:{ready:320}, carrot:{ready:180} });
 export function plantStage(plot) {
-  if (!plot || plot.cropId !== "wheat") return "empty";
-  const g = clamp(Math.floor(Number.isFinite(plot.growthTicks) ? plot.growthTicks : 0), 0, WHEAT_READY_TICKS);
-  if (g >= WHEAT_READY_TICKS) return "ready";
+  if (!plot || !CROPS[plot.cropId]) return "empty";
+  const ready = CROPS[plot.cropId].ready;
+  const g = clamp(Math.floor(Number.isFinite(plot.growthTicks) ? plot.growthTicks : 0), 0, ready);
+  if (g >= ready) return "ready";
   if (!plot.watered && g === 0) return "seed";
-  if (g < 60) return "sprout";
-  if (g < 140) return "growing";
+  if (g < ready*.25) return "sprout";
+  if (g < ready*.6) return "growing";
   return "maturing";
 }
 export const PLANT_STAGES = Object.freeze(["empty", "seed", "sprout", "growing", "maturing", "ready"]);
@@ -40,6 +76,10 @@ export const ASSET_MANIFEST = Object.freeze({
     { id: "character.calla", kind: "procedural", accent: "#b9709c" },
     { id: "building.cottage", kind: "procedural", accent: "#527a74" },
     { id: "building.barn", kind: "procedural", accent: "#b96356" },
+    { id: "crop.corn", kind: "procedural" }, { id: "crop.carrot", kind: "procedural" },
+    { id: "tool.workshop", kind: "procedural" }, { id: "zone.forest", kind: "procedural" },
+    { id: "zone.village", kind: "procedural" }, { id: "zone.lakeside", kind: "procedural" },
+    { id: "ui.minimap", kind: "procedural" },
   ].map(Object.freeze)),
 });
 export function assetById(id) { return ASSET_MANIFEST.assets.find(a => a.id === id) ?? null; }
@@ -54,10 +94,16 @@ export function assetById(id) { return ASSET_MANIFEST.assets.find(a => a.id === 
 // and rendering can never diverge. Interface must use pickTile/worldToScreen
 // from this module rather than re-deriving its own mapping.
 export const PROJECTION = Object.freeze({ kind: "isometric", tileRatio: "2:1" });
-export function makeCamera({ centerX = 6000, centerZ = 6000, zoom = 1, width = 800, height = 600, dpr = 1 } = {}) {
+export function makeCamera({ centerX = 12000, centerZ = 12000, zoom = 1, width = 800, height = 600, dpr = 1 } = {}) {
+  // Degenerate sizes (0/NaN during orientation/resize) fall back instead of
+  // producing a NaN camera whose pickTile could return a NaN tile.
+  width = Number.isFinite(width) && width > 0 ? width : 800;
+  height = Number.isFinite(height) && height > 0 ? height : 600;
+  centerX = Number.isFinite(centerX) ? centerX : 12000;
+  centerZ = Number.isFinite(centerZ) ? centerZ : 12000;
   const z = clamp(Number.isFinite(zoom) ? zoom : 1, 0.25, 4);
-  const d = clamp(Number.isFinite(dpr) ? dpr : 1, 1, 3);
-  // Fit the 12x12 diamond: screen width = MAP_TILES*tileW,
+  const d = clamp(Number.isFinite(dpr) ? dpr : 1, 1, 2); // mobile budget: cap backing store (picking is CSS-px)
+  // Fit the 24x24 diamond (mobile compact: whole world, DPR capped): screen width = MAP_TILES*tileW,
   // screen height = MAP_TILES*tileH = MAP_TILES*tileW/2.
   const tileW = Math.min(width / MAP_TILES, (2 * height) / MAP_TILES) * z;
   const tileH = tileW / 2;
@@ -76,7 +122,7 @@ export function screenToWorld(cam, px, py) {
            z: ((b - a) / 2) * TILE_SUBUNITS + cam.centerZ };
 }
 // Picking (canonical renderer-owned API, Son253): pickTile(camera, screenX,
-// screenY) -> frozen {x, z, key:"x,z"} tile coords, or null outside 12x12.
+// screenY) -> frozen {x, z, key:"x,z"} tile coords, or null outside 24x24 (legacy 12x12 subset).
 // Compatibility adapter: pickTile({x,y} screen, camera) — the Interface
 // ff4955be call form — is accepted and returns the same result, so a valid
 // tap never becomes null from argument order alone. New callers use canonical.
@@ -87,6 +133,7 @@ export function pickTile(cam, px, py) {
   if (!cam || !Number.isFinite(px) || !Number.isFinite(py)) return null;
   const w = screenToWorld(cam, px, py);
   const tx = Math.floor(w.x / TILE_SUBUNITS), tz = Math.floor(w.z / TILE_SUBUNITS);
+  if (!Number.isFinite(tx) || !Number.isFinite(tz)) return null;
   if (tx < 0 || tz < 0 || tx >= MAP_TILES || tz >= MAP_TILES) return null;
   return Object.freeze({ x: tx, z: tz, key: `${tx},${tz}` });
 }
@@ -154,10 +201,13 @@ export function createRenderer(canvas, opts = {}) {
   let cam = makeCamera({ width: canvas.clientWidth || 800, height: canvas.clientHeight || 600,
     dpr: opts.dpr ?? (globalThis.devicePixelRatio || 1), zoom: opts.zoom ?? 1 });
   let reducedMotion = !!opts.reducedMotion;
+  let lastDraw = null;
+  let bgCache = null; // {w,h,grad} backdrop gradient, rebuilt only on resize
   function resize() {
     const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
     cam = makeCamera({ ...cam, width: w, height: h, dpr: opts.dpr ?? (globalThis.devicePixelRatio || 1) });
     canvas.width = Math.round(w * cam.dpr); canvas.height = Math.round(h * cam.dpr);
+    if (lastDraw) draw(...lastDraw); // width assignment clears canvas; repaint idle frame
   }
   resize();
   // Isometric tile diamond: corners N/E/S/W of tile (tx,tz).
@@ -196,19 +246,21 @@ export function createRenderer(canvas, opts = {}) {
     ellipse(p.x, p.y - s * .25 * size, s * .42 * size, s * .37 * size, "#70a66b");
     ellipse(p.x - s * .08 * size, p.y - s * .37 * size, s * .28 * size, s * .18 * size, "#8bb97b");
   }
-  function drawCropTile(tx, tz, stage, phase) {
+  function drawCropTile(tx, tz, stage, phase, cropId = "wheat") {
     if (stage === "empty") return;
     const f = { seed: .08, sprout: .3, growing: .55, maturing: .8, ready: 1 }[stage] ?? 0;
-    const gold = stage === "ready", s = S();
+    const gold = stage === "ready" && cropId === "wheat", s = S();
+    const leaf = cropId === "corn" ? "#6fa843" : cropId === "carrot" ? "#5d9c4a" : "#4f813d";
+    const fruit = cropId === "corn" ? "#f2c94c" : cropId === "carrot" ? "#e07b39" : "#efc66e";
     const sway = reducedMotion ? 0 : Math.sin(phase * Math.PI * 2 + tx) * s * .012;
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
       const px = tx + .22 + i * .28, py = tz + .20 + j * .28;
       const base = proj(px, py), tip = proj(px, py, .12 + .28 * f); tip.x += sway;
-      line(base, tip, gold ? "#c79848" : "#4f813d", Math.max(1, s * .027));
+      line(base, tip, gold ? "#c79848" : leaf, Math.max(1, s * .027));
       if (f > .30) { const k = s * .07 * (.45 + .55 * f);
         ellipse(tip.x - k * .75, tip.y + k * .15, k, .45 * k, gold ? "#ecc46b" : "#79aa4b");
         ellipse(tip.x + k * .75, tip.y - k * .15, k, .45 * k, gold ? "#ffda7e" : "#91bf63"); }
-      if (gold) ellipse(tip.x, tip.y, s * .045, s * .1, "#efc66e");
+      if (stage === "ready") ellipse(tip.x, tip.y, s * .05, s * .1, fruit);
     }
   }
   function drawCharacter(name, pos, phase, active, label = name) {
@@ -278,20 +330,67 @@ export function createRenderer(canvas, opts = {}) {
     else if (b.bkind === "crates") drawCrates();
     else drawHouse(b.tx, b.tz, b.w, b.d, b.bkind);
   }
+  function drawFeature(f, phase) {
+    const tx = f.x + .5, tz = f.z + .5, q = proj(tx, tz), s = S();
+    shadowAt(tx, tz, .45, .2);
+    if (f.id.includes("timber")) { drawTree(tx, tz, 1.25); }
+    else if (f.id.includes("forage")) { ellipse(q.x, q.y - s*.18, s*.34, s*.24, "#4e7d4a");
+      for (let i=0;i<6;i++) ellipse(q.x + Math.sin(i*2.4)*s*.22, q.y - s*.2 + Math.cos(i*1.7)*s*.1, s*.045, s*.045, "#7a4a8c"); }
+    else if (f.id === "market-stall" || f.id === "seed-nursery") {
+      box(f.x+.15, f.z+.2, .7, .55, .45, "#f1e6cb", "#cfc0a4", "#b8aa90");
+      box(f.x+.05, f.z+.1, .9, .75, .1, f.id==="market-stall"?"#e6c277":"#8fbf6f", "#a58a56", "#c5a267", .5);
+    } else if (f.id === "tool-workshop") { // tools: anvil + crossed hammer/wrench glyphs
+      box(f.x+.2, f.z+.25, .6, .5, .5, "#9aa5a1", "#6f7a76", "#5d6864");
+      line({x:q.x-s*.22,y:q.y-s*.62},{x:q.x+s*.18,y:q.y-s*.3},"#5a4632",Math.max(2,s*.06));
+      ellipse(q.x+s*.22, q.y-s*.66, s*.11, s*.07, "#c8cfd2");
+      line({x:q.x+s*.22,y:q.y-s*.62},{x:q.x-s*.14,y:q.y-s*.28},"#8a9296",Math.max(2,s*.05));
+    } else if (f.id.includes("dock")) {
+      box(f.x+.05, f.z+.35, .9, .3, .08, "#b98d5f", "#8a6a45", "#77593a", .06);
+      line({x:q.x,y:q.y-s*.55},{x:q.x+s*.3,y:q.y-s*.2},"#5a4632",Math.max(1.5,s*.035));
+      line({x:q.x+s*.3,y:q.y-s*.2},{x:q.x+s*.3,y:q.y+s*.05},"#e8f2f0",1);
+    } else { // picnic
+      box(f.x+.15, f.z+.3, .7, .45, .05, "#d96a6a", "#b55252", "#a34a4a", .03);
+      ellipse(q.x, q.y-s*.12, s*.09, s*.06, "#f2d492");
+    }
+    if (cam.tileW >= 30) { ctx.textAlign="center"; ctx.font=`600 ${Math.max(9,s*.13)}px system-ui`;
+      ctx.fillStyle="#fcfff3"; ctx.shadowColor="#1b382e"; ctx.shadowBlur=3;
+      ctx.fillText(f.label, q.x, q.y - s*.95); ctx.shadowBlur=0; }
+  }
+  function drawMinimap(models) {
+    const compact = cam.width < 480, size = compact ? 72 : 104, x0 = cam.width - size - 10, y0 = 10, cell = size / 24;
+    ctx.fillStyle = "rgba(32,37,31,.88)"; ctx.beginPath(); ctx.roundRect(x0-5, y0-5, size+10, size+22, 10); ctx.fill();
+    const zoneColor = { "starter-farm":"#90b77a", "pinewood":"#4e7d4a", "market-village":"#d8c9a3", "silverlake":"#7dacba" };
+    for (const r of REGIONS) { ctx.fillStyle = zoneColor[r.id];
+      ctx.fillRect(x0 + r.x*cell, y0 + r.z*cell, r.width*cell, r.height*cell); }
+    ctx.fillStyle = "#c7b993"; ctx.fillRect(x0+12*cell-1, y0, 2, size); ctx.fillRect(x0, y0+12*cell-1, size, 2); // legacy seam
+    for (const f of FEATURES) { ctx.fillStyle = "#fff3b0";
+      ctx.fillRect(x0+f.x*cell+cell*.25, y0+f.z*cell+cell*.25, Math.max(2,cell*.5), Math.max(2,cell*.5)); }
+    for (const m of models) if (m.position) { ctx.beginPath();
+      ctx.arc(x0 + m.position.x/1000*cell, y0 + m.position.z/1000*cell, compact?3:4, 0, Math.PI*2);
+      ctx.fillStyle = m.name === "Ren" ? "#576881" : "#b9709c"; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke(); }
+    ctx.fillStyle = "#f3f2e7"; ctx.font = "600 10px system-ui"; ctx.textAlign = "left";
+    ctx.fillText("24×24", x0, y0 + size + 13);
+  }
   function draw(prev, current, alpha) {
+    lastDraw = [prev, current, alpha];
     const cur = normalizeSnapshot(current);
     if (!cur) return;
     const pre = normalizeSnapshot(prev);
     ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
     const phase = animationPhase(cur.tick, alpha, reducedMotion);
     // Baseline backdrop + floating-island base (4eb2cce8 render()).
-    const bg = ctx.createRadialGradient
-      ? ctx.createRadialGradient(cam.width * .46, cam.height * .45, 10,
-          cam.width * .46, cam.height * .45, Math.max(cam.width, cam.height) * .72)
-      : ctx.createLinearGradient(0, 0, 0, cam.height);
-    bg?.addColorStop?.(0, "#ecf0dd"); bg?.addColorStop?.(1, "#b5d0c1");
+    if (!bgCache || bgCache.w !== cam.width || bgCache.h !== cam.height) {
+      const grad = ctx.createRadialGradient
+        ? ctx.createRadialGradient(cam.width * .46, cam.height * .45, 10,
+            cam.width * .46, cam.height * .45, Math.max(cam.width, cam.height) * .72)
+        : ctx.createLinearGradient(0, 0, 0, cam.height);
+      grad?.addColorStop?.(0, "#ecf0dd"); grad?.addColorStop?.(1, "#b5d0c1");
+      bgCache = { w: cam.width, h: cam.height, grad };
+    }
+    const bg = bgCache.grad;
     ctx.fillStyle = bg ?? "#b5d0c1"; ctx.fillRect(0, 0, cam.width, cam.height);
-    const corners = [proj(0, 0), proj(12, 0), proj(12, 12), proj(0, 12)];
+    const corners = [proj(0, 0), proj(24, 0), proj(24, 24), proj(0, 24)];
     const basePts = corners.map(pt => ({ x: pt.x, y: pt.y + S() * .65 }));
     ctx.save(); ctx.shadowColor = "#274a4161"; ctx.shadowBlur = 32; ctx.shadowOffsetY = 18;
     poly(basePts, "#4a7557"); ctx.restore();
@@ -303,15 +402,20 @@ export function createRenderer(canvas, opts = {}) {
            { x: corners[b].x, y: corners[b].y + S() * .17 }, "#577650", S() * .15); }
     const plots = cur.modules?.agriculture?.data?.plots ?? {};
     for (let tz = 0; tz < MAP_TILES; tz++) for (let tx = 0; tx < MAP_TILES; tx++) {
-      const plot = plots[`${tx},${tz}`];
-      const soil = plot && plot.cropId;
-      // Baseline tile colours: grass shades, sand paths (x=2 / z=7),
-      // pond (x>=9, z 2..4), cultivated soil with inset + furrows.
+      const c = proj(tx + .5, tz + .5);
+      if (c.x < -cam.tileW || c.x > cam.width + cam.tileW || c.y < -cam.tileH * 2 || c.y > cam.height + cam.tileH * 2) continue; // mobile cull
+      const plot = plots[`${tx},${tz}`], soil = plot && plot.cropId;
+      const terrain = terrainAt(tx, tz);
       let color = assetById("terrain.grass").palette[tileVariant(tx, tz)];
-      if (tz === 7 || tx === 2) color = tileVariant(tx, tz) ? "#c7b993" : "#cbbb95";
-      if (tx >= 9 && tz >= 2 && tz <= 4) color = "#7dacba";
+      if (terrain === "forest-floor" || terrain === "forest-tree") color = ["#6f9a63","#67915c","#779f68"][tileVariant(tx,tz)];
+      else if (terrain === "meadow" || terrain === "shore") color = ["#a8c686","#9fbf7d","#b2cc8d"][tileVariant(tx,tz)];
+      else if (terrain === "village-square") color = tileVariant(tx,tz) ? "#d8c9a3" : "#cfbf98";
+      else if (terrain === "water") color = "#7dacba";
+      else if (terrain === "path") color = tileVariant(tx, tz) ? "#c7b993" : "#cbbb95";
+      if (tx < 12 && tz < 12 && (tz === 7 || tx === 2)) color = tileVariant(tx, tz) ? "#c7b993" : "#cbbb95";
+      if (tx >= 9 && tx < 12 && tz >= 2 && tz <= 4) color = "#7dacba"; // baseline pond
       if (soil) color = plot.watered ? "#886844" : "#b18c5f";
-      poly(tileDiamond(tx, tz), color, "rgba(50,75,55,.10)");
+      poly(tileDiamond(tx, tz), color, cam.tileW >= 28 ? "rgba(50,75,55,.10)" : null);
       if (soil) {
         poly([proj(tx + .075, tz + .075), proj(tx + .925, tz + .075),
               proj(tx + .925, tz + .925), proj(tx + .075, tz + .925)],
@@ -319,21 +423,28 @@ export function createRenderer(canvas, opts = {}) {
         for (let j = 0; j < 3; j++)
           line(proj(tx + .17, tz + .23 + j * .25, .012), proj(tx + .85, tz + .23 + j * .25, .012),
                plot.watered ? "#8c6d4a" : "#b89666", Math.max(.5, S() * .025));
-      } else if (tx >= 9 && tz >= 2 && tz <= 4) {
+      } else if (terrain === "water" || (tx >= 9 && tx < 12 && tz >= 2 && tz <= 4)) {
         const q = proj(tx + .4, tz + .4, .01);
         line({ x: q.x - S() * .18, y: q.y }, { x: q.x + S() * .15, y: q.y }, "#c4e5dd75", 1);
-      } else if (tileVariant(tx * 7 + 1, tz * 13 + 2) === 2 && tx !== 2 && tz !== 7) {
-        const q = proj(tx + .35, tz + .65);
-        ellipse(q.x, q.y, S() * .025, S() * .025, "#e7deb2");
       }
+    }
+    // Zone labels (compact: skip on very small screens)
+    if (cam.width >= 360) for (const r of REGIONS) {
+      const q = proj(r.x + r.width / 2, r.z + .6);
+      ctx.textAlign = "center"; ctx.font = `700 ${Math.max(10, Math.min(15, cam.width / 42))}px system-ui`;
+      ctx.fillStyle = "rgba(252,255,243,.92)"; ctx.shadowColor = "#1b382e"; ctx.shadowBlur = 4;
+      ctx.fillText(r.label, q.x, q.y); ctx.shadowBlur = 0;
     }
     const entities = [
       ...BUILDINGS.map(b => ({ ...b, kind: "building" })),
       ...BASELINE_TREES.map(([tx, tz], i) => ({ id: `tree:${i}`, kind: "tree",
         x: tx * 1000, z: tz * 1000, tx, tz, size: .85 + tileVariant(Math.floor(tx), Math.floor(tz)) * .15 })),
+      ...Array.from({length:576},(_,i)=>[i%24,Math.floor(i/24)]).filter(([x,z])=>terrainAt(x,z)==="forest-tree")
+        .map(([tx,tz])=>({ id:`pine:${tx},${tz}`, kind:"tree", x:tx*1000+500, z:tz*1000+500, tx:tx+.5, tz:tz+.5, size:1.05 })),
+      ...FEATURES.filter(f=>f.id!=="farm-starter").map(f=>({ id:`feature:${f.id}`, kind:"feature", feature:f, x:f.x*1000+500, z:f.z*1000+500 })),
       ...Object.entries(plots).filter(([, p]) => p.cropId)
         .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
-          return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
+          return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p, cropId: p.cropId }; }),
       ...characterRenderModel(cur, opts.localCharacter ?? null, opts.localSessionId ?? null, cur.slots ?? opts.slots ?? null)
         .filter(model => model.position)
         .map(model => {
@@ -352,14 +463,17 @@ export function createRenderer(canvas, opts = {}) {
     for (const e of zSort(entities)) {
       if (e.kind === "building") drawBuilding(e);
       else if (e.kind === "tree") drawTree(e.tx, e.tz, e.size);
-      else if (e.kind === "crop") drawCropTile(Math.floor(e.x / 1000), Math.floor(e.z / 1000), plantStage(e.plot), phase);
+      else if (e.kind === "crop") drawCropTile(Math.floor(e.x / 1000), Math.floor(e.z / 1000), plantStage(e.plot), phase, e.cropId);
+      else if (e.kind === "feature") drawFeature(e.feature, phase);
       else drawCharacter(e.name, e, phase, e.isLocal, e.label);
     }
     // HUD: day clock + tick (display only)
+    const hudW = cam.width < 480 ? 132 : 168;
     ctx.fillStyle = "rgba(32,37,31,.94)"; ctx.beginPath();
-    ctx.roundRect(12, 12, 168, 40, 12); ctx.fill();
-    ctx.fillStyle = "#f3f2e7"; ctx.font = "600 15px system-ui"; ctx.textAlign = "left";
-    ctx.fillText(`☀ ${dayClock(cur.tick)}  ·  tick ${cur.tick}`, 24, 37);
+    ctx.roundRect(10, 10, hudW, 36, 12); ctx.fill();
+    ctx.fillStyle = "#f3f2e7"; ctx.font = `600 ${cam.width < 480 ? 12 : 15}px system-ui`; ctx.textAlign = "left";
+    ctx.fillText(`☀ ${dayClock(cur.tick)} · tick ${cur.tick}`, 20, 33);
+    drawMinimap(characterRenderModel(cur, opts.localCharacter ?? null, opts.localSessionId ?? null, cur.slots ?? opts.slots ?? null));
   }
   return { draw, resize, pick: (px, py) => pickTile(cam, px, py),
     setReducedMotion: v => { reducedMotion = !!v; },
@@ -395,8 +509,9 @@ export function confirmedTickAt(clock, serverTimeMs) {
 // Move from a confirmed position toward its confirmed target, capped at the
 // authoritative speed; fractional ticks allowed for render-rate interpolation.
 export function interpolateConfirmed(position, target, ticksElapsed = 0) {
-  if (!position) return null;
-  if (!target) return { x: position.x, z: position.z };
+  if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return null;
+  if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.z))
+    return { x: position.x, z: position.z };
   const dx = target.x - position.x, dz = target.z - position.z;
   const dist = Math.hypot(dx, dz);
   const budget = MOVE_SUBUNITS_PER_TICK * Math.max(0, Number.isFinite(ticksElapsed) ? ticksElapsed : 0);
@@ -418,6 +533,7 @@ export function characterRenderModel(snapshot, localCharacter = null, localSessi
       ? slots.find(v => v && v.slot === slot && v.characterId === id) ?? null : null;
     const claimedBy = claims[name] ?? claims[id] ?? null;
     const isLocal = view ? view.ownedByThisSession === true
+      : Array.isArray(slots) ? false
       : localId ? id === localId
       : (localSessionId && claimedBy ? claimedBy === localSessionId
         : name === core.activeCharacter || id === core.activeCharacter);
