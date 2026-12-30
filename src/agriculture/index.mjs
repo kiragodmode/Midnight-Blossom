@@ -202,6 +202,73 @@ export function advance(state, ticks = 1) {
   return ok(next);
 }
 
+// Pure farming-feedback selectors (no state-shape change): derive the
+// visible crop stage, progress and next useful action from one plot so
+// every client renders identical feedback for the same shared state,
+// whichever character planted/watered it. Invalid plot => null.
+export function plotStage(plot) {
+  if (!isPlainObject(plot)) return null;
+  if (Object.keys(plot).sort().join(",") !== "cropId,growthTicks,watered") return null;
+  if (plot.cropId !== null && plot.cropId !== "wheat") return null;
+  if (typeof plot.watered !== "boolean") return null;
+  if (!whole(plot.growthTicks) || plot.growthTicks > GROWTH_TICKS) return null;
+  if (plot.cropId === null) {
+    if (plot.watered || plot.growthTicks !== 0) return null;
+    return { stage: "empty", progress: 0, ticksRemaining: GROWTH_TICKS, nextAction: "plant" };
+  }
+  const progress = plot.growthTicks / GROWTH_TICKS;
+  const ticksRemaining = GROWTH_TICKS - plot.growthTicks;
+  if (plot.growthTicks >= GROWTH_TICKS) {
+    return { stage: "ready", progress: 1, ticksRemaining: 0, nextAction: "harvest" };
+  }
+  if (!plot.watered) {
+    return { stage: "needs-water", progress, ticksRemaining, nextAction: "water" };
+  }
+  const stage = plot.growthTicks < 80 ? "sprout" : plot.growthTicks < 160 ? "growing" : "maturing";
+  return { stage, progress, ticksRemaining, nextAction: "wait" };
+}
+
+// Whole-farm feedback counts for HUD/badges; invalid state => null.
+export function farmSummary(state) {
+  if (!validateAgricultureState(state)) return null;
+  const summary = { empty: 0, needsWater: 0, sprout: 0, growing: 0, maturing: 0, ready: 0 };
+  for (const id of TILE_IDS) {
+    const { stage } = plotStage(state.plots[id]);
+    summary[stage === "needs-water" ? "needsWater" : stage] += 1;
+  }
+  return summary;
+}
+
+// Whole-farm economy feedback for HUD/shop UI (pure, no state-shape
+// change): what the shared wallet holds, how many whole seed packs it
+// can afford right now, and what selling all wheat would credit.
+// Invalid state, or a computed value beyond safe integers, => null
+// (fail closed, never a rounded/guessed figure). Same shared state
+// yields identical figures whichever character acted.
+export function farmEconomy(state) {
+  if (!validateAgricultureState(state)) return null;
+  const coins = state.economy.coins;
+  const seeds = state.inventory.wheat_seed;
+  const wheat = state.inventory.wheat;
+  const maxSeedPacks = Math.floor(coins / SEED_PACK_PRICE);
+  const maxSeedsAffordable = maxSeedPacks * SEED_PACK_SIZE;
+  const wheatSellValue = wheat * WHEAT_PRICE;
+  if (!whole(maxSeedsAffordable) || !whole(wheatSellValue)) return null;
+  return {
+    coins,
+    seeds,
+    wheat,
+    harvests: state.harvests,
+    seedPackSize: SEED_PACK_SIZE,
+    seedPackPrice: SEED_PACK_PRICE,
+    wheatPrice: WHEAT_PRICE,
+    canAffordSeedPack: maxSeedPacks >= 1,
+    maxSeedPacks,
+    maxSeedsAffordable,
+    wheatSellValue,
+  };
+}
+
 export const COMMANDS = Object.freeze({
   "agriculture/plant": plant,
   "agriculture/water": water,

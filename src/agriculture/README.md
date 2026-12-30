@@ -15,6 +15,21 @@ handlers never mutate input state and reject atomically with typed
   1 wheat sells for 12 coins, harvest yield 1 wheat.
 - Initial state: 240 coins, 8 wheat seeds, 18 empty plots.
 
+Feedback selectors (pure, no state-shape change): `plotStage(plot)` returns
+`{stage, progress, ticksRemaining, nextAction}` with stages
+`empty / needs-water / sprout (<80) / growing (<160) / maturing (<240) / ready`,
+and `farmSummary(state)` counts stages across all 18 plots for HUD badges.
+Invalid plot/state returns `null`. Same shared state always yields the same
+feedback, whichever character acted. Tests:
+`src/agriculture/agriculture-feedback.test.mjs`.
+
+`farmEconomy(state)` (boost 2026-12-30) is the matching wallet selector for
+HUD/shop UI: coins/seeds/wheat/harvests, pinned prices, whole seed packs
+affordable now (`maxSeedPacks`/`maxSeedsAffordable`), and total wheat sell
+value. Invalid state, unknown extra fields, or a computed value beyond safe
+integers return `null` (fail closed). JSON round-tripped state keeps identical
+figures and remains playable (upgrade retention).
+
 Run tests: `node --test src/agriculture/agriculture.test.mjs`
 Harness: serve the repo root and open `harnesses/Agriculture.html`
 (it imports this module directly; ES modules need http(s), not file://).
