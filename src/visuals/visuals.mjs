@@ -21,15 +21,25 @@ export const WORLD_LAYOUT = Object.freeze({ version: MAP_VERSION,
   commit: "4f34f7bcba4ddc9514769c33fa9ecf2dae4b5e9b",
   sha256: "d770799aedba005c99fe35c94ddeca854467bf7f34b3e7d750a5344e5aee4512",
   width: WIDTH, height: HEIGHT });
-export const WHEAT_READY_TICKS = 240;
+// Canonical crop content: imported, never copied (Son317 pins / Son318
+// candidate; Will458 commit 85cb485554079c674fa9d640af4946b58ebed0ea,
+// src/agriculture/index.mjs sha256
+// 3d055c5d32f63830587d171e10db0c92e45b88c57fd9b7f8df939873e2c47c1e).
+// CONTENT_MANIFEST_CANDIDATE is the sole source for crop timings;
+// candidate only, v0.2.1 live state still allows wheat only.
+import { CONTENT_MANIFEST_CANDIDATE } from "../agriculture/index.mjs";
+export { CONTENT_MANIFEST_CANDIDATE };
+export const WHEAT_READY_TICKS = CONTENT_MANIFEST_CANDIDATE.crops.wheat.growthTicks;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const clampAlpha = (a) => Number.isFinite(a) ? clamp(a, 0, 1) : 0;
 
 // Plant stage is a pure function of agriculture plot state (contract §2:
-// wheat grows only planted+watered, clamp 240, ready >=240).
-export const CROPS = Object.freeze({ wheat:{ready:240}, corn:{ready:320}, carrot:{ready:180} });
+// growth clamps at the manifest ready tick for the crop).
+export const CROPS = Object.freeze(Object.fromEntries(
+  Object.entries(CONTENT_MANIFEST_CANDIDATE.crops)
+    .map(([id, crop]) => [id, Object.freeze({ ready: crop.growthTicks })])));
 export function plantStage(plot) {
-  if (!plot || !CROPS[plot.cropId]) return "empty";
+  if (!plot || !Object.hasOwn(CROPS, plot.cropId)) return "empty";
   const ready = CROPS[plot.cropId].ready;
   const g = clamp(Math.floor(Number.isFinite(plot.growthTicks) ? plot.growthTicks : 0), 0, ready);
   if (g >= ready) return "ready";
