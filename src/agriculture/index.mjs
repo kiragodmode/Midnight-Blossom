@@ -40,6 +40,71 @@ export const CROPS = Object.freeze({
   }),
 });
 
+// Versioned crop CANDIDATES for the next content version (Son309 OPORD,
+// Son316 handoff). Candidate only: these definitions are NOT wired into
+// state validation, commands, or schemas, so namespace1 / v0.2.1 saves
+// stay authoritative and unchanged until Son ratifies a new version with
+// its own save-data migration. Item ids are pre-namespaced so a future
+// version can add them to inventory without renaming existing keys.
+// Balance target: margin per watered tick near wheat's (12-3)/240 =
+// 0.0375 coins/tick, carrot slightly faster-turnover, corn a small
+// premium for the long wait. Prices/yields are pinned candidate values.
+export const CROP_CANDIDATES = Object.freeze({
+  contentVersion: "0.2.0-candidate",
+  status: "candidate",
+  crops: Object.freeze({
+    carrot: Object.freeze({
+      id: "carrot",
+      seedItem: "carrot_seed",
+      harvestItem: "carrot",
+      growthTicks: 160,
+      yieldPerHarvest: 2,
+      seedPackSize: 5,
+      seedPackPrice: 20,
+      sellPrice: 5,
+    }),
+    corn: Object.freeze({
+      id: "corn",
+      seedItem: "corn_seed",
+      harvestItem: "corn",
+      growthTicks: 360,
+      yieldPerHarvest: 2,
+      seedPackSize: 5,
+      seedPackPrice: 45,
+      sellPrice: 12,
+    }),
+  }),
+});
+
+// Pure candidate quote for shop/planning UI and balance tests: exact
+// cost, seed count, full-harvest revenue and margin for whole packs of
+// a candidate crop. Unknown crop, non-whole/zero packs, or any computed
+// value beyond safe integers => null (fail closed). No state is read or
+// changed; quoting a candidate never makes it plantable.
+export function quoteCropCandidate(cropId, packs) {
+  if (!Object.hasOwn(CROP_CANDIDATES.crops, cropId)) return null;
+  if (!Number.isSafeInteger(packs) || packs < 1) return null;
+  const crop = CROP_CANDIDATES.crops[cropId];
+  const seeds = packs * crop.seedPackSize;
+  const cost = packs * crop.seedPackPrice;
+  const harvestUnits = seeds * crop.yieldPerHarvest;
+  const revenue = harvestUnits * crop.sellPrice;
+  const margin = revenue - cost;
+  if (![seeds, cost, harvestUnits, revenue, margin].every(Number.isSafeInteger)) return null;
+  return {
+    cropId: crop.id,
+    contentVersion: CROP_CANDIDATES.contentVersion,
+    status: CROP_CANDIDATES.status,
+    packs,
+    seeds,
+    cost,
+    growthTicks: crop.growthTicks,
+    harvestUnits,
+    revenue,
+    margin,
+  };
+}
+
 const whole = (n) => Number.isSafeInteger(n) && n >= 0;
 const isPlainObject = (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v) &&

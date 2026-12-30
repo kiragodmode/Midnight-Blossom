@@ -36,6 +36,19 @@ value. Invalid state, unknown extra fields, or a computed value beyond safe
 integers return `null` (fail closed). JSON round-tripped state keeps identical
 figures and remains playable (upgrade retention).
 
+Versioned crop candidates (Son309/Son316, candidate only):
+`CROP_CANDIDATES` (`contentVersion "0.2.0-candidate"`, frozen) pins carrot
+(160 ticks, yield 2, pack of 5 = 20 coins, sells 5) and corn (360 ticks,
+yield 2, pack of 5 = 45 coins, sells 12), item ids `carrot_seed/carrot`,
+`corn_seed/corn`. `quoteCropCandidate(cropId, packs)` returns exact
+cost/seeds/harvest/revenue/margin for whole packs and `null` for unknown
+crops, bad pack counts, or overflow. Candidates are deliberately NOT wired
+into state validation, commands, or schemas: planting them rejects
+`INVALID_PAYLOAD`, initial inventory stays `wheat_seed/wheat`, and v0.2.1
+saves remain authoritative until Son ratifies a new content version with
+its own save migration. Tests:
+`src/agriculture/agriculture-crops-candidate.test.mjs`.
+
 Run tests: `node --test src/agriculture/agriculture.test.mjs`
 Harness: serve the repo root and open `harnesses/Agriculture.html`
 (it imports this module directly; ES modules need http(s), not file://).
