@@ -206,6 +206,11 @@ export function advance(state, ticks = 1) {
 // visible crop stage, progress and next useful action from one plot so
 // every client renders identical feedback for the same shared state,
 // whichever character planted/watered it. Invalid plot => null.
+// `stage` keeps its original meaning (needs-water wins over the growth
+// band for a dry plot under 240 ticks; ready wins at 240). The additive
+// `growthStage` (empty/sprout/growing/maturing/ready, independent of
+// watering) plus `needsWater` let Interface render the growth visual
+// and a water badge together without re-deriving the 80/160 thresholds.
 export function plotStage(plot) {
   if (!isPlainObject(plot)) return null;
   if (Object.keys(plot).sort().join(",") !== "cropId,growthTicks,watered") return null;
@@ -214,18 +219,18 @@ export function plotStage(plot) {
   if (!whole(plot.growthTicks) || plot.growthTicks > GROWTH_TICKS) return null;
   if (plot.cropId === null) {
     if (plot.watered || plot.growthTicks !== 0) return null;
-    return { stage: "empty", progress: 0, ticksRemaining: GROWTH_TICKS, nextAction: "plant" };
+    return { stage: "empty", growthStage: "empty", needsWater: false, progress: 0, ticksRemaining: GROWTH_TICKS, nextAction: "plant" };
   }
   const progress = plot.growthTicks / GROWTH_TICKS;
   const ticksRemaining = GROWTH_TICKS - plot.growthTicks;
   if (plot.growthTicks >= GROWTH_TICKS) {
-    return { stage: "ready", progress: 1, ticksRemaining: 0, nextAction: "harvest" };
+    return { stage: "ready", growthStage: "ready", needsWater: false, progress: 1, ticksRemaining: 0, nextAction: "harvest" };
   }
+  const growthStage = plot.growthTicks < 80 ? "sprout" : plot.growthTicks < 160 ? "growing" : "maturing";
   if (!plot.watered) {
-    return { stage: "needs-water", progress, ticksRemaining, nextAction: "water" };
+    return { stage: "needs-water", growthStage, needsWater: true, progress, ticksRemaining, nextAction: "water" };
   }
-  const stage = plot.growthTicks < 80 ? "sprout" : plot.growthTicks < 160 ? "growing" : "maturing";
-  return { stage, progress, ticksRemaining, nextAction: "wait" };
+  return { stage: growthStage, growthStage, needsWater: false, progress, ticksRemaining, nextAction: "wait" };
 }
 
 // Whole-farm feedback counts for HUD/badges; invalid state => null.

@@ -16,9 +16,15 @@ handlers never mutate input state and reject atomically with typed
 - Initial state: 240 coins, 8 wheat seeds, 18 empty plots.
 
 Feedback selectors (pure, no state-shape change): `plotStage(plot)` returns
-`{stage, progress, ticksRemaining, nextAction}` with stages
-`empty / needs-water / sprout (<80) / growing (<160) / maturing (<240) / ready`,
-and `farmSummary(state)` counts stages across all 18 plots for HUD badges.
+`{stage, growthStage, needsWater, progress, ticksRemaining, nextAction}` with
+stages `empty / needs-water / sprout (<80) / growing (<160) / maturing (<240) / ready`.
+`stage` keeps its original meaning (needs-water wins for a dry plot under 240
+ticks, ready wins at 240); `growthStage`
+(`empty / sprout / growing / maturing / ready`) is the growth band independent
+of watering and `needsWater` is true only for a planted plot under 240 ticks
+with `watered: false`, so Interface can render the growth visual plus a water
+badge without re-deriving the 80/160 thresholds. `farmSummary(state)` counts
+stages across all 18 plots for HUD badges.
 Invalid plot/state returns `null`. Same shared state always yields the same
 feedback, whichever character acted. Tests:
 `src/agriculture/agriculture-feedback.test.mjs`.

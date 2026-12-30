@@ -9,7 +9,7 @@ const plot = (growthTicks, watered = true) => ({ cropId: "wheat", watered, growt
 
 test("feedback: stage boundaries are exact and deterministic", () => {
   assert.deepEqual(plotStage({ cropId: null, watered: false, growthTicks: 0 }),
-    { stage: "empty", progress: 0, ticksRemaining: 240, nextAction: "plant" });
+    { stage: "empty", growthStage: "empty", needsWater: false, progress: 0, ticksRemaining: 240, nextAction: "plant" });
   assert.equal(plotStage(plot(0, false)).stage, "needs-water");
   assert.equal(plotStage(plot(0, false)).nextAction, "water");
   assert.equal(plotStage(plot(79)).stage, "sprout");
@@ -18,9 +18,37 @@ test("feedback: stage boundaries are exact and deterministic", () => {
   assert.equal(plotStage(plot(160)).stage, "maturing");
   assert.equal(plotStage(plot(239)).stage, "maturing");
   assert.deepEqual(plotStage(plot(240)),
-    { stage: "ready", progress: 1, ticksRemaining: 0, nextAction: "harvest" });
+    { stage: "ready", growthStage: "ready", needsWater: false, progress: 1, ticksRemaining: 0, nextAction: "harvest" });
   assert.equal(plotStage(plot(120)).progress, 0.5);
   assert.equal(plotStage(plot(120)).ticksRemaining, 120);
+});
+
+test("feedback: growthStage + needsWater split the dry-plot seam for Interface", () => {
+  // Dry plots: stage stays needs-water, growthStage keeps the band.
+  for (const [ticks, band] of [[0, "sprout"], [79, "sprout"], [80, "growing"],
+    [159, "growing"], [160, "maturing"], [239, "maturing"]]) {
+    const dry = plotStage(plot(ticks, false));
+    assert.equal(dry.stage, "needs-water");
+    assert.equal(dry.growthStage, band);
+    assert.equal(dry.needsWater, true);
+    assert.equal(dry.nextAction, "water");
+    // Watered twin: stage and growthStage agree, no water badge.
+    const wet = plotStage(plot(ticks, true));
+    assert.equal(wet.stage, band);
+    assert.equal(wet.growthStage, band);
+    assert.equal(wet.needsWater, false);
+    assert.equal(wet.nextAction, "wait");
+  }
+  // Ready-but-unwatered: harvest wins, no water badge.
+  const readyDry = plotStage(plot(240, false));
+  assert.equal(readyDry.stage, "ready");
+  assert.equal(readyDry.growthStage, "ready");
+  assert.equal(readyDry.needsWater, false);
+  assert.equal(readyDry.nextAction, "harvest");
+  // Empty: both empty, no water badge.
+  const empty = plotStage({ cropId: null, watered: false, growthTicks: 0 });
+  assert.equal(empty.growthStage, "empty");
+  assert.equal(empty.needsWater, false);
 });
 
 test("feedback: invalid plots and states yield null, never a guessed stage", () => {
