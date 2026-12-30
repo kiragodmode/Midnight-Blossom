@@ -28,18 +28,18 @@ export const PLANT_STAGES = Object.freeze(["empty", "seed", "sprout", "growing",
 export const ASSET_MANIFEST = Object.freeze({
   version: "0.2.0",
   assets: Object.freeze([
-    { id: "terrain.grass", kind: "procedural", palette: ["#7ec850", "#6ab544", "#8fd95e"] },
-    { id: "terrain.soil", kind: "procedural", palette: ["#8a5a33", "#754a29", "#9c6b3f"] },
-    { id: "terrain.soil.wet", kind: "procedural", palette: ["#5d3d22", "#4c3119", "#6e4a2a"] },
+    { id: "terrain.grass", kind: "procedural", palette: ["#90b77a", "#94ba7d", "#8ab478", "#91b97f"] },
+    { id: "terrain.soil", kind: "procedural", palette: ["#b18c5f", "#98754e", "#b89666"] },
+    { id: "terrain.soil.wet", kind: "procedural", palette: ["#886844", "#6f563b", "#8c6d4a"] },
     { id: "crop.wheat.seed", kind: "procedural", stage: "seed" },
     { id: "crop.wheat.sprout", kind: "procedural", stage: "sprout" },
     { id: "crop.wheat.growing", kind: "procedural", stage: "growing" },
     { id: "crop.wheat.maturing", kind: "procedural", stage: "maturing" },
     { id: "crop.wheat.ready", kind: "procedural", stage: "ready" },
-    { id: "character.ren", kind: "procedural", accent: "#3b82f6" },
-    { id: "character.calla", kind: "procedural", accent: "#ec4899" },
-    { id: "building.cottage", kind: "procedural", accent: "#b45309" },
-    { id: "building.barn", kind: "procedural", accent: "#991b1b" },
+    { id: "character.ren", kind: "procedural", accent: "#576881" },
+    { id: "character.calla", kind: "procedural", accent: "#b9709c" },
+    { id: "building.cottage", kind: "procedural", accent: "#527a74" },
+    { id: "building.barn", kind: "procedural", accent: "#b96356" },
   ].map(Object.freeze)),
 });
 export function assetById(id) { return ASSET_MANIFEST.assets.find(a => a.id === id) ?? null; }
@@ -123,10 +123,16 @@ export function tileVariant(tx, tz) {
   h = (h ^ (h >> 13)) >>> 0; return h % 3;
 }
 
+// Baseline 4eb2cce8 scene layout (owner MiniVerse Agriculture 0.0.1):
+// house/barn/silo top row, market stall + crates bottom, fixed trees.
 const BUILDINGS = Object.freeze([
-  { id: "building.cottage", x: 1500, z: 1200, w: 1800, d: 1400 },
-  { id: "building.barn", x: 9800, z: 1400, w: 2000, d: 1500 },
+  { id: "building.cottage", x: 4650, z: 1350, tx: 3.4, tz: 0.5, w: 2.5, d: 1.7, bkind: "house" },
+  { id: "building.barn", x: 7500, z: 1500, tx: 6.4, tz: 0.5, w: 2.2, d: 2.0, bkind: "barn" },
+  { id: "building.silo", x: 9100, z: 1700, tx: 9.1, tz: 1.7, bkind: "silo" },
+  { id: "building.stall", x: 4600, z: 9200, bkind: "stall" },
+  { id: "building.crates", x: 8300, z: 9400, bkind: "crates" },
 ]);
+const BASELINE_TREES = Object.freeze([[.7,1],[1,10.4],[10.5,.7],[11,5.7],[10.8,10.6],[6.7,11],[.8,5.2],[3.3,10.9],[11.2,8.9]]);
 
 
 // Normalize once (Son261 seam fix): draw() accepts either a bare world
@@ -163,53 +169,114 @@ export function createRenderer(canvas, opts = {}) {
       worldToScreen(cam, tx * 1000, (tz + 1) * 1000),
     ];
   }
-  function drawCrop(cx, cy, s, stage, phase) {
+  // --- Baseline 4eb2cce8 aesthetic restoration (Son295) ---
+  // Drawing primitives ported from owner baseline index.html (poly/line/
+  // ellipse/box/shadow/tree/house/silo/crop/person), adapted to the pinned
+  // worldToScreen projection: tile coords + height in tiles (y -= h*tileH,
+  // exactly baseline z*S with S=tileW/2). No API/seam changes.
+  const S = () => cam.tileW / 2;
+  function proj(tx, tz, h = 0) { const p = worldToScreen(cam, tx * 1000, tz * 1000); return { x: p.x, y: p.y - h * cam.tileH }; }
+  function poly(points, fill, stroke) { ctx.beginPath(); points.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = .7; ctx.stroke(); } }
+  function line(a, b, c, w = 1) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.stroke(); }
+  function ellipse(x, y, rx, ry, c) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fillStyle = c; ctx.fill(); }
+  function shadowAt(tx, tz, rx = .4, ry = .2) { const p = proj(tx, tz); ellipse(p.x, p.y, S() * rx, S() * ry, "#324b3745"); }
+  function box(x, y, w, d, h, top, sideA, sideB, z = 0) {
+    const p = [proj(x, y, z), proj(x + w, y, z), proj(x + w, y + d, z), proj(x, y + d, z)];
+    const q = [proj(x, y, z + h), proj(x + w, y, z + h), proj(x + w, y + d, z + h), proj(x, y + d, z + h)];
+    const sides = [[0,1],[1,2],[2,3],[3,0]].sort((a, b) => (p[a[0]].y + p[a[1]].y) - (p[b[0]].y + p[b[1]].y));
+    for (let j = 2; j < 4; j++) { const [a, b] = sides[j]; poly([p[a], p[b], q[b], q[a]], j === 2 ? sideA : sideB); }
+    poly(q, top);
+  }
+  function drawTree(tx, tz, size = 1) {
+    shadowAt(tx, tz, .7 * size, .3 * size);
+    box(tx - .07, tz - .07, .14, .14, .67 * size, "#9e7651", "#75543b", "#624735");
+    const p = proj(tx, tz, .88 * size), s = S();
+    ellipse(p.x - s * .18 * size, p.y, s * .42 * size, s * .45 * size, "#3c7452");
+    ellipse(p.x + s * .19 * size, p.y - s * .04 * size, s * .4 * size, s * .41 * size, "#568c5b");
+    ellipse(p.x, p.y - s * .25 * size, s * .42 * size, s * .37 * size, "#70a66b");
+    ellipse(p.x - s * .08 * size, p.y - s * .37 * size, s * .28 * size, s * .18 * size, "#8bb97b");
+  }
+  function drawCropTile(tx, tz, stage, phase) {
     if (stage === "empty") return;
-    const sway = reducedMotion ? 0 : Math.sin(phase * Math.PI * 2 + cx * 0.01) * s * 0.03;
-    const heights = { seed: .08, sprout: .22, growing: .45, maturing: .65, ready: .8 };
-    const colors = { seed: "#d6c48a", sprout: "#57a639", growing: "#4c9a2a", maturing: "#a8b545", ready: "#e3b505" };
-    ctx.strokeStyle = colors[stage]; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineCap = "round";
-    for (const off of [-0.22, 0, 0.22]) {
-      ctx.beginPath(); ctx.moveTo(cx + off * s, cy);
-      ctx.quadraticCurveTo(cx + off * s + sway, cy - s * heights[stage] * .6,
-        cx + off * s + sway * 1.6, cy - s * heights[stage]); ctx.stroke();
-      if (stage === "ready" || stage === "maturing") {
-        ctx.fillStyle = colors[stage];
-        ctx.beginPath(); ctx.ellipse(cx + off * s + sway * 1.6, cy - s * heights[stage], s * .07, s * .13, .4, 0, 7); ctx.fill();
-      }
+    const f = { seed: .08, sprout: .3, growing: .55, maturing: .8, ready: 1 }[stage] ?? 0;
+    const gold = stage === "ready", s = S();
+    const sway = reducedMotion ? 0 : Math.sin(phase * Math.PI * 2 + tx) * s * .012;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const px = tx + .22 + i * .28, py = tz + .20 + j * .28;
+      const base = proj(px, py), tip = proj(px, py, .12 + .28 * f); tip.x += sway;
+      line(base, tip, gold ? "#c79848" : "#4f813d", Math.max(1, s * .027));
+      if (f > .30) { const k = s * .07 * (.45 + .55 * f);
+        ellipse(tip.x - k * .75, tip.y + k * .15, k, .45 * k, gold ? "#ecc46b" : "#79aa4b");
+        ellipse(tip.x + k * .75, tip.y - k * .15, k, .45 * k, gold ? "#ffda7e" : "#91bf63"); }
+      if (gold) ellipse(tip.x, tip.y, s * .045, s * .1, "#efc66e");
     }
   }
   function drawCharacter(name, pos, phase, active, label = name) {
-    const p = worldToScreen(cam, pos.x, pos.z), s = cam.tileW;
-    const bob = bobOffset(phase, reducedMotion) * cam.scale * 8;
-    const accent = name === "Ren" ? "#3b82f6" : "#ec4899";
-    ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath();
-    ctx.ellipse(p.x, p.y, s * .22, s * .09, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = accent; // body
-    ctx.beginPath(); ctx.roundRect(p.x - s * .17, p.y - s * .52 + bob, s * .34, s * .44, s * .14); ctx.fill();
-    ctx.fillStyle = "#f2c9a0"; ctx.beginPath(); // head
-    ctx.arc(p.x, p.y - s * .66 + bob, s * .17, 0, 7); ctx.fill();
-    ctx.fillStyle = name === "Ren" ? "#1f2937" : "#7c2d12"; // hair
-    ctx.beginPath(); ctx.arc(p.x, p.y - s * .72 + bob, s * .175, Math.PI, 0); ctx.fill();
-    if (active) { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, s * .3, s * .13, 0, 0, 7); ctx.stroke(); }
-    ctx.fillStyle = "#111827"; ctx.font = `600 ${Math.max(11, s * .2)}px system-ui`;
-    ctx.textAlign = "center"; ctx.fillText(label, p.x, p.y - s * .92 + bob);
+    const tx = pos.x / 1000, tz = pos.z / 1000, q = proj(tx, tz), s = S();
+    const bob = reducedMotion ? 0 : Math.abs(Math.sin(phase * Math.PI * 2)) * s * .02;
+    shadowAt(tx, tz, .29, .16);
+    if (active) { ctx.beginPath(); ctx.ellipse(q.x, q.y, s * .35, s * .18, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f8f7bf"; ctx.lineWidth = 2; ctx.stroke(); }
+    const leg = active && !reducedMotion ? Math.sin(phase * Math.PI * 4) * s * .045 : 0;
+    line({ x: q.x - s * .055, y: q.y - s * .22 - bob }, { x: q.x - s * .08 + leg, y: q.y }, "#36424a", s * .085);
+    line({ x: q.x + s * .055, y: q.y - s * .22 - bob }, { x: q.x + s * .08 - leg, y: q.y }, "#36424a", s * .085);
+    ellipse(q.x, q.y - s * .36 - bob, s * .13, s * .18, name === "Ren" ? "#576881" : "#b9709c");
+    ellipse(q.x, q.y - s * .60 - bob, s * .117, s * .126, "#ecc9ad");
+    ellipse(q.x, q.y - s * .68 - bob, s * .138, s * .10, name === "Ren" ? "#29353d" : "#7c485f");
+    if (name === "Calla") { ellipse(q.x - s * .135, q.y - s * .53 - bob, s * .055, s * .15, "#7c485f");
+      ellipse(q.x + s * .133, q.y - s * .53 - bob, s * .055, s * .15, "#7c485f"); }
+    ctx.textAlign = "center"; ctx.font = `bold ${Math.max(11, s * .16)}px system-ui`;
+    ctx.fillStyle = "#fcfff3"; ctx.shadowColor = "#1b382e"; ctx.shadowBlur = 4;
+    ctx.fillText(label, q.x, q.y - s * .89 - bob); ctx.shadowBlur = 0;
+  }
+  function drawHouse(x, y, w, d, kind) {
+    const h = kind === "barn" ? 1.55 : 1.37;
+    shadowAt(x + w / 2, y + d / 2, 1.45, .48);
+    const wall = kind === "barn" ? "#b96356" : "#f1e6cb", side = kind === "barn" ? "#974a43" : "#cfc0a4";
+    box(x, y, w, d, h, wall, side, kind === "barn" ? "#85453f" : "#b8aa90");
+    const a = proj(x - .12, y - .12, h), b = proj(x + w + .12, y - .12, h),
+      c = proj(x + w + .12, y + d + .12, h), e = proj(x - .12, y + d + .12, h),
+      r1 = proj(x + w / 2, y - .12, h + .73), r2 = proj(x + w / 2, y + d + .12, h + .73);
+    poly([a, r1, r2, e], kind === "barn" ? "#7b3d3d" : "#527a74");
+    poly([r1, b, c, r2], kind === "barn" ? "#a65349" : "#69978c");
+    poly([a, b, r1], wall); poly([e, c, r2], side);
+    line(r1, r2, "#ffffff50", 1.4);
+    for (let k = 0; k < 3; k++) { const px = x + .28 + k * (w - .45) / 3;
+      if (kind !== "barn") poly([proj(px, y + d + .015, .6), proj(px + .25, y + d + .015, .6),
+        proj(px + .25, y + d + .015, 1.02), proj(px, y + d + .015, 1.02)], "#527e80", "#faf0de"); }
+    if (kind === "barn") poly([proj(x + w * .28, y + d + .02, 0), proj(x + w * .72, y + d + .02, 0),
+      proj(x + w * .72, y + d + .02, 1.1), proj(x + w * .28, y + d + .02, 1.1)], "#563a35");
+    else box(x + .12, y + d - .03, .35, .06, .8, "#b88152", "#a67753", "#80623f");
+  }
+  function drawSilo(x, y) {
+    shadowAt(x, y, .7, .23);
+    const p = proj(x, y), q = proj(x, y, 1.9), rx = S() * .42, ry = S() * .19;
+    ctx.fillStyle = "#b9c7bd"; ctx.fillRect(q.x - rx, q.y, rx * 2, p.y - q.y);
+    ellipse(p.x, p.y, rx, ry, "#a8bbb3"); ellipse(q.x, q.y, rx, ry, "#dae5dd");
+    ctx.beginPath(); ctx.ellipse(q.x, q.y, rx, ry * 1.9, 0, Math.PI, 2 * Math.PI);
+    ctx.fillStyle = "#8b9c9a"; ctx.fill();
+    for (let i = 1; i < 5; i++) { const l = proj(x, y, i * .34);
+      ctx.strokeStyle = "#879d95"; ctx.lineWidth = .6;
+      ctx.beginPath(); ctx.ellipse(l.x, l.y, rx, ry, 0, 0, Math.PI); ctx.stroke(); }
+  }
+  function drawStall() {
+    box(3.7, 8.6, 1.8, 1.2, .14, "#c8b49a", "#997c64", "#a18a6d");
+    for (let i = 0; i < 3; i++) { box(3.85 + i * .48, 8.8, .39, .4, .26, "#d9b076", "#ad824b", "#ad8658");
+      for (let j = 0; j < 3; j++) { const p = proj(3.95 + i * .48 + j * .09, 8.96, .47);
+        ellipse(p.x, p.y, S() * .05, S() * .05, i === 0 ? "#dfa85f" : i === 1 ? "#db8059" : "#85a96c"); } }
+    for (const xx of [3.7, 5.5]) for (const yy of [8.6, 9.8]) box(xx, yy, .065, .065, 1.05, "#98805c", "#7b664c", "#776247");
+    box(3.6, 8.5, 2.05, 1.46, .12, "#e6c277", "#a58a56", "#c5a267", 1.05);
+    for (let i = 0; i < 4; i++) box(3.65 + i * .5, 8.5, .19, 1.46, .018, "#f2e4be", "#cfb77f", "#cfb77f", 1.17);
+  }
+  function drawCrates() {
+    for (let i = 0; i < 3; i++) { box(7.7 + i * .47, 9.2, .4, .4, .39, "#d3b575", "#9f7e4a", "#ba9659");
+      line(proj(7.8 + i * .47, 9.25, .41), proj(8 + i * .47, 9.55, .41), "#e5d4a0", 1); }
   }
   function drawBuilding(b) {
-    // Anchor at the building's ground-center in iso space; footprint spans
-    // b.w subunits east-west on screen, height is illustrative only.
-    const c = worldToScreen(cam, b.x, b.z);
-    const w = (b.w / TILE_SUBUNITS) * cam.tileW * .8, h = w * .62, roof = h * .55;
-    const a = { x: c.x - w / 2, y: c.y - h };
-    ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(a.x + 4, a.y + h - 4, w, 8);
-    ctx.fillStyle = "#f5e6c8"; ctx.fillRect(a.x, a.y + roof * .5, w, h - roof * .5);
-    ctx.fillStyle = assetById(b.id).accent; ctx.beginPath();
-    ctx.moveTo(a.x - w * .06, a.y + roof * .55); ctx.lineTo(a.x + w / 2, a.y - roof * .45);
-    ctx.lineTo(a.x + w * 1.06, a.y + roof * .55); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#78350f"; ctx.fillRect(a.x + w * .42, a.y + h * .55, w * .16, h * .45);
-    ctx.fillStyle = "#fde68a"; ctx.fillRect(a.x + w * .14, a.y + h * .5, w * .15, h * .18);
-    ctx.fillRect(a.x + w * .71, a.y + h * .5, w * .15, h * .18);
+    if (b.bkind === "silo") drawSilo(b.tx, b.tz);
+    else if (b.bkind === "stall") drawStall();
+    else if (b.bkind === "crates") drawCrates();
+    else drawHouse(b.tx, b.tz, b.w, b.d, b.bkind);
   }
   function draw(prev, current, alpha) {
     const cur = normalizeSnapshot(current);
@@ -217,28 +284,53 @@ export function createRenderer(canvas, opts = {}) {
     const pre = normalizeSnapshot(prev);
     ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
     const phase = animationPhase(cur.tick, alpha, reducedMotion);
-    const grad = ctx.createLinearGradient(0, 0, 0, cam.height);
-    grad.addColorStop(0, "#aee2ff"); grad.addColorStop(.35, "#d9f2c2"); grad.addColorStop(1, "#7ec850");
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, cam.width, cam.height);
+    // Baseline backdrop + floating-island base (4eb2cce8 render()).
+    const bg = ctx.createRadialGradient
+      ? ctx.createRadialGradient(cam.width * .46, cam.height * .45, 10,
+          cam.width * .46, cam.height * .45, Math.max(cam.width, cam.height) * .72)
+      : ctx.createLinearGradient(0, 0, 0, cam.height);
+    bg?.addColorStop?.(0, "#ecf0dd"); bg?.addColorStop?.(1, "#b5d0c1");
+    ctx.fillStyle = bg ?? "#b5d0c1"; ctx.fillRect(0, 0, cam.width, cam.height);
+    const corners = [proj(0, 0), proj(12, 0), proj(12, 12), proj(0, 12)];
+    const basePts = corners.map(pt => ({ x: pt.x, y: pt.y + S() * .65 }));
+    ctx.save(); ctx.shadowColor = "#274a4161"; ctx.shadowBlur = 32; ctx.shadowOffsetY = 18;
+    poly(basePts, "#4a7557"); ctx.restore();
+    const sidePairs = [[0,1],[1,2],[2,3],[3,0]]
+      .sort((a, b) => corners[a[0]].y + corners[a[1]].y - corners[b[0]].y - corners[b[1]].y);
+    for (let i = 2; i < 4; i++) { const [a, b] = sidePairs[i];
+      poly([corners[a], corners[b], basePts[b], basePts[a]], i === 2 ? "#8b7854" : "#756645");
+      line({ x: corners[a].x, y: corners[a].y + S() * .17 },
+           { x: corners[b].x, y: corners[b].y + S() * .17 }, "#577650", S() * .15); }
     const plots = cur.modules?.agriculture?.data?.plots ?? {};
     for (let tz = 0; tz < MAP_TILES; tz++) for (let tx = 0; tx < MAP_TILES; tx++) {
-      const d = tileDiamond(tx, tz), plot = plots[`${tx},${tz}`];
+      const plot = plots[`${tx},${tz}`];
       const soil = plot && plot.cropId;
-      const pal = assetById(soil ? (plot.watered ? "terrain.soil.wet" : "terrain.soil") : "terrain.grass").palette;
-      ctx.fillStyle = pal[tileVariant(tx, tz)];
-      ctx.beginPath(); ctx.moveTo(d[0].x, d[0].y);
-      for (const p of d.slice(1)) ctx.lineTo(p.x, p.y);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.lineWidth = 1; ctx.stroke();
-      if (soil) { ctx.strokeStyle = "rgba(0,0,0,.18)";
-        for (let i = 1; i < 4; i++) { const t = i / 4;
-          ctx.beginPath();
-          ctx.moveTo(d[3].x + (d[0].x - d[3].x) * t, d[3].y + (d[0].y - d[3].y) * t);
-          ctx.lineTo(d[2].x + (d[1].x - d[2].x) * t, d[2].y + (d[1].y - d[2].y) * t);
-          ctx.stroke(); } }
+      // Baseline tile colours: grass shades, sand paths (x=2 / z=7),
+      // pond (x>=9, z 2..4), cultivated soil with inset + furrows.
+      let color = assetById("terrain.grass").palette[tileVariant(tx, tz)];
+      if (tz === 7 || tx === 2) color = tileVariant(tx, tz) ? "#c7b993" : "#cbbb95";
+      if (tx >= 9 && tz >= 2 && tz <= 4) color = "#7dacba";
+      if (soil) color = plot.watered ? "#886844" : "#b18c5f";
+      poly(tileDiamond(tx, tz), color, "rgba(50,75,55,.10)");
+      if (soil) {
+        poly([proj(tx + .075, tz + .075), proj(tx + .925, tz + .075),
+              proj(tx + .925, tz + .925), proj(tx + .075, tz + .925)],
+             plot.watered ? "#6f563b" : "#98754e");
+        for (let j = 0; j < 3; j++)
+          line(proj(tx + .17, tz + .23 + j * .25, .012), proj(tx + .85, tz + .23 + j * .25, .012),
+               plot.watered ? "#8c6d4a" : "#b89666", Math.max(.5, S() * .025));
+      } else if (tx >= 9 && tz >= 2 && tz <= 4) {
+        const q = proj(tx + .4, tz + .4, .01);
+        line({ x: q.x - S() * .18, y: q.y }, { x: q.x + S() * .15, y: q.y }, "#c4e5dd75", 1);
+      } else if (tileVariant(tx * 7 + 1, tz * 13 + 2) === 2 && tx !== 2 && tz !== 7) {
+        const q = proj(tx + .35, tz + .65);
+        ellipse(q.x, q.y, S() * .025, S() * .025, "#e7deb2");
+      }
     }
     const entities = [
       ...BUILDINGS.map(b => ({ ...b, kind: "building" })),
+      ...BASELINE_TREES.map(([tx, tz], i) => ({ id: `tree:${i}`, kind: "tree",
+        x: tx * 1000, z: tz * 1000, tx, tz, size: .85 + tileVariant(Math.floor(tx), Math.floor(tz)) * .15 })),
       ...Object.entries(plots).filter(([, p]) => p.cropId)
         .map(([key, p]) => { const [tx, tz] = key.split(",").map(Number);
           return { id: `crop:${key}`, kind: "crop", x: tx * 1000 + 500, z: tz * 1000 + 800, plot: p }; }),
@@ -259,14 +351,14 @@ export function createRenderer(canvas, opts = {}) {
     ];
     for (const e of zSort(entities)) {
       if (e.kind === "building") drawBuilding(e);
-      else if (e.kind === "crop") { const p = worldToScreen(cam, e.x, e.z);
-        drawCrop(p.x, p.y, cam.tileW, plantStage(e.plot), phase); }
+      else if (e.kind === "tree") drawTree(e.tx, e.tz, e.size);
+      else if (e.kind === "crop") drawCropTile(Math.floor(e.x / 1000), Math.floor(e.z / 1000), plantStage(e.plot), phase);
       else drawCharacter(e.name, e, phase, e.isLocal, e.label);
     }
     // HUD: day clock + tick (display only)
-    ctx.fillStyle = "rgba(17,24,39,.72)"; ctx.beginPath();
+    ctx.fillStyle = "rgba(32,37,31,.94)"; ctx.beginPath();
     ctx.roundRect(12, 12, 168, 40, 12); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "600 15px system-ui"; ctx.textAlign = "left";
+    ctx.fillStyle = "#f3f2e7"; ctx.font = "600 15px system-ui"; ctx.textAlign = "left";
     ctx.fillText(`☀ ${dayClock(cur.tick)}  ·  tick ${cur.tick}`, 24, 37);
   }
   return { draw, resize, pick: (px, py) => pickTile(cam, px, py),
