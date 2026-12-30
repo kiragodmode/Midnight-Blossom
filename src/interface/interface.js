@@ -344,6 +344,45 @@ export function moveControlModel({online=true,playing=false,pending=false,select
   return Object.freeze({...base,state:"ready",canMove:true,confirmLabel:"Move here",
     hint:"Tap the highlighted tile again, or press Move here."});
 }
+// --- Pending-command affordance (boost 2026-12-30, slice12) ---------------
+// Pure display model for dispatchWithReceipt phases. Invariants: while a
+// command is pending/unknown/retryable/held, new dispatch is blocked (no
+// duplicate send from double-tap), retry reuses the exact same command ID,
+// and no cancel is offered once sent (outcome may already be committed).
+// Only terminal accepted/rejected re-enable controls. Unknown phase fails
+// closed. ariaLive lets mobile/screen-reader users hear state changes.
+const PENDING_LABELS = Object.freeze({
+  "core/move":"Move","agriculture/plant":"Plant","agriculture/water":"Water",
+  "agriculture/harvest":"Harvest","agriculture/buy-seeds":"Buy seeds",
+  "agriculture/sell-wheat":"Sell wheat"});
+export function pendingCommandModel({phase="idle",commandType=null,commandId=null,online=true}={}){
+  const label=PENDING_LABELS[commandType]??"Action";
+  const id=typeof commandId==="string"&&commandId?commandId:null;
+  const mk=(o)=>Object.freeze({commandId:id,label,canDispatch:false,canRetry:false,
+    canCancel:false,ariaLive:"polite",...o});
+  switch(phase){
+    case "idle": return mk({state:"idle",canDispatch:true,banner:"",ariaLive:"off"});
+    case "pending": return mk({state:"pending",banner:`${label} sent — confirming…`,
+      hint:"Please wait; tapping again won't send it twice."});
+    case "unknown": return mk({state:"unknown",canRetry:online,
+      banner:`${label} outcome unknown — kept, safe to retry.`,
+      hint:online?"Retry sends the exact same action, not a new one."
+        :"Offline — reconnect, then retry the exact same action."});
+    case "retryable": return mk({state:"retryable",canRetry:online,
+      banner:`Server busy — ${label.toLowerCase()} kept, safe to retry.`,
+      hint:online?"Retry sends the exact same action, not a new one."
+        :"Offline — reconnect, then retry the exact same action."});
+    case "held": return mk({state:"held",canRetry:true,ariaLive:"assertive",
+      banner:`${label} held — not sent.`,
+      hint:"Could not save locally; retry when storage is available."});
+    case "accepted": return mk({state:"accepted",canDispatch:true,
+      banner:`${label} confirmed.`,hint:""});
+    case "rejected": return mk({state:"rejected",canDispatch:true,ariaLive:"assertive",
+      banner:`${label} was not accepted.`,hint:"Nothing changed; you can try again."});
+    default: return mk({state:"unknown-phase",ariaLive:"assertive",
+      banner:"Checking last action…",hint:"Controls pause until this resolves."});
+  }
+}
 // Command-type catalog is not pinned in v0.2 types; these names are the
 // Interface proposal for Son/Core/Agriculture to ratify (see README).
 export const COMMAND_TYPES = Object.freeze({

@@ -86,3 +86,10 @@ only on resolved receipt).
   keeps the prior selection; offline/no-lease/pending/already-here states
   disable Move with a plain-language hint. No contract/command change;
   dispatch still goes through the existing receipt machine. Tests 40/40.
+- Slice12 (boost 2026-12-30, pending-command affordance): pure
+  `pendingCommandModel` for dispatch phases — pending/unknown/retryable/held
+  block new dispatch so a mobile double-tap cannot duplicate a command,
+  retry is offered only for unknown/retryable (online) or held and reuses
+  the exact command ID, no cancel is offered once sent, only terminal
+  accepted/rejected (or idle) re-enable controls, unknown phases fail
+  closed, and banners carry aria-live politeness. Tests 41/41.

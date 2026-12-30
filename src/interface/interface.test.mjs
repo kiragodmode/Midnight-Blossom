@@ -281,4 +281,22 @@ t("Son265 malformed opaque/decimal + two-owned SlotViews fail closed",()=>{
   assert.equal(I.moveControlModel({playing:true,selected:{x:Infinity,z:0}}).state,"idle");
   n++;console.log("ok slice11 selection/Move: tap preview, tap-again confirm, fail-closed states");
 }
+
+// slice12: pending-command affordance — double-tap cannot duplicate dispatch
+{
+  for(const phase of ["pending","unknown","retryable","held","bogus"]){
+    const m=I.pendingCommandModel({phase,commandType:"core/move",commandId:"c1"});
+    assert.equal(m.canDispatch,false,phase);assert.equal(m.canCancel,false,phase);
+    assert.equal(m.commandId,"c1");assert.ok(m.banner.length>0,phase);}
+  assert.equal(I.pendingCommandModel({phase:"pending",commandType:"core/move"}).canRetry,false);
+  assert.equal(I.pendingCommandModel({phase:"unknown",commandType:"core/move"}).canRetry,true);
+  assert.equal(I.pendingCommandModel({phase:"unknown",online:false}).canRetry,false);
+  assert.equal(I.pendingCommandModel({phase:"held"}).canRetry,true);
+  for(const phase of ["idle","accepted","rejected"])
+    assert.equal(I.pendingCommandModel({phase}).canDispatch,true,phase);
+  assert.match(I.pendingCommandModel({phase:"pending",commandType:"agriculture/water"}).banner,/Water sent/);
+  assert.equal(I.pendingCommandModel({phase:"rejected"}).ariaLive,"assertive");
+  assert.equal(I.pendingCommandModel({phase:"idle"}).ariaLive,"off");
+  n++;console.log("ok slice12 pending affordance: blocked duplicate, exact-ID retry, terminal re-enable");
+}
 console.log(`PASS ${n}/${n}`);
