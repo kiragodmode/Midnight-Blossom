@@ -257,4 +257,28 @@ t("Son265 malformed opaque/decimal + two-owned SlotViews fail closed",()=>{
   assert.equal(st.phase,"accepted");
   n++;console.log("ok Son267 exact shared command-result schema: 3 malformed classes retained, valid kinds resolve, legacy explicit");
 }
+
+// slice11: selection/Move affordance (Son296) — preview before dispatch
+{
+  const tile={x:3000,z:4000};
+  let r=I.selectionIntent({gesture:"tap",tile});
+  assert.equal(r.kind,"select");assert.deepEqual(r.selected,tile);
+  r=I.selectionIntent({gesture:"tap",tile,selected:tile});
+  assert.equal(r.kind,"confirm-move");assert.deepEqual(r.payload,tile);
+  r=I.selectionIntent({gesture:"tap",tile:{x:5000,z:4000},selected:tile});
+  assert.equal(r.kind,"select");assert.equal(r.selected.x,5000); // re-select, no dispatch
+  for(const g of ["drag","pinch","press","two-finger"])
+    assert.equal(I.selectionIntent({gesture:g,tile,selected:tile}).kind,"none");
+  for(const bad of [null,{x:NaN,z:1},{x:-1,z:1},{x:12001,z:1},{x:1}])
+    {const b=I.selectionIntent({gesture:"tap",tile:bad,selected:tile});
+     assert.equal(b.kind,"invalid");assert.deepEqual(b.selected,tile);} // selection kept, fail visible
+  assert.equal(I.moveControlModel({playing:true}).state,"idle");
+  assert.equal(I.moveControlModel({playing:true,selected:tile}).canMove,true);
+  assert.equal(I.moveControlModel({playing:true,selected:tile,actor:tile}).state,"already-here");
+  assert.equal(I.moveControlModel({playing:true,selected:tile,pending:true}).canMove,false);
+  assert.equal(I.moveControlModel({playing:false,selected:tile}).state,"no-lease");
+  assert.equal(I.moveControlModel({online:false,playing:true,selected:tile}).state,"offline");
+  assert.equal(I.moveControlModel({playing:true,selected:{x:Infinity,z:0}}).state,"idle");
+  n++;console.log("ok slice11 selection/Move: tap preview, tap-again confirm, fail-closed states");
+}
 console.log(`PASS ${n}/${n}`);

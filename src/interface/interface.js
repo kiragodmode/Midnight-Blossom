@@ -311,6 +311,39 @@ export function keyToMoveTarget(code, position, stepSubunits = 1000) {
   const clamp = (v) => Math.max(0, Math.min(12000, v));
   return { x: clamp(position.x + d[0]*stepSubunits), z: clamp(position.z + d[1]*stepSubunits) };
 }
+// --- Selection / Move affordance (Son296 productive lane, slice11) --------
+// Pure display/intent model only: Interface never moves authoritative state.
+// Tap once previews a destination, tap the same tile again confirms Move;
+// tapping elsewhere re-selects, so a stray tap can never dispatch a move.
+function validTile(t){return !!t&&Number.isFinite(t.x)&&Number.isFinite(t.z)
+  &&t.x>=0&&t.x<=12000&&t.z>=0&&t.z<=12000;}
+export function selectionIntent({gesture,tile,selected=null}={}){
+  if(gesture!=="tap")return Object.freeze({kind:"none",selected:validTile(selected)?Object.freeze({x:selected.x,z:selected.z}):null});
+  if(!validTile(tile))return Object.freeze({kind:"invalid",reason:"outside",
+    selected:validTile(selected)?Object.freeze({x:selected.x,z:selected.z}):null,
+    hint:"That spot is outside the island — tap a tile to preview a move."});
+  const t=Object.freeze({x:tile.x,z:tile.z});
+  if(validTile(selected)&&selected.x===t.x&&selected.z===t.z)
+    return Object.freeze({kind:"confirm-move",selected:t,payload:Object.freeze({x:t.x,z:t.z})});
+  return Object.freeze({kind:"select",selected:t,hint:"Tap again to move here, or tap another tile."});
+}
+export function moveControlModel({online=true,playing=false,pending=false,selected=null,actor=null}={}){
+  const sel=validTile(selected)?Object.freeze({x:selected.x,z:selected.z}):null;
+  const base={selected:sel,canCancelSelection:!!sel};
+  if(!online)return Object.freeze({...base,state:"offline",canMove:false,confirmLabel:"Move here",
+    hint:"Offline — reconnect to move."});
+  if(!playing)return Object.freeze({...base,state:"no-lease",canMove:false,confirmLabel:"Move here",
+    hint:"Choose Ren or Calla first."});
+  if(pending)return Object.freeze({...base,state:"pending",canMove:false,confirmLabel:"Moving…",
+    hint:"Waiting for the last action to confirm…"});
+  if(!sel)return Object.freeze({...base,state:"idle",canMove:false,confirmLabel:"Move here",
+    hint:"Tap a tile to preview where to go."});
+  if(validTile(actor)&&actor.x===sel.x&&actor.z===sel.z)
+    return Object.freeze({...base,state:"already-here",canMove:false,confirmLabel:"Move here",
+      hint:"Already here — tap another tile."});
+  return Object.freeze({...base,state:"ready",canMove:true,confirmLabel:"Move here",
+    hint:"Tap the highlighted tile again, or press Move here."});
+}
 // Command-type catalog is not pinned in v0.2 types; these names are the
 // Interface proposal for Son/Core/Agriculture to ratify (see README).
 export const COMMAND_TYPES = Object.freeze({

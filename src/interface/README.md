@@ -1,4 +1,4 @@
-# Interface lane (Orin) — slices 1-8
+# Interface lane (Orin) — slices 1-11
 Contract: v0.2.1 @ `f7f83fea0b81af23217c3999a51cad3c11b957a5` (`contracts/v0.2.1/`, base v0.2 @`8a915523` preserved).
 Scope: `src/interface/` + `harnesses/Interface.html` only. Stateless module:
 translates input to commands, owns no commands/systems/namespaces, never
@@ -79,3 +79,10 @@ only on resolved receipt).
   event/storage revisions) are unknown and retained. Schema-valid
   conflict/fatal resolve rejected and clear; retryable retains. Legacy bare
   receipts resolve only on the explicit non-envelope Core1 path.
+- Slice11 (Son296 productive lanes, intuitive selection/Move): pure
+  `selectionIntent`/`moveControlModel` — tap previews a destination, tap
+  the same tile again (or Move here) confirms, tap elsewhere re-selects,
+  drag/pinch/press never dispatch, outside/invalid tile fails visibly and
+  keeps the prior selection; offline/no-lease/pending/already-here states
+  disable Move with a plain-language hint. No contract/command change;
+  dispatch still goes through the existing receipt machine. Tests 40/40.
